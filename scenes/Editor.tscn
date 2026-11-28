@@ -64,8 +64,11 @@ script = ExtResource("3_qifjx")
 
 [node name="BGSprite" type="Sprite2D" parent="WorldPanel" unique_id=520358531]
 show_behind_parent = true
+texture_repeat = 2
 texture = ExtResource("4_wmxca")
 centered = false
+region_rect = Rect2(0, 0, 200, 200)
+region_filter_clip_enabled = true
 
 [node name="HUDLayer" type="CanvasLayer" parent="." unique_id=1773833209]
 

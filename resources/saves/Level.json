@@ -239,8 +239,142 @@
           "Rate": 1,
           "IsLocked": false
         }
+      },
+      {
+        "TypeName": "UNBin",
+        "Elem": {
+          "GL": {
+            "X": 6,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNBranch",
+        "Elem": {
+          "Check": 4,
+          "CmpValue": 0,
+          "GL": {
+            "X": 7,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 6,
+            "Y": 1
+          },
+          "Dir": 1,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 0,
+            "Y": 1
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 4,
+            "Y": 1
+          },
+          "Dir": 0,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 4,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 1,
+            "Y": 1
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 3,
+            "Y": 1
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
       }
     ],
-    "Extensions": []
+    "Extensions": [
+      {
+        "TypeName": "UETeleporter",
+        "Elem": {
+          "OutputGL": {
+            "X": 3,
+            "Y": 1
+          },
+          "Delay": 2,
+          "ParentGL": {
+            "X": 1,
+            "Y": 1
+          }
+        }
+      }
+    ]
   }
 }

@@ -11,6 +11,13 @@ public partial class MainMenu : Godot.Control
 	private Godot.Button? m_EditButt;
 	private Godot.Button? m_PlayButt;
 
+	public override void _EnterTree()
+	{
+#if TEST
+		SceneManager.MoveToTestHandlerScene(GetTree());
+#endif // .TEST
+	}
+
 	public override void _Ready()
 	{
 		m_EditButt = GetNode<Godot.Button>("HBoxContainer/MarginContainer/Panel/CenterContainer/VBoxContainer/EditButt");

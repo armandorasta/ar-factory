@@ -65,9 +65,15 @@ public partial class Editor : Godot.Node2D
 	// Editor stuff
 	private class UnitPickerButtInfo
 	{
-		public Vector2I Dims; 
+		public Vector2I Dims;
 		public bool bEastWest;
 		public Func<Vector2I, Direction, Unit> PlacementFunc;
+	}
+
+	private class UnitInfoForEditor
+	{
+		public Vector2I Dims;
+		public bool CanFaceAllDirs;
 	}
 
 	public Godot.ButtonGroup m_UnitButtGroup = new();
@@ -77,8 +83,30 @@ public partial class Editor : Godot.Node2D
 	
 	// private Godot.ButtonGroup m_ToolboxButtGroup = new() { AllowUnpress = true };
 
+	#region .Editor Specific Info
+	
+	private static UnitInfoForEditor GetUnitInfoForEditor<TUnit>() where TUnit : Unit 
+		=> GetUnitInfoForEditor(typeof(TUnit));
+	private static UnitInfoForEditor GetUnitInfoForEditor(Type tu)
+	{
+		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
+		if (tu == typeof(UNBin) || tu == typeof(UNDemander) || tu == typeof(UNPlatform) ||
+			tu == typeof(UNSupplier) || tu == typeof(UNUpdater))
+		{
+			return new() { Dims = Vector2I.One, CanFaceAllDirs = false };
+		}
+		else if (tu == typeof(UNSlider))
+		{
+			return new() { Dims = Vector2I.One, CanFaceAllDirs = true };
+		}
+		else if (tu == typeof(UNBranch) || tu == typeof(UNCloner) || tu == typeof(UNCombiner))
+		{
+			return new() { Dims = new Vector2I(1, 2), CanFaceAllDirs = false };
+		}
+		else throw new NotImplementedException();
+	}
 
-
+	#endregion .Editor Specific Info
 	#region .Init
 
 	public Editor()
@@ -175,43 +203,27 @@ public partial class Editor : Godot.Node2D
 		m_UnitButtGroup = new() { AllowUnpress = true };
 		m_UnitButtGroup.Pressed += OnUnitPicker_Pressed;
 		
-		AddUnitToPicker("Supplier", Vector2I.One, true, 
-			"res://resources/supplier.png", 
-			(l, d) => UniMan.PlaceSupplier(l, d, 1, [1, 2, 3, 4, 5, 6]));
-		AddUnitToPicker("Slider", Vector2I.One, false, 
-			"res://resources/belt.png", 
-			(l, d) => UniMan.PlaceSlider(l, d, 1));
-		AddUnitToPicker("Bin", Vector2I.One, true, 
-			"res://resources/bin.png", 
-			(l, d) => UniMan.PlaceBin(l));
-		AddUnitToPicker("Branch", new Vector2I(1, 2), true, 
-			"res://resources/branch.png", 
-			(l, d) => UniMan.PlaceBranch(l, d, 2, CmdIf.CheckType.Greater, 0));
-		AddUnitToPicker("Updater", Vector2I.One, true, 
-			"res://resources/updater.png", 
-			(l, d) => UniMan.PlaceUpdater(l, d, 2, UNUpdater.UpdateType.Double));
-		AddUnitToPicker("Demander", Vector2I.One, true, 
-			"res://resources/demander.png", 
-			(l, d) => UniMan.PlaceDemander(l, d, [2, 4, 6, 8, 10, 12]));
-		AddUnitToPicker("Combiner", new Vector2I(1, 2), true, 
-			"res://resources/combiner.png", 
-			(l, d) => UniMan.PlaceCombiner(l, d, 2, BinaryOperation.Add));
-		AddUnitToPicker("Cloner", new Vector2I(1, 2), true, 
-			"res://resources/cloner.png", 
-			(l, d) => UniMan.PlaceCloner(l, d, 2));
+		AddUnitToPicker<UNSupplier>("Supplier", (l, d) => UniMan.PlaceSupplier(l, d, 1, [1, 2, 3, 4, 5, 6]));
+		AddUnitToPicker<UNSlider>("Slider", (l, d) => UniMan.PlaceSlider(l, d, 1));
+		AddUnitToPicker<UNBin>("Bin", (l, d) => UniMan.PlaceBin(l));
+		AddUnitToPicker<UNBranch>("Branch", (l, d) => UniMan.PlaceBranch(l, d, 2, CmdIf.CheckType.Greater, 0));
+		AddUnitToPicker<UNUpdater>("Updater", (l, d) => UniMan.PlaceUpdater(l, d, 2, UNUpdater.UpdateType.Double));
+		AddUnitToPicker<UNDemander>("Demander", (l, d) => UniMan.PlaceDemander(l, d, [2, 4, 6, 8, 10, 12]));
+		AddUnitToPicker<UNCombiner>("Combiner", (l, d) => UniMan.PlaceCombiner(l, d, 2, BinaryOperation.Add));
+		AddUnitToPicker<UNCloner>("Cloner", (l, d) => UniMan.PlaceCloner(l, d, 2));
 		
-		AddUnitToPicker("Teleporter", Vector2I.One, false, 
-			"res://resources/belt.png", (l, d) =>
-			{
-				var teleIn = UniMan.PlaceTeleInput(l, d, 1);
-				SetState(new EditorStatePlacingMatchingTeleOutput(this, teleIn));
-				return teleIn;
-			});
+		AddUnitToPicker<UNSlider>("Teleporter", (l, d) =>
+		{
+			var teleIn = UniMan.PlaceSlider(l, d);
+			SetState(new EditorStatePlacingMatchingTeleOutput(this, teleIn));
+			return teleIn;
+		});
 	}
 
-	private void AddUnitToPicker(
-		string text, Vector2I dims, bool bEastWest, string iconPath, Func<Vector2I, Direction, Unit> placementFunc)
+	private void AddUnitToPicker<TUnit>(string text, Func<Vector2I, Direction, Unit> placementFunc)
+		where TUnit : Unit
 	{
+		var editInfo = GetUnitInfoForEditor<TUnit>();
 		var butt = new Godot.Button
 		{
 			Text = text,
@@ -219,14 +231,19 @@ public partial class Editor : Godot.Node2D
 			ButtonGroup = m_UnitButtGroup,
 			ToggleMode = true,
 			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-			Icon = GD.Load<Texture2D>(iconPath),
+			Icon = GD.Load<Texture2D>(UnitManager.GetUnitSpritePath<TUnit>()),
 			IconAlignment = HorizontalAlignment.Center,
 			VerticalIconAlignment = VerticalAlignment.Top,
 			ExpandIcon = true,
 		};
 		butt.AddThemeFontSizeOverride("font_size", 10);
 		UnitPlacerGCon.AddChild(butt);
-		m_UnitPickerButtInfos.Add(butt.Name, new(dims, bEastWest, placementFunc));
+		m_UnitPickerButtInfos.Add(butt.Name, new()
+		{
+			bEastWest = !editInfo.CanFaceAllDirs,
+			Dims = editInfo.Dims,
+			PlacementFunc = placementFunc,
+		});
 	}
 
 	private void InitDirPlacementLabel()
@@ -470,7 +487,7 @@ public partial class Editor : Godot.Node2D
 		}
 
 		public void Rotate() => RotateImpl(m_Parent.m_UnitPickerButtInfos[Butt.Name].bEastWest);
-		public void Rotate(Unit tgtUnit) => RotateImpl(!tgtUnit.CanFaceDir(Dir.Rotate90()));
+		public void Rotate(Unit u) => RotateImpl(!GetUnitInfoForEditor(u.GetType()).CanFaceAllDirs);
 
 		public void RotateImpl(bool bEastWest)
 		{
@@ -486,7 +503,7 @@ public partial class Editor : Godot.Node2D
 
 	private abstract class EditorState(Editor parent)
 	{
-		protected readonly Editor m_Parent = parent;
+		protected readonly Editor m_Editor = parent;
 
 		public abstract void SyncButtStates();
 		public abstract void OnUnhandledInput(InputEvent ev);
@@ -495,7 +512,7 @@ public partial class Editor : Godot.Node2D
 
 		protected void SetState(EditorState newState)
 		{
-			m_Parent.SetState(newState);
+			m_Editor.SetState(newState);
 		}
 
 		protected void HideEverythingForButtSync()
@@ -503,13 +520,13 @@ public partial class Editor : Godot.Node2D
 			// Hide everything first.
 			// I could the extra marshalling by using in-between booleans but who cares bruh, this only happens once in 
 			// a while.
-			m_Parent.PlayButt.Disabled = true;
-			m_Parent.HaltButt.Disabled = true;
-			m_Parent.DebugButt.Disabled = true;
-			m_Parent.PlayHBox.Hide();
-			m_Parent.ToolsHBox.Hide();
-			m_Parent.CursorLabel.Hide();
-			m_Parent.UnitPlacerMarCon.Hide();
+			m_Editor.PlayButt.Disabled = true;
+			m_Editor.HaltButt.Disabled = true;
+			m_Editor.DebugButt.Disabled = true;
+			m_Editor.PlayHBox.Hide();
+			m_Editor.ToolsHBox.Hide();
+			m_Editor.CursorLabel.Hide();
+			m_Editor.UnitPlacerMarCon.Hide();
 		}
 	}
 
@@ -530,8 +547,8 @@ public partial class Editor : Godot.Node2D
 			if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				var mev = (ev as InputEventMouse)!;
-				var mgloc = m_Parent.World.PosToGrid(m_Parent.World.GetLocalMousePosition());
-				switch (m_Parent.UniMan.GetUnit(mgloc)) {
+				var mgloc = m_Editor.World.PosToGrid(m_Editor.World.GetLocalMousePosition());
+				switch (m_Editor.UniMan.GetUnit(mgloc)) {
 				case UNUpdater updater:
 					MakePopup(mev, [("2x", 0), ("x+1", 1), ("x-1", 2), ("-x", 3)], id =>
 					{
@@ -565,10 +582,11 @@ public partial class Editor : Godot.Node2D
 				case UNSlider slid:
 					MakePopup(mev, [
 						(slid.IsLocked() ? "Unlock" : "Lock", 0),
-						(m_Parent.UniMan.GetExtension(slid) is not UnitManager.UEConnector ? "Connect" : null, 1),
-						(m_Parent.UniMan.GetExtension(slid) is not UnitManager.UEDirectionToggle ? "Make toggle" : null, 2),
-						(m_Parent.UniMan.GetExtension(slid) is not UnitManager.UERuntimeLock ? "Make lock" : null, 3),
-						(m_Parent.UniMan.HasExtension(slid) ? "Detach Extension" : null, 4),
+						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEConnector ? "Connect" : null, 1),
+						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEDirectionToggle ? "Make toggle" : null, 2),
+						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UERuntimeLock ? "Make lock" : null, 3),
+						// (m_Editor.UniMan.GetExtension(slid) is not UnitManager.UETeleporterInput ? "Make telporter" : null, 4),
+						(m_Editor.UniMan.GetExtension(slid) is { } ext ? $"Detach {ext.GetType().Name}" : null, 5),
 						],
 						id =>
 						{
@@ -587,23 +605,27 @@ public partial class Editor : Godot.Node2D
 
 								case 1: // Connector
 									GD.Print("Connecting...");
-									m_Parent.CursorLabel.Text = "Connecting...";
-									SetState(new EditorStateConnectorUEConnector(m_Parent, slid));
+									SetState(new EditorStateConnectorUEConnector(m_Editor, slid));
 									break;
 
 								case 2: // Toggle
-									m_Parent.UniMan.DetachExtensionFrom(slid);
-									m_Parent.UniMan.AttachExtension(
+									m_Editor.UniMan.DetachExtensionFrom(slid);
+									m_Editor.UniMan.AttachExtension(
 										new UnitManager.UEDirectionToggle(slid, UnitManager.UEDirectionToggle.Kind.CounterClockwise));
 									break;
 
 								case 3: // RuntimeLock
-									m_Parent.UniMan.DetachExtensionFrom(slid);
-									m_Parent.UniMan.AttachExtension(new UnitManager.UERuntimeLock(slid));
+									m_Editor.UniMan.DetachExtensionFrom(slid);
+									m_Editor.UniMan.AttachExtension(new UnitManager.UERuntimeLock(slid));
 									break;
 
-								case 4: // Detaching
-									m_Parent.UniMan.DetachExtensionFrom(slid);
+								case 4: // Teleporter
+									GD.Print("Connecting teleporter...");
+									// SetState(new EditorStateConnectingTeleporter(m_Editor, slid));
+									throw new NotImplementedException();
+
+								case 5: // Detaching
+									m_Editor.UniMan.DetachExtensionFrom(slid);
 									break;
 
 								default:
@@ -638,9 +660,9 @@ public partial class Editor : Godot.Node2D
 			}
 			else if (Input.IsActionPressed(InputManager.Names.EdDelete, true))
 			{
-				if (m_Parent.UniMan.GetUnit(m_Parent.World.GetMouseGridLocation()) is { } u)
+				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
-					m_Parent.UniMan.DeleteUnit(u);
+					m_Editor.UniMan.DeleteUnit(u);
 				}
 			}
 		}
@@ -648,16 +670,16 @@ public partial class Editor : Godot.Node2D
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.PlayButt.Disabled = false;
-			m_Parent.DebugButt.Disabled = false;
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
+			m_Editor.PlayButt.Disabled = false;
+			m_Editor.DebugButt.Disabled = false;
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
 		}
 
 		public void OnDebugButtPressed()
 		{
-			m_Parent.Simy.StartAndPause();
-			SetState(new EditorStateDebug(m_Parent));
+			m_Editor.Simy.StartAndPause();
+			SetState(new EditorStateDebug(m_Editor));
 		}
 
 		public void OnHaltButtPressed()
@@ -667,8 +689,8 @@ public partial class Editor : Godot.Node2D
 
 		public void OnPlayButtPressed()
 		{
-			m_Parent.Simy.Start();
-			SetState(new EditorStatePlay(m_Parent));
+			m_Editor.Simy.Start();
+			SetState(new EditorStatePlay(m_Editor));
 		}
 
 		private void MakePopup(Godot.InputEventMouse mev, IEnumerable<(string? Name, int id)> items, Action<int> pressFunc)
@@ -681,10 +703,10 @@ public partial class Editor : Godot.Node2D
 			men.IdPressed += id => pressFunc.Invoke((int)id);
 			men.PopupHide += () =>
 			{
-				m_Parent.RemoveChild(men);
+				m_Editor.RemoveChild(men);
 				men.QueueFree();
 			};
-			m_Parent.AddChild(men);
+			m_Editor.AddChild(men);
 			men.Position = (Vector2I)mev.GlobalPosition;
 			men.Popup();
 		}
@@ -693,23 +715,23 @@ public partial class Editor : Godot.Node2D
 	private class EditorStateUnitPlacement(Editor parent) : EditorState(parent)
 	{
 		public UniPlacement Placement = new(parent);
-		public Godot.Label CursorLabel => m_Parent.CursorLabel;
+		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
-				SetState(new EditorStateIdle(m_Parent));
+				SetState(new EditorStateIdle(m_Editor));
 				Placement.Butt.ButtonPressed = false;
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
-				var mousePos = m_Parent.GetLocalMousePosition();
-				if (m_Parent.World.GetWorldRect().HasPoint(mousePos))
+				var mousePos = m_Editor.GetLocalMousePosition();
+				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
 				{
-					var info = m_Parent.m_UnitPickerButtInfos[Placement.Butt.Name];
-					Vector2I mgloc = m_Parent.World.GetMouseGridLocation();
-					if (Unit.CanFitIn(m_Parent.World, mgloc, info.Dims, Placement.Dir))
+					var info = m_Editor.m_UnitPickerButtInfos[Placement.Butt.Name];
+					Vector2I mgloc = m_Editor.World.GetMouseGridLocation();
+					if (Unit.CanFitIn(m_Editor.World, mgloc, info.Dims, Placement.Dir))
 					{
 						info.PlacementFunc.Invoke(mgloc, Placement.Dir);
 					}
@@ -724,32 +746,38 @@ public partial class Editor : Godot.Node2D
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
 			CursorLabel.Show();
 		}
 
 		public override void OnProcess(double dt)
 		{
-			CursorLabel.Position = m_Parent.GetLocalMousePosition() + Vector2.One * 50;
+			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 	}
 
-	private class EditorStateConnectorUEConnector(Editor parent, Unit connectorUnit) : EditorState(parent)
+	private class EditorStateConnectorUEConnector : EditorState
 	{
-		public readonly Unit ConnectorUnit = connectorUnit;
-		public Godot.Label CursorLabel => m_Parent.CursorLabel;
+		public readonly Unit ConnectorUnit;
+		public Godot.Label CursorLabel => m_Editor.CursorLabel;
+
+		public EditorStateConnectorUEConnector(Editor parent, Unit connectorUnit) : base(parent)
+		{
+			ConnectorUnit = connectorUnit;
+			CursorLabel.Text = "Connecting...";
+		}
 
 		public override void OnProcess(double dt)
 		{
-			CursorLabel.Position = m_Parent.GetLocalMousePosition() + Vector2.One * 50;
+			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
-				if (m_Parent.UniMan.GetUnit(m_Parent.World.GetMouseGridLocation()) is UNSlider tgtSlid)
+				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is UNSlider tgtSlid)
 				{
 					if (tgtSlid == ConnectorUnit)
 					{
@@ -758,41 +786,41 @@ public partial class Editor : Godot.Node2D
 					else
 					{
 						var connSlid = (ConnectorUnit as UNSlider)!;
-						m_Parent.UniMan.DetachExtensionFrom(connSlid);
-						m_Parent.UniMan.AttachExtension(new UnitManager.UEConnector(connSlid, tgtSlid));
+						m_Editor.UniMan.DetachExtensionFrom(connSlid);
+						m_Editor.UniMan.AttachExtension(new UnitManager.UEConnector(connSlid, tgtSlid));
 						GD.Print($"Connected slider on {connSlid!.GLocation} to the one on {tgtSlid.GLocation}");
-						SetState(new EditorStateIdle(m_Parent));
+						SetState(new EditorStateIdle(m_Editor));
 					}
 				}
 				else
 				{
 					GD.Print("Hit nothing and cancelled anyway");
-					SetState(new EditorStateIdle(m_Parent));
+					SetState(new EditorStateIdle(m_Editor));
 				}
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				GD.Print("Lock cancelled");
-				SetState(new EditorStateIdle(m_Parent));
+				SetState(new EditorStateIdle(m_Editor));
 			}
 		}
 
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
-			m_Parent.CursorLabel.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
+			m_Editor.CursorLabel.Show();
 		}
 	}
 
 	private class EditorStatePlacingMatchingTeleOutput : EditorState
 	{
-		public readonly UNTeleInput MatchingInput;
-		public Godot.Label CursorLabel => m_Parent.CursorLabel;
+		public readonly UNSlider MatchingInput;
+		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 		public UniPlacement Placement;
 
-		public EditorStatePlacingMatchingTeleOutput(Editor parent, UNTeleInput teleIn) : base(parent)
+		public EditorStatePlacingMatchingTeleOutput(Editor parent, UNSlider teleIn) : base(parent)
 		{
 			MatchingInput = teleIn;
 			Placement = new(parent) { Prefix = "Out: " };
@@ -802,12 +830,12 @@ public partial class Editor : Godot.Node2D
 		{
 			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
-				var mgloc = m_Parent.World.GetMouseGridLocation();
-				if (Unit.CanFitIn(m_Parent.World, mgloc, Vector2I.One, Direction.East))
+				var mgloc = m_Editor.World.GetMouseGridLocation();
+				if (Unit.CanFitIn(m_Editor.World, mgloc, Vector2I.One, Direction.East))
 				{
-					var teleOut = m_Parent.UniMan.PlaceTeleOutput(mgloc, Placement.Dir, 1);
-					MatchingInput.AssignOutput(teleOut);
-					SetState(new EditorStateUnitPlacement(m_Parent));
+					var teleOut = m_Editor.UniMan.PlaceSlider(mgloc, Placement.Dir, 1);
+					m_Editor.UniMan.AttachExtension(new UnitManager.UETeleporter(MatchingInput, teleOut, 2));
+					SetState(new EditorStateUnitPlacement(m_Editor));
 				}
 				else
 				{
@@ -816,9 +844,9 @@ public partial class Editor : Godot.Node2D
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
-				m_Parent.UniMan.DeleteUnit(MatchingInput);
+				m_Editor.UniMan.DeleteUnit(MatchingInput);
 				GD.Print("Cancelled");
-				SetState(new EditorStateUnitPlacement(m_Parent));
+				SetState(new EditorStateUnitPlacement(m_Editor));
 			}
 			if (Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
 			{
@@ -829,20 +857,20 @@ public partial class Editor : Godot.Node2D
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
 			CursorLabel.Show();
 		}
 
 		public override void OnProcess(double dt)
 		{
-			CursorLabel.Position = m_Parent.GetLocalMousePosition() + Vector2.One * 50;
+			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 	}
 
 	private class EditorStateMoveTool : EditorState
 	{
-		public Godot.Label CursorLabel => m_Parent.CursorLabel;
+		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 
 		public EditorStateMoveTool(Editor parent) : base(parent)
 		{
@@ -851,41 +879,41 @@ public partial class Editor : Godot.Node2D
 
 		public override void OnProcess(double dt)
 		{
-			CursorLabel.Position = m_Parent.GetLocalMousePosition() + Vector2.One * 50;
+			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
-				if (m_Parent.UniMan.GetUnit(m_Parent.World.GetMouseGridLocation()) is { } u)
+				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
 					var movedUnit = u;
 					movedUnit.Deconstruct();
 					GD.Print($"Picked up a {u.GetType().Name}");
-					SetState(new EditorStatePlacingMovedUnit(m_Parent, movedUnit));
+					SetState(new EditorStatePlacingMovedUnit(m_Editor, movedUnit));
 				}
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				GD.Print("Cancelled move tool");
-				SetState(new EditorStateIdle(m_Parent));
-				m_Parent.m_UnitButtGroup.GetPressedButton().ButtonPressed = false;
+				SetState(new EditorStateIdle(m_Editor));
+				m_Editor.m_UnitButtGroup.GetPressedButton().ButtonPressed = false;
 			}
 		}
 
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
-			m_Parent.CursorLabel.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
+			m_Editor.CursorLabel.Show();
 		}
 	}
 
 	private class EditorStatePlacingMovedUnit : EditorState
 	{
-		public Godot.Label CursorLabel => m_Parent.CursorLabel;
+		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 		public readonly Unit FloatingUnit;
 		public UniPlacement Placement;
 
@@ -901,7 +929,7 @@ public partial class Editor : Godot.Node2D
 
 		public override void OnProcess(double dt)
 		{
-			CursorLabel.Position = m_Parent.GetLocalMousePosition() + Vector2.One * 50;
+			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
@@ -911,21 +939,21 @@ public partial class Editor : Godot.Node2D
 				GD.Print("Cancelled moving.");
 				FloatingUnit.Construct(); // Where it originally was.
 				CursorLabel.Text = nameof(EditorStateMoveTool);
-				SetState(new EditorStateMoveTool(m_Parent));
+				SetState(new EditorStateMoveTool(m_Editor));
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
-				var mousePos = m_Parent.GetLocalMousePosition();
-				if (m_Parent.World.GetWorldRect().HasPoint(mousePos))
+				var mousePos = m_Editor.GetLocalMousePosition();
+				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
 				{
-					var mgloc = m_Parent.World.GetMouseGridLocation();
-					if (Unit.CanFitIn(m_Parent.World, mgloc, FloatingUnit))
+					var mgloc = m_Editor.World.GetMouseGridLocation();
+					if (Unit.CanFitIn(m_Editor.World, mgloc, FloatingUnit))
 					{
 						GD.Print($"Moved a {FloatingUnit.GetType().Name} from {FloatingUnit.GLocation} to {mgloc}");
 						FloatingUnit.SetGLocation(mgloc);
 						FloatingUnit.SetDirection(Placement.Dir);
 						FloatingUnit.Construct();
-						SetState(new EditorStateMoveTool(m_Parent));
+						SetState(new EditorStateMoveTool(m_Editor));
 					}
 					else
 					{
@@ -942,9 +970,9 @@ public partial class Editor : Godot.Node2D
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
-			m_Parent.CursorLabel.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
+			m_Editor.CursorLabel.Show();
 		}
 	}
 
@@ -954,7 +982,7 @@ public partial class Editor : Godot.Node2D
 		{
 			if (Input.IsActionJustPressed(InputManager.Names.EdRotationToolNorm, true))
 			{
-				if (m_Parent.UniMan.GetUnit(m_Parent.World.GetMouseGridLocation()) is { } u)
+				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
 					if (u.CanFaceDir(Direction.North) is false)
 					{
@@ -971,7 +999,7 @@ public partial class Editor : Godot.Node2D
 			}
 			else if (Input.IsActionJustPressed(InputManager.Names.EdRotationToolAlt, true))
 			{
-				if (m_Parent.UniMan.GetUnit(m_Parent.World.GetMouseGridLocation()) is { } u)
+				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
 					if (u.CanFaceDir(Direction.North) is false)
 					{
@@ -988,16 +1016,16 @@ public partial class Editor : Godot.Node2D
 			else if (Input.IsActionJustPressed(InputManager.Names.RightClick))
 			{
 				GD.Print("Cancelled rotation tool");
-				SetState(new EditorStateIdle(m_Parent));
-				m_Parent.m_UnitButtGroup.GetPressedButton().ButtonPressed = false;
+				SetState(new EditorStateIdle(m_Editor));
+				m_Editor.m_UnitButtGroup.GetPressedButton().ButtonPressed = false;
 			}
 		}
 
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.ToolsHBox.Show();
-			m_Parent.UnitPlacerMarCon.Show();
+			m_Editor.ToolsHBox.Show();
+			m_Editor.UnitPlacerMarCon.Show();
 		}
 	}
 
@@ -1006,27 +1034,27 @@ public partial class Editor : Godot.Node2D
 		public override void OnUnhandledInput(InputEvent ev) { }
 		public override void OnProcess(double dt)
 		{
-			m_Parent.Simy.DoPerFrame(dt);
+			m_Editor.Simy.DoPerFrame(dt);
 		}
 
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.HaltButt.Disabled = false;
-			m_Parent.DebugButt.Disabled = false;
-			m_Parent.PlayHBox.Show();
+			m_Editor.HaltButt.Disabled = false;
+			m_Editor.DebugButt.Disabled = false;
+			m_Editor.PlayHBox.Show();
 		}
 
 		public void OnDebugButtPressed()
 		{
-			m_Parent.Simy.Pause();
-			SetState(new EditorStateDebug(m_Parent));
+			m_Editor.Simy.Pause();
+			SetState(new EditorStateDebug(m_Editor));
 		}
 
 		public void OnHaltButtPressed()
 		{
-			m_Parent.Simy.Halt();
-			SetState(new EditorStateIdle(m_Parent));
+			m_Editor.Simy.Halt();
+			SetState(new EditorStateIdle(m_Editor));
 		}
 
 		public void OnPlayButtPressed()
@@ -1040,38 +1068,38 @@ public partial class Editor : Godot.Node2D
 		public override void OnUnhandledInput(InputEvent ev) { }
 		public override void OnProcess(double dt)
 		{
-			m_Parent.Simy.DoPerFrame(dt);
+			m_Editor.Simy.DoPerFrame(dt);
 		}
 
 		public override void SyncButtStates()
 		{
 			HideEverythingForButtSync();
-			m_Parent.PlayButt.Disabled = false;
-			m_Parent.HaltButt.Disabled = false;
-			m_Parent.DebugButt.Disabled = false;
-			m_Parent.PlayHBox.Show();
+			m_Editor.PlayButt.Disabled = false;
+			m_Editor.HaltButt.Disabled = false;
+			m_Editor.DebugButt.Disabled = false;
+			m_Editor.PlayHBox.Show();
 		}
 
 		public void OnDebugButtPressed()
 		{
-			if (!m_Parent.Simy.IsPaused()) // Spamming the debug key while the tick is in progress.
+			if (!m_Editor.Simy.IsPaused()) // Spamming the debug key while the tick is in progress.
 			{
 				return;
 			}
 
-			m_Parent.Simy.TickOnce();
+			m_Editor.Simy.TickOnce();
 		}
 
 		public void OnHaltButtPressed()
 		{
-			m_Parent.Simy.Halt();
-			SetState(new EditorStateIdle(m_Parent));
+			m_Editor.Simy.Halt();
+			SetState(new EditorStateIdle(m_Editor));
 		}
 
 		public void OnPlayButtPressed()
 		{
-			m_Parent.Simy.Resume();
-			SetState(new EditorStatePlay(m_Parent));
+			m_Editor.Simy.Resume();
+			SetState(new EditorStatePlay(m_Editor));
 		}
 	}
 

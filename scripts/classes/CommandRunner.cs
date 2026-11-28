@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace ArFactory;
 
-public class CommandRunner : IDestroyable
+public readonly struct CommandRunner() : IDestroyable
 {
 	private static readonly Type[] s_CmdPiorities =
 	[
@@ -23,9 +23,9 @@ public class CommandRunner : IDestroyable
 		typeof(CmdSleep),
 	];
 
-	private static int GetCmdPiority<T>(T cmd) where T : Command
+	private static int GetCmdPiority<T>() where T : Command => GetCmdPiority(typeof(T));
+	private static int GetCmdPiority(Type tp)
 	{
-		var tp = cmd.GetType();
 		for (var i = 0; i < s_CmdPiorities.Length; ++i)
 		{
 			if (s_CmdPiorities[i] == tp)
@@ -84,13 +84,13 @@ public class CommandRunner : IDestroyable
 			var bGoingNextGroup = false;
 			for (;;)
 			{
-				currGroup.Sort((l, r) => GetCmdPiority(l.Cmd) - GetCmdPiority(r.Cmd));
+				currGroup.Sort((l, r) => GetCmdPiority(l.Cmd.GetType()) - GetCmdPiority(r.Cmd.GetType()));
 				foreach (var cw in currGroup)
 				{
 					// Commands that were forced to end can be done before first tick so...
 					if (!cw.Cmd.IsDone() && !cw.HasRanThisTick() && cw.AllDepsDone())
 					{
-						ticker.Pender._SetPenderUnit(new(this), cw.PenderUnit);
+						ticker.Pender = new(this, cw.PenderUnit);
 						cw.OnTick(ticker);
 						bGoingNextGroup = true;
 					}
@@ -99,7 +99,6 @@ public class CommandRunner : IDestroyable
 				if (ticker.Pender.Groups.Count > 0)
 				{
 					PendFullSequence(ticker.Pender.PenderUnit!, ticker.Pender.Groups, gIndex);
-					ticker.Pender.Groups.Clear();
 				}
 				else break;
 			}
@@ -257,18 +256,12 @@ public class CommandRunner : IDestroyable
 		public void ResetRunFlag() => m_bRanThisTick = false;
 	}
 
-	public class OnTickPender(CommandRunner runner)
+	public readonly struct OnTickPender(CommandRunner runner, Unit? penderUnit = null)
 	{
-		public readonly struct Perm(CommandRunner runner)
-		{
-			private readonly CommandRunner m_Runner = runner;
-			public bool IsFine(OnTickPender proxy) => m_Runner == proxy.m_Runner;
-		}
-
 		// Commands have to be stored separately since Pend gets called mid iteration of the command groups.
 		public readonly List<List<Command>> Groups = [];
-		public Unit? PenderUnit { get; private set; }
 		private readonly CommandRunner m_Runner = runner;
+		public readonly Unit? PenderUnit = penderUnit;
 
 		public void Pend(IEnumerable<IEnumerable<Command>> newSequence, int startIndex = 0)
 		{
@@ -292,13 +285,6 @@ public class CommandRunner : IDestroyable
 
 		public void QueueBlockedSlideCmdByAnotherItem(WorldPanel world, CmdSlide cmd) 
 			=> m_Runner.QueueBlockedSlideCmdByAnotherItem(world, cmd);
-		
-		public void _SetPenderUnit(Perm perm, Unit newUnit)
-		{
-			Debug.AssertNotNull(newUnit);
-			Debug.Assert(perm.IsFine(this));
-			PenderUnit = newUnit;
-		}
 	}
 
 	#endregion // .Inner Classes

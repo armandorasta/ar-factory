@@ -5,9 +5,9 @@ namespace ArFactory;
 
 public partial class UNTeleInput : Unit
 {
-	public Tile InTile => GetTile(Vector2I.Zero);
+	public Tile InTile => GetTileNonNull(Vector2I.Zero);
 
-	private WeakReference<UNTeleOutput>? m_MatchingOut;
+	private WeakReference<UNTeleOutput>? m_MatchingOutRef;
 
 	public void Setup(WorldPanel world, Vector2I gloc, int workRate, Direction dir)
 	{
@@ -32,7 +32,7 @@ public partial class UNTeleInput : Unit
 			return;
 		}
 
-		if (m_MatchingOut is not null && m_MatchingOut.TryGetTarget(out var tgt))
+		if (m_MatchingOutRef is not null && m_MatchingOutRef.TryGetTarget(out var tgt))
 		{
 			pender.Pend([
 				[ new CmdVacate([tgt.OutTile]) ],
@@ -42,9 +42,9 @@ public partial class UNTeleInput : Unit
 	}
 
 	public override bool CanFaceDir(Direction dir) => true;
-	public bool IsConnectedToSomething() => m_MatchingOut is not null;
+	public bool IsConnectedToSomething() => m_MatchingOutRef is not null;
 	public bool IsConnectedTo(UNTeleOutput what)
-		=> m_MatchingOut is not null && m_MatchingOut.TryGetTarget(out var tgt) && tgt == what;
+		=> m_MatchingOutRef is not null && m_MatchingOutRef.TryGetTarget(out var tgt) && tgt == what;
 
 	public override string ToString()
 		=> Utilz.ReplaceBaseNameInToString(base.ToString(), "TeleIn");
@@ -52,16 +52,16 @@ public partial class UNTeleInput : Unit
 	public override void _Draw()
 	{
 		base._Draw();
-		if (m_MatchingOut is not null)
+		if (m_MatchingOutRef is not null)
 		{
-			Debug.Assert(m_MatchingOut.TryGetTarget(out var tgt));
+			Debug.Assert(m_MatchingOutRef.TryGetTarget(out var tgt));
 			DrawLine(0.5f*World.GetCellSize(), tgt.Position - Position + 0.5f*World.GetCellSize(), Godot.Colors.Cyan);
 		}
 	}
 
 	public UNTeleOutput? GetConnectedOutput()
 	{
-		if (m_MatchingOut is not null && m_MatchingOut.TryGetTarget(out var tgt))
+		if (m_MatchingOutRef is not null && m_MatchingOutRef.TryGetTarget(out var tgt))
 		{
 			return tgt;
 		}
@@ -74,16 +74,16 @@ public partial class UNTeleInput : Unit
 	public void AssignOutput(UNTeleOutput ass)
 	{
 		UnassignOutput();
-		m_MatchingOut = new(ass);
+		m_MatchingOutRef = new(ass);
 		ass.AssignInput(this);
 		World.QueueRedraw();
 	}
 
 	public void UnassignOutput()
 	{
-		if (m_MatchingOut is not null && m_MatchingOut.TryGetTarget(out var tgt))
+		if (m_MatchingOutRef is not null && m_MatchingOutRef.TryGetTarget(out var tgt))
 		{
-			m_MatchingOut = null;
+			m_MatchingOutRef = null;
 			tgt.UnassignInput();
 			World.QueueRedraw();
 		}

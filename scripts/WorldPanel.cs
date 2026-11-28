@@ -12,7 +12,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 {
 	// Constants
 	public static readonly Vector2I MinDims = new(3, 3);
-	public static readonly Vector2I MaxDims = new(23, 15);
+	public static readonly Vector2I MaxDims = new(100, 100);
 
 	// Events
 	public event Action? Redrawing;
@@ -531,6 +531,9 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	private void LoadNodes()
 	{
 		m_BGSprite = GetNode<Godot.Sprite2D>("BGSprite");
+		BGSprite.RegionEnabled = true;
+		BGSprite.TextureRepeat = TextureRepeatEnum.Enabled;
+		BGSprite.TextureFilter = TextureFilterEnum.Nearest;
 	}
 
 	/// <summary>
@@ -613,6 +616,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 
 		m_Dims = newDims;
 		Size = CellWidth * (Vector2)m_Dims;
+		BGSprite.RegionRect = new(Vector2.Zero, Size);
 
 		var oldTiles = m_Tiles;
 		m_Tiles = [];

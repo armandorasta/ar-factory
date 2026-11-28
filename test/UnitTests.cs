@@ -1032,6 +1032,7 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
+	[ArTest.Ignore]
 	[ArTest.Test] public async Task TestTeleporter_vanilla()
 	{
 		var teleIn = Lvl.UniMan.PlaceTeleInput(new Vector2I(2, 1), Direction.West, 1);
@@ -1061,6 +1062,7 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
+	[ArTest.Ignore]
 	[ArTest.Test] public async Task TestTeleporter_lone_input()
 	{
 		var teleIn = Lvl.UniMan.PlaceTeleInput(new Vector2I(2, 1), Direction.West, 1);

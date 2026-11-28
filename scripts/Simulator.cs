@@ -36,8 +36,6 @@ public class Simulator : IDestroyable
 	{
 		Debug.Assert(m_CurrState is State.Play or State.Debug);
 
-		var ticker = new OnTickMediator(World, m_Runner);
-
 		foreach (var tl in World.GetTilesIter())
 		{
 			tl.GetItemMaybeNull()?.ResetMovementFlag();
@@ -48,49 +46,50 @@ public class Simulator : IDestroyable
 			u.PreprocessTick();
 		}
 
-		var pender = new PendProxy(m_Runner);
 		foreach (var u in UniMan.GetUnitsIter())
 		{
-			pender._SetPenderUnit(new(m_Runner), u);
+			var pender = new PendProxy(m_Runner, u);
 			u.HandlePendingNewCommands(pender);
 		}
 
-		m_Runner.OnTick(ticker);
-		HandleRunnerAfterOnTick(ticker);
+		var ticker = new OnTickMediator(World, m_Runner);
+		var res = m_Runner.OnTick(ticker);
+		HandleRunnerAfterOnTick(ticker.GetState());
 	}
 
-	private void HandleRunnerAfterOnTick(OnTickMediator ticker)
+	private void HandleRunnerAfterOnTick(TickExecState tstate)
 	{
-		var tstate = ticker.GetState();
-		switch (tstate.Stat) {
-		case TickExecState.Kind.NothingSus:
-			break;
+		switch (tstate.Stat) 
+		{
+			case TickExecState.Kind.NothingSus:
+				break;
 
-		case TickExecState.Kind.IncorrectValue:
-			Halt();
-			GD.PrintErr($"Expected {tstate.ExpectedValue} but found {tstate.RecievedValue} on {tstate.GLocation}");
-			break;
+			case TickExecState.Kind.IncorrectValue:
+				Halt();
+				GD.PrintErr($"Expected {tstate.ExpectedValue} but found {tstate.RecievedValue} on {tstate.GLocation}");
+				break;
 
-		default:
-			throw new NotImplementedException("New ExecState.Status?");
+			default:
+				throw new NotImplementedException("New ExecState.Status?");
 		}
 
-		switch (CheckWorldForErrorsThisTick()) {
-		case WorldTickResult.NothingSus:
-			break;
+		switch (CheckWorldForErrorsThisTick()) 
+		{
+			case WorldTickResult.NothingSus:
+				break;
 
-		case WorldTickResult.RanOutOfItems:
-			Halt();
-			GD.PrintErr("RAN OUT OF ITEMS!!");
-			break;
+			case WorldTickResult.RanOutOfItems:
+				Halt();
+				GD.PrintErr("RAN OUT OF ITEMS!!");
+				break;
 
-		case WorldTickResult.SuccessfulRun:
-			Halt();
-			GD.PrintErr("WIN!");
-			break;
+			case WorldTickResult.SuccessfulRun:
+				Halt();
+				GD.PrintErr("WIN!");
+				break;
 
-		default:
-			throw new NotImplementedException("New WorldPanel.TickState?");
+			default:
+				throw new NotImplementedException("New WorldPanel.TickState?");
 		}
 	}
 
@@ -302,27 +301,14 @@ public class Simulator : IDestroyable
 		SuccessfulRun,
 	}
 
-	public class PendProxy(CommandRunner runner)
+	public readonly struct PendProxy(CommandRunner runner, Unit penderUnit)
 	{
-		public readonly struct Perm(CommandRunner runner)
-		{
-			private readonly CommandRunner m_Runner = runner;
-			public bool IsFine(PendProxy proxy) => m_Runner == proxy.m_Runner;
-		}
-
-		public Unit? PenderUnit { get; private set; }
+		public readonly Unit PenderUnit = penderUnit;
 		private readonly CommandRunner m_Runner = runner;
 
 		public void Pend(IEnumerable<IEnumerable<Command>> groups, int startIndex = 0)
 		{
 			m_Runner.PendFullSequence(PenderUnit!, groups.Where(g => g.Any(_ => true)), startIndex);
-		}
-
-		public void _SetPenderUnit(Perm perm, Unit newUnit)
-		{
-			Debug.AssertNotNull(newUnit);
-			Debug.Assert(perm.IsFine(this));
-			PenderUnit = newUnit;
 		}
 	}
 
@@ -340,13 +326,13 @@ public class Simulator : IDestroyable
 		public Vector2I GLocation = new(-1, -1);
 	}
 
-	public class OnTickMediator(WorldPanel world, CommandRunner runner)
+	public struct OnTickMediator(WorldPanel world, CommandRunner runner)
 	{
-		public CommandRunner.OnTickPender Pender = new(runner);
-		public WorldPanel World = world;
+		public CommandRunner.OnTickPender Pender = new(runner, null); // This is changed for each command executed.
+		public readonly WorldPanel World = world;
 		private TickExecState m_TickState;
 
-		public TickExecState GetState() => m_TickState;
+		public readonly TickExecState GetState() => m_TickState;
 
 		public void CrashSimulation(int expected, int found, Vector2I where)
 		{

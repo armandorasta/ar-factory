@@ -11,26 +11,110 @@ using Godot;
 
 namespace ArFactory;
 
+public enum UnitTypeId
+{
+	Invalid  = 0,
+	Bin      = 1,
+	Branch   = 2,
+	Cloner   = 3,
+	Combiner = 4,
+	Demander = 5,
+	Platform = 6,
+	Slider   = 7,
+	Supplier = 8,
+	Updater  = 9,
+}
+
 public class UnitManager : IDestroyable
 {
 	#region .Scenes
-	public static readonly Godot.PackedScene UNSupplierScene = GD.Load<Godot.PackedScene>("res://scenes/UNSupplier.tscn");
-	public static readonly Godot.PackedScene UNSliderScene = GD.Load<Godot.PackedScene>("res://scenes/UNSlider.tscn");
-	public static readonly Godot.PackedScene UNUpdaterScene = GD.Load<Godot.PackedScene>("res://scenes/UNUpdater.tscn");
-	public static readonly Godot.PackedScene UNBinScene = GD.Load<Godot.PackedScene>("res://scenes/UNBin.tscn");
-	public static readonly Godot.PackedScene UNDemanderScene = GD.Load<Godot.PackedScene>("res://scenes/UNDemander.tscn");
-	public static readonly Godot.PackedScene UNCombinerScene = GD.Load<Godot.PackedScene>("res://scenes/UNCombiner.tscn");
-	public static readonly Godot.PackedScene UNClonerScene = GD.Load<Godot.PackedScene>("res://scenes/UNCloner.tscn");
-	public static readonly Godot.PackedScene UNBranchScene = GD.Load<Godot.PackedScene>("res://scenes/UNBranch.tscn");
+	public static readonly Godot.PackedScene UNSupplierScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNSupplier>());
+	public static readonly Godot.PackedScene UNSliderScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNSlider>());
+	public static readonly Godot.PackedScene UNUpdaterScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNUpdater>());
+	public static readonly Godot.PackedScene UNBinScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNBin>());
+	public static readonly Godot.PackedScene UNDemanderScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNDemander>());
+	public static readonly Godot.PackedScene UNCombinerScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNCombiner>());
+	public static readonly Godot.PackedScene UNClonerScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNCloner>());
+	public static readonly Godot.PackedScene UNBranchScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNBranch>());
+	public static readonly Godot.PackedScene UNPlatformScene = 
+		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNPlatform>());
+
 	public static readonly Godot.PackedScene UNTeleInputScene = GD.Load<Godot.PackedScene>("res://scenes/UNTeleInput.tscn");
 	public static readonly Godot.PackedScene UNTeleOutputScene = GD.Load<Godot.PackedScene>("res://scenes/UNTeleOutput.tscn");
-	public static readonly Godot.PackedScene UNPlatformScene = GD.Load<Godot.PackedScene>("res://scenes/UNPlatform.tscn");
 	#endregion // .Scenes
+	#region .Resource Stuff
+	
+	public static UnitTypeId UnitTypeToId<TUnit>() where TUnit : Unit => UnitTypeToId(typeof(TUnit));
+	public static UnitTypeId UnitTypeToId(Type tu)
+	{
+		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
+		if (tu == typeof(UNSlider))   return UnitTypeId.Slider;
+		if (tu == typeof(UNUpdater))  return UnitTypeId.Updater;
+		if (tu == typeof(UNBranch))   return UnitTypeId.Branch;
+		if (tu == typeof(UNCloner))   return UnitTypeId.Cloner;
+		if (tu == typeof(UNCombiner)) return UnitTypeId.Combiner;
+		if (tu == typeof(UNBin))      return UnitTypeId.Bin;
+		if (tu == typeof(UNDemander)) return UnitTypeId.Demander;
+		if (tu == typeof(UNSupplier)) return UnitTypeId.Supplier;
+		if (tu == typeof(UNPlatform)) return UnitTypeId.Platform;
+		else throw new NotImplementedException();
+	}
+
+	public static string GetUnitScenePath<TUnit>() where TUnit : Unit => GetUnitInfo<TUnit>().ScenePath;
+	public static string GetUnitSpritePath<TUnit>() where TUnit : Unit => GetUnitInfo<TUnit>().SpritePath;
+
+	private static UnitDef GetUnitInfo<TUnit>() where TUnit : Unit
+	{
+		return UnitTypeToId<TUnit>() switch
+		{
+			UnitTypeId.Bin => new(
+				ScenePath:  "uid://cd2tfygwms3sj", 
+				SpritePath: "uid://bet3fwwk1rtv0"),
+			UnitTypeId.Branch => new(
+				ScenePath:  "uid://clavmrbij5nx3", 
+				SpritePath: "uid://c3msqm21kifbu"),
+			UnitTypeId.Cloner => new(
+				ScenePath:  "uid://br8ke48d0qnr6", 
+				SpritePath: "uid://5sx6s3h31nch"),
+			UnitTypeId.Combiner => new(
+				ScenePath:  "uid://11uh28tktvc1", 
+				SpritePath: "uid://qxafac5nyuxe"),
+			UnitTypeId.Demander => new(
+				ScenePath:  "uid://bphindl43xahl", 
+				SpritePath: "uid://cx16bnx8m4co"),
+			UnitTypeId.Platform => new(
+				ScenePath:  "uid://bqqdrsmg1jayh", 
+				SpritePath: ""),
+			UnitTypeId.Slider => new(
+				ScenePath:  "uid://knx24ed2y4xy", 
+				SpritePath: "uid://b34och1pif20w"),
+			UnitTypeId.Supplier => new(
+				ScenePath:  "uid://dmn4mwly6oqh5", 
+				SpritePath: "uid://bo8wn87npegaj"),
+			UnitTypeId.Updater => new(
+				ScenePath:  "uid://cuiklwu3pepi8", 
+				SpritePath: "uid://c8uuervigh84k"),
+			UnitTypeId.Invalid => throw new 
+				InvalidProgramException("Forgot to add `Id` for one of the children of `Unit`"),
+			_ => throw new NotImplementedException(),
+		};
+	}
+
+	private readonly record struct UnitDef(string ScenePath, string SpritePath);
+
+	#endregion .Resource Stuff
 
 
 	public WorldPanel World { get; private init; }
 
-	private readonly Dictionary<UnitTypeId, UnitDef> m_UnitDefs = [];
 	private readonly List<Unit> m_Units = [];
 	private readonly Dictionary<Unit, UnitExtension> m_Extensions = [];
 
@@ -39,8 +123,6 @@ public class UnitManager : IDestroyable
 		this.World = world;
 		World.Clearing += Clear;
 		World.DimensionsChanged += OnWorld_DimensionsChanged;
-
-		LoadResourcesFromDisk();
 	}
 
 
@@ -60,6 +142,8 @@ public class UnitManager : IDestroyable
 		}
 		return null;
 	}
+
+	public TUnit? GetUnit<TUnit>(Vector2I gloc) where TUnit : Unit => GetUnit(gloc) as TUnit;
 
 	/// <summary>
 	/// This adds the unit to the tree, so only call the setup function after this one.
@@ -320,11 +404,6 @@ public class UnitManager : IDestroyable
 		}
 	}
 
-	private void LoadResourcesFromDisk()
-	{
-		m_UnitDefs.Add(UnitTypeId.Slider, new(UnitTypeId.Slider, "uid://knx24ed2y4xy", "uid://l47ebmw40sm6"));
-	}
-
 	#endregion //  .Serialization
 	#region .Inner Classes
 
@@ -341,7 +420,7 @@ public class UnitManager : IDestroyable
 			parentUnit.Destoryed += OnDestroy;
 			parentUnit.RecievedSignal += OnSignal;
 			parentUnit.DidAReset += OnReset;
-			parentUnit.TriggerHappened += OnTrigger;
+			parentUnit.CommandsPended += OnCommandsPended;
 		}
 
 		public virtual void OnDestroy()
@@ -351,7 +430,11 @@ public class UnitManager : IDestroyable
 		public abstract void OnDraw();
 		public abstract void OnSignal();
 
-		public virtual void OnTrigger() { }
+		/// <summary>
+		/// Called after the parent unit is finish pending new commands, the unit will have to wait for every signal
+		/// one of these to finish before the next round of pending, this function is called after every round.
+		/// </summary>
+		public virtual void OnCommandsPended(Simulator.PendProxy pender) { }
 		public virtual void OnReset() { }
 
 		public abstract JsonElement SerializeToElement();
@@ -371,7 +454,7 @@ public class UnitManager : IDestroyable
 			Parent.DrawRect(new Rect2(cellSize*0.4f, 0.2f*cellSize), Godot.Colors.Pink);
 		}
 
-		public override void OnTrigger()
+		public override void OnCommandsPended(Simulator.PendProxy _)
 		{
 			if (m_InitState == -1)
 			{
@@ -506,7 +589,7 @@ public class UnitManager : IDestroyable
 			}
 		}
 
-		public override void OnTrigger()
+		public override void OnCommandsPended(Simulator.PendProxy _)
 		{
 			if (m_Partner.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
 			{
@@ -532,10 +615,80 @@ public class UnitManager : IDestroyable
 		}
 	}
 
+	public class UETeleporter : UnitExtension
+	{
+		public const int MaxDelay = 100;
+
+		public UNSlider Input => (Parent as UNSlider)!;
+		public readonly int Delay;
+
+		private readonly WeakReference<UNSlider> m_OutputRef;
+		private int m_Count = 0;
+
+		public UETeleporter(UNSlider inputSlider, UNSlider outputSlider, int delay) : base(inputSlider)
+		{
+			Debug.Assert(delay is >= 0 and <= MaxDelay);
+			Delay = delay;
+			m_OutputRef = new(outputSlider);
+		}
+
+
+		public override void OnDraw()
+		{
+			Debug.AssertNotNull(m_OutputRef);
+			if (m_OutputRef.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
+			{
+				var cellSize = Parent.World.GetCellSize();
+				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Cyan);
+			}
+		}
+
+		public override void OnSignal()
+		{
+		}
+
+		public override void OnCommandsPended(Simulator.PendProxy pender)
+		{
+			Debug.AssertNotNull(m_OutputRef);
+			var res = m_OutputRef.TryGetTarget(out var output);
+			// We are gonna assume there will always be an output.
+			// This kinda defeats the purpose of making it a weak ref tho xd.
+			Debug.Assert(res);
+			Debug.Assert(GodotObject.IsInstanceValid(output));
+
+			Parent.CancelPendingCmds();
+			if (m_Count < Delay)
+			{
+				m_Count += 1;
+				return;
+			}
+
+			m_Count = 0;
+			pender.Pend([
+				[ new CmdVacate([output.OnlyTile]) ],
+				[ new CmdTeleport(Input.OnlyTile, output.OnlyTile) ],
+			]);
+		}
+
+		public override JsonElement SerializeToElement()
+		{
+			Debug.AssertNotNull(m_OutputRef);
+			var res = m_OutputRef.TryGetTarget(out var output);
+			Debug.Assert(res);
+			Debug.Assert(GodotObject.IsInstanceValid(output));
+
+			var data = SerializeBaseInto<UETeleporterInputSerializationData>();
+			data.OutputGL = output.GLocation;
+			data.Delay = Delay;
+			return Serializer.SerializeToElement(data);
+		}
+	}
+
 	#endregion .Exstensions
 	#region .Other
 
-	
+
+
 
 	#endregion .Other
 	#endregion // .Inner Classes

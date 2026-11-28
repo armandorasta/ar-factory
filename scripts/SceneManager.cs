@@ -11,6 +11,7 @@ public static class SceneManager
 	public const string EditorScenePath = "res://scenes/Editor.tscn";
 	public const string MainMenuScenePath = "res://scenes/MainMenu.tscn";
 	public const string EditorSelectMenuScenePath = "res://scenes/EditorSelectMenu.tscn";
+	public const string TestHandlerScenePath = "res://scenes/TestHandler.tscn";
 
 	#endregion // .Constants
 	#region .Transitions
@@ -30,6 +31,11 @@ public static class SceneManager
 		var editor = GD.Load<Godot.PackedScene>(EditorScenePath).Instantiate<Editor>();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.Deserialize(Editor.AutoSaveFilePath);
+	}
+
+	public static void MoveToTestHandlerScene(Godot.SceneTree tree)
+	{
+		tree.ChangeSceneToFile(TestHandlerScenePath);
 	}
 
 	#endregion // .Transitions

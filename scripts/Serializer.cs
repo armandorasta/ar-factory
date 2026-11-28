@@ -142,6 +142,14 @@ public class Serializer
 			uniMan.AttachExtension(new UnitManager.UEConnector(parent!, partnerUnit!));
 			break;
 		}
+		case nameof(UnitManager.UETeleporter):
+		{
+			var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
+			var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
+			Debug.AssertNotNull(parent);
+			uniMan.AttachExtension(new UnitManager.UETeleporter((parent as UNSlider)!, partnerUnit!, data.Delay));
+			break;
+		}
 		default:
 			throw new NotImplementedException($"Forgot to add deserialization code for {typeName}");
 		}
@@ -220,6 +228,11 @@ public record UEDirectionToggleSerializationData : UnitExtensionSerializationDat
 public record UEConnectorSerializationData : UnitExtensionSerializationData
 {
 	[JsonInclude] public Vector2I PartnerGL;
+}
+public record UETeleporterInputSerializationData : UnitExtensionSerializationData
+{
+	[JsonInclude] public Vector2I OutputGL;
+	[JsonInclude] public int Delay;
 }
 
 #endregion // .UnitExtension

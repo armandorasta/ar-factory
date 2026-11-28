@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using ArFactory.Serialization;
 using Godot;
 
@@ -14,7 +13,7 @@ namespace ArFactory;
 /// For now units own the tiles they engolf, so anything from outside touching those tiles is instant UB. 
 /// This means the unit is reponsible for deleting those tiles when it's deleted.
 /// </summary>
-public abstract partial class Unit : Node2D, ITileOwner, IDestroyable, IUnitWithTypeId
+public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 {
 	public readonly Vector2I InvalidGLocation = new(-1, -1);
 
@@ -38,7 +37,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable, IUnitWith
 	/// <summary>
 	/// When a signal is recieved from a connector (hopefully).
 	/// </summary>
-	public event Action? RecievedSignal; // TODO: Handle this!
+	public event Action? RecievedSignal;
 	
 	/// <summary>
 	/// When <see cref="Reset"/> is called. Called after it's done resetting, in the base class at least.
@@ -48,10 +47,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable, IUnitWith
 	/// <summary>
 	/// Varies per unit, some units never call this.
 	/// </summary>
-	public event Action? TriggerHappened;
-
-
-	public static UnitTypeId Id => UnitTypeId.Invalid;
+	public event Action<Simulator.PendProxy>? CommandsPended;
 
 
 	// Public Interface
@@ -792,7 +788,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable, IUnitWith
 		DidAReset?.Invoke();
 	}
 
-	protected void InvokeEventTriggerHappened() => TriggerHappened?.Invoke();
+	protected void InvokeEventCommandsPended(Simulator.PendProxy pender) => CommandsPended?.Invoke(pender);
 
 	#endregion // Simulation
 	#endregion // Public Interface
