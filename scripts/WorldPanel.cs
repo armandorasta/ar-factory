@@ -51,12 +51,15 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	// This here is just a normal list referencing tiles already in m_Tiles.
 	private readonly List<Tile> m_OrphanTiles = [];
 
+	private RainbowEffect m_RainbowEffect = new();
+
 	#region .Essential Functions
 
 	/// <summary>
 	/// Checks if <paramref name="gloc"/> is within the world in grid-space.
 	/// </summary>
 	public bool IsWithin(Vector2I gloc) => GetGridRect().HasPoint(gloc);
+	public bool IsWithin(Vector2 pos) => GetWorldRect().HasPoint(pos);
 
 	/// <summary>
 	/// Returns enclosing Rect2I in grid-space.
@@ -95,6 +98,8 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	public Vector2I IndexToGrid(int index) => new(index % m_Dims.X, index / m_Dims.X);
 
 	public Vector2I GetMouseGridLocation() => PosToGrid(GetLocalMousePosition());
+	
+	public Vector2 GetMouseSnappedPosition() => GridToPos(GetMouseGridLocation());
 
 
 	#endregion // Essential Functions
@@ -521,6 +526,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	public override void _Ready()
 	{
 		LoadNodes();
+		InitBGSprite();
 		Clear();
 		
 		var dims = m_Dims;
@@ -531,6 +537,10 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	private void LoadNodes()
 	{
 		m_BGSprite = GetNode<Godot.Sprite2D>("BGSprite");
+	}
+
+	private void InitBGSprite()
+	{
 		BGSprite.RegionEnabled = true;
 		BGSprite.TextureRepeat = TextureRepeatEnum.Enabled;
 		BGSprite.TextureFilter = TextureFilterEnum.Nearest;
@@ -542,6 +552,11 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	public void Destroy()
 	{
 		Clear();
+	}
+
+	public override void _Process(double delta)
+	{
+		m_RainbowEffect.OnProcess(BGSprite, delta);	
 	}
 
 	public override void _Draw()
@@ -653,4 +668,22 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	}
 
 	#endregion // .Other Methods
+	#region .Inner Classes
+
+	private struct RainbowEffect()
+	{
+		public float Speed = 0.02f;   // full color cycles per second
+		public float Saturation = 0.3f;
+		public float Value = 0.5f;
+
+		private float m_CurrHue;
+
+		public void OnProcess(Godot.Sprite2D bgSprite, double delta)
+		{
+			m_CurrHue = (m_CurrHue + Speed * (float)delta) % 1f;
+			bgSprite.SelfModulate = Color.FromHsv(m_CurrHue, Saturation, Value);
+		}
+	}
+
+	#endregion // .Inner Classes
 }

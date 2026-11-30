@@ -139,6 +139,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	{
 		Sprite.ApplyScale(World.CellWidth / 128.0f * Vector2.One);
 		Sprite.Translate(0.5f * World.CellWidth * (Vector2)Dimensions);
+		// Sprite.Centered = false;
 		Sprite.Hide();
 	}
 

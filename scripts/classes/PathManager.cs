@@ -6,4 +6,25 @@ namespace ArFactory;
 
 public static class PathManager
 {
+	// Scenes
+	public const string UNBinScenePath = "uid://cd2tfygwms3sj";
+	public const string UNBranchScenePath = "uid://clavmrbij5nx3";
+	public const string UNClonerScenePath = "uid://br8ke48d0qnr6";
+	public const string UNCombinerScenePath = "uid://11uh28tktvc1";
+	public const string UNDemanderScenePath = "uid://bphindl43xahl";
+	public const string UNPlatformScenePath = "uid://bqqdrsmg1jayh";
+	public const string UNSliderScenePath = "uid://knx24ed2y4xy";
+	public const string UNSupplierScenePath = "uid://dmn4mwly6oqh5";
+	public const string UNUpdaterScenePath = "uid://cuiklwu3pepi8";
+
+	// Sprites
+	public const string UNBinSpritePath = "uid://bet3fwwk1rtv0";
+	public const string UNBranchSpritePath = "uid://c3msqm21kifbu";
+	public const string UNClonerSpritePath = "uid://5sx6s3h31nch";
+	public const string UNCombinerSpritePath = "uid://qxafac5nyuxe";
+	public const string UNDemanderSpritePath = "uid://cx16bnx8m4co";
+	public const string UNPlatformSpritePath = "";
+	public const string UNSliderSpritePath = "uid://b34och1pif20w";
+	public const string UNSupplierSpritePath = "uid://bo8wn87npegaj";
+	public const string UNUpdaterSpritePath = "uid://c8uuervigh84k";
 }

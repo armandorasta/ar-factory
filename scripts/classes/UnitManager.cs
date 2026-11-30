@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArFactory.Serialization;
@@ -25,32 +26,31 @@ public enum UnitTypeId
 	Updater  = 9,
 }
 
+public static class UnitTypeIdExtensions
+{
+	/// <summary>
+	/// The inverse is <see cref="UnitManager.UnitTypeToId"/>
+	/// </summary>
+	public static Type ToType(this UnitTypeId tid) => tid switch
+	{
+		UnitTypeId.Bin      => typeof(UNBin),
+		UnitTypeId.Branch   => typeof(UNBranch),
+		UnitTypeId.Cloner   => typeof(UNCloner),
+		UnitTypeId.Combiner => typeof(UNCombiner),
+		UnitTypeId.Demander => typeof(UNDemander),
+		UnitTypeId.Platform => typeof(UNPlatform),
+		UnitTypeId.Slider   => typeof(UNSlider),
+		UnitTypeId.Supplier => typeof(UNSupplier),
+		UnitTypeId.Updater  => typeof(UNUpdater),
+		_ => throw new NotImplementedException(),
+	};
+}
+
 public class UnitManager : IDestroyable
 {
-	#region .Scenes
-	public static readonly Godot.PackedScene UNSupplierScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNSupplier>());
-	public static readonly Godot.PackedScene UNSliderScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNSlider>());
-	public static readonly Godot.PackedScene UNUpdaterScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNUpdater>());
-	public static readonly Godot.PackedScene UNBinScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNBin>());
-	public static readonly Godot.PackedScene UNDemanderScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNDemander>());
-	public static readonly Godot.PackedScene UNCombinerScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNCombiner>());
-	public static readonly Godot.PackedScene UNClonerScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNCloner>());
-	public static readonly Godot.PackedScene UNBranchScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNBranch>());
-	public static readonly Godot.PackedScene UNPlatformScene = 
-		GD.Load<Godot.PackedScene>(GetUnitScenePath<UNPlatform>());
-
-	public static readonly Godot.PackedScene UNTeleInputScene = GD.Load<Godot.PackedScene>("res://scenes/UNTeleInput.tscn");
-	public static readonly Godot.PackedScene UNTeleOutputScene = GD.Load<Godot.PackedScene>("res://scenes/UNTeleOutput.tscn");
-	#endregion // .Scenes
 	#region .Resource Stuff
+
+	private static Dictionary<UnitTypeId, UnitRes> ms_UnitResourceDict = [];
 	
 	public static UnitTypeId UnitTypeToId<TUnit>() where TUnit : Unit => UnitTypeToId(typeof(TUnit));
 	public static UnitTypeId UnitTypeToId(Type tu)
@@ -68,63 +68,95 @@ public class UnitManager : IDestroyable
 		else throw new NotImplementedException();
 	}
 
-	public static string GetUnitScenePath<TUnit>() where TUnit : Unit => GetUnitInfo<TUnit>().ScenePath;
-	public static string GetUnitSpritePath<TUnit>() where TUnit : Unit => GetUnitInfo<TUnit>().SpritePath;
+	public static Godot.PackedScene GetUnitScene(Type tu) => GetUnitInfo(tu).Scene;
+	public static Godot.Texture2D GetUnitTex(Type tu) => GetUnitInfo(tu).Tex;
 
-	private static UnitDef GetUnitInfo<TUnit>() where TUnit : Unit
+	public static Godot.PackedScene GetUnitScene<TUnit>() where TUnit : Unit => GetUnitScene(typeof(TUnit));
+	public static Godot.Texture2D GetUnitTex<TUnit>() where TUnit : Unit => GetUnitTex(typeof(TUnit));
+	
+	private static UnitRes GetUnitInfo(Type tu)
 	{
-		return UnitTypeToId<TUnit>() switch
+		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
+		var res = ms_UnitResourceDict.TryGetValue(UnitTypeToId(tu), out var unitRes);
+		Debug.Assert(res, $"Forgot to add associated resources for {tu.Name}, fella");
+		return unitRes;
+	}
+	
+	private static void LoadResourcesFromDisk()
+	{
+		ms_UnitResourceDict.Add(UnitTypeId.Bin, new()
 		{
-			UnitTypeId.Bin => new(
-				ScenePath:  "uid://cd2tfygwms3sj", 
-				SpritePath: "uid://bet3fwwk1rtv0"),
-			UnitTypeId.Branch => new(
-				ScenePath:  "uid://clavmrbij5nx3", 
-				SpritePath: "uid://c3msqm21kifbu"),
-			UnitTypeId.Cloner => new(
-				ScenePath:  "uid://br8ke48d0qnr6", 
-				SpritePath: "uid://5sx6s3h31nch"),
-			UnitTypeId.Combiner => new(
-				ScenePath:  "uid://11uh28tktvc1", 
-				SpritePath: "uid://qxafac5nyuxe"),
-			UnitTypeId.Demander => new(
-				ScenePath:  "uid://bphindl43xahl", 
-				SpritePath: "uid://cx16bnx8m4co"),
-			UnitTypeId.Platform => new(
-				ScenePath:  "uid://bqqdrsmg1jayh", 
-				SpritePath: ""),
-			UnitTypeId.Slider => new(
-				ScenePath:  "uid://knx24ed2y4xy", 
-				SpritePath: "uid://b34och1pif20w"),
-			UnitTypeId.Supplier => new(
-				ScenePath:  "uid://dmn4mwly6oqh5", 
-				SpritePath: "uid://bo8wn87npegaj"),
-			UnitTypeId.Updater => new(
-				ScenePath:  "uid://cuiklwu3pepi8", 
-				SpritePath: "uid://c8uuervigh84k"),
-			UnitTypeId.Invalid => throw new 
-				InvalidProgramException("Forgot to add `Id` for one of the children of `Unit`"),
-			_ => throw new NotImplementedException(),
-		};
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNBinScenePath),
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNBinSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Branch, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNBranchScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNBranchSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Cloner, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNClonerScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNClonerSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Combiner, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNCombinerScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNCombinerSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Demander, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNDemanderScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNDemanderSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Platform, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNPlatformScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNPlatformSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Slider, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSliderScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNSliderSpritePath),
+			CanFaceAllDirs = true,
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Supplier, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSupplierScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNSupplierSpritePath),
+		});
+		ms_UnitResourceDict.Add(UnitTypeId.Updater, new()
+		{
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNUpdaterScenePath), 
+			Tex = GD.Load<Godot.Texture2D>(PathManager.UNUpdaterSpritePath),
+		});
 	}
 
-	private readonly record struct UnitDef(string ScenePath, string SpritePath);
+	private readonly record struct UnitRes()
+	{
+		public required Godot.PackedScene Scene { get; init; }
+		public required Godot.Texture2D Tex { get; init; }
+		public bool CanFaceAllDirs { get; init; } = false;
+	}
 
 	#endregion .Resource Stuff
-
+	#region .Non-Static Fields
 
 	public WorldPanel World { get; private init; }
 
 	private readonly List<Unit> m_Units = [];
 	private readonly Dictionary<Unit, UnitExtension> m_Extensions = [];
+	
+	#endregion .Non-Static Fields
 
 	public UnitManager(WorldPanel world)
 	{
 		this.World = world;
 		World.Clearing += Clear;
 		World.DimensionsChanged += OnWorld_DimensionsChanged;
-	}
 
+		LoadResourcesFromDisk();
+	}
 
 	public IEnumerable<Unit> GetUnitsIter() => m_Units;
 
@@ -266,7 +298,7 @@ public class UnitManager : IDestroyable
 
 	public UNSupplier PlaceSupplier(Vector2I gloc, Direction dir, int rate, IEnumerable<int> seq)
 	{
-		var suppy = UNSupplierScene.Instantiate<UNSupplier>();
+		var suppy = GetUnitScene<UNSupplier>().Instantiate<UNSupplier>();
 		AddUnit(suppy);
 		suppy.Setup(World, gloc, rate, dir, seq);
 		return suppy;
@@ -274,7 +306,7 @@ public class UnitManager : IDestroyable
 
 	public UNSlider PlaceSlider(Vector2I gloc, Direction dir, int rate = 1)
 	{
-		var slidy = UNSliderScene.Instantiate<UNSlider>();
+		var slidy = GetUnitScene<UNSlider>().Instantiate<UNSlider>();
 		AddUnit(slidy);
 		slidy.Setup(World, gloc, rate, dir);
 		return slidy;
@@ -282,7 +314,7 @@ public class UnitManager : IDestroyable
 
 	public UNUpdater PlaceUpdater(Vector2I gloc, Direction dir, int rate, UNUpdater.UpdateType UpT)
 	{
-		var updater = UNUpdaterScene.Instantiate<UNUpdater>();
+		var updater = GetUnitScene<UNUpdater>().Instantiate<UNUpdater>();
 		AddUnit(updater);
 		updater.Setup(World, gloc, rate, dir, UpT);
 		return updater;
@@ -290,7 +322,7 @@ public class UnitManager : IDestroyable
 
 	public UNBin PlaceBin(Vector2I gloc)
 	{
-		var bin = UNBinScene.Instantiate<UNBin>();
+		var bin = GetUnitScene<UNBin>().Instantiate<UNBin>();
 		AddUnit(bin);
 		bin.Setup(World, gloc);
 		return bin;
@@ -298,7 +330,7 @@ public class UnitManager : IDestroyable
 
 	public UNBranch PlaceBranch(Vector2I gloc, Direction dir, int rate, CmdIf.CheckType check, int value)
 	{
-		var bra = UNBranchScene.Instantiate<UNBranch>();
+		var bra = GetUnitScene<UNBranch>().Instantiate<UNBranch>();
 		AddUnit(bra);
 		bra.Setup(World, gloc, dir, rate, check, value);
 		return bra;
@@ -306,7 +338,7 @@ public class UnitManager : IDestroyable
 
 	public UNDemander PlaceDemander(Vector2I gloc, Direction dir, IEnumerable<int> seq)
 	{
-		var dem = UNDemanderScene.Instantiate<UNDemander>();
+		var dem = GetUnitScene<UNDemander>().Instantiate<UNDemander>();
 		AddUnit(dem);
 		dem.Setup(World, gloc, dir, seq);
 		return dem;
@@ -314,7 +346,7 @@ public class UnitManager : IDestroyable
 
 	public UNCombiner PlaceCombiner(Vector2I gloc, Direction dir, int rate, BinaryOperation op)
 	{
-		var com = UNCombinerScene.Instantiate<UNCombiner>();
+		var com = GetUnitScene<UNCombiner>().Instantiate<UNCombiner>();
 		AddUnit(com);
 		com.Setup(World, gloc, dir, rate, op);
 		return com;
@@ -322,7 +354,7 @@ public class UnitManager : IDestroyable
 
 	public UNCloner PlaceCloner(Vector2I gloc, Direction dir, int rate)
 	{
-		var cloner = UNClonerScene.Instantiate<UNCloner>();
+		var cloner = GetUnitScene<UNCloner>().Instantiate<UNCloner>();
 		AddUnit(cloner);
 		cloner.Setup(World, gloc, dir, rate);
 		return cloner;
@@ -330,7 +362,7 @@ public class UnitManager : IDestroyable
 
 	public UNTeleInput PlaceTeleInput(Vector2I gloc, Direction dir, int rate)
 	{
-		var teleIn = UNTeleInputScene.Instantiate<UNTeleInput>();
+		var teleIn = GetUnitScene<UNTeleInput>().Instantiate<UNTeleInput>();
 		AddUnit(teleIn);
 		teleIn.Setup(World, gloc, rate, dir);
 		return teleIn;
@@ -338,7 +370,7 @@ public class UnitManager : IDestroyable
 
 	public UNTeleOutput PlaceTeleOutput(Vector2I gloc, Direction dir, int delay)
 	{
-		var teleIn = UNTeleOutputScene.Instantiate<UNTeleOutput>();
+		var teleIn = GetUnitScene<UNTeleOutput>().Instantiate<UNTeleOutput>();
 		AddUnit(teleIn);
 		teleIn.Setup(World, gloc, dir, delay);
 		return teleIn;
@@ -346,7 +378,7 @@ public class UnitManager : IDestroyable
 
 	public UNPlatform PlacePlatform(Vector2I gloc)
 	{
-		var plat = UNPlatformScene.Instantiate<UNPlatform>();
+		var plat = GetUnitScene<UNPlatform>().Instantiate<UNPlatform>();
 		AddUnit(plat);
 		plat.Setup(World, gloc);
 		return plat;
