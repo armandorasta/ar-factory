@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace ArFactory;
 
-public partial class UNInjector : Unit
+public sealed partial class UNInjector : Unit
 {
 	private readonly List<List<Command>> m_CmdSequenceNextTick = [];
 

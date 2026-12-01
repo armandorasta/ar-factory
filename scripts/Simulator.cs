@@ -53,13 +53,13 @@ public class Simulator : IDestroyable
 		}
 
 		var ticker = new OnTickMediator(World, m_Runner);
-		var res = m_Runner.OnTick(ticker);
-		HandleRunnerAfterOnTick(ticker.GetState());
+		m_Runner.OnTick(ticker);
+		HandleRunnerAfterOnTick(ref ticker.TickState);
 	}
 
-	private void HandleRunnerAfterOnTick(TickExecState tstate)
+	private void HandleRunnerAfterOnTick(ref TickExecState tstate)
 	{
-		switch (tstate.Stat) 
+		switch (tstate.StateKind)
 		{
 			case TickExecState.Kind.NothingSus:
 				break;
@@ -320,30 +320,25 @@ public class Simulator : IDestroyable
 			IncorrectValue,
 		}
 		
-		public Kind Stat = Kind.NothingSus;
+		public Kind StateKind = Kind.NothingSus;
 		public int ExpectedValue = Item.InvalidValue;
 		public int RecievedValue = Item.InvalidValue;
 		public Vector2I GLocation = new(-1, -1);
-	}
-
-	public struct OnTickMediator(WorldPanel world, CommandRunner runner)
-	{
-		public CommandRunner.OnTickPender Pender = new(runner, null); // This is changed for each command executed.
-		public readonly WorldPanel World = world;
-		private TickExecState m_TickState;
-
-		public readonly TickExecState GetState() => m_TickState;
 
 		public void CrashSimulation(int expected, int found, Vector2I where)
 		{
-			m_TickState = new()
-			{
-				Stat = TickExecState.Kind.IncorrectValue,
-				ExpectedValue = expected,
-				RecievedValue = found,
-				GLocation = where,
-			};
+			StateKind = Kind.IncorrectValue;
+			ExpectedValue = expected;
+			RecievedValue = found;
+			GLocation = where;
 		}
+	}
+
+	public class OnTickMediator(WorldPanel world, CommandRunner runner)
+	{
+		public CommandRunner.OnTickPender Pender = new(runner, null); // This is changed for each command executed.
+		public readonly WorldPanel World = world;
+		public TickExecState TickState;
 	}
 
 	public class PerFrameMediator(WorldPanel world, SimulatorClock clock, double dt)

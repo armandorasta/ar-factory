@@ -4,7 +4,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNPlatform : Unit
+public sealed partial class UNPlatform : Unit
 {
 	public Tile FreeTile => GetTileNonNull(Vector2I.Zero);
 

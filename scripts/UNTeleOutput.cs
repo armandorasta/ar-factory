@@ -3,7 +3,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNTeleOutput : Unit
+public sealed partial class UNTeleOutput : Unit
 {
 	public Tile OutTile => GetTile(Vector2I.Zero);
 	public int Delay { get; private set; }

@@ -9,7 +9,7 @@ namespace ArFactory;
 /// <summary>
 /// Acts as the output for the current level. Needs to be fed a certain sequence of items to pass the level.
 /// </summary>
-public partial class UNDemander : Unit
+public sealed partial class UNDemander : Unit
 {
 	public Tile InTile => m_In0!;
 	public int[] Sequence => m_Sequence!;

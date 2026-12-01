@@ -4,7 +4,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNCombiner : Unit
+public sealed partial class UNCombiner : Unit
 {
 	public BinaryOperation Operation { get; private set; }
 

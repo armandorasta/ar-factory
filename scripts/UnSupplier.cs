@@ -9,7 +9,7 @@ namespace ArFactory;
 /// <summary>
 /// Acts as the input for the level. Supplies the player with values to work with.
 /// </summary>
-public partial class UNSupplier : Unit
+public sealed partial class UNSupplier : Unit
 {
 	public Tile Output => m_Out0!;
 	public int[] Sequence => m_Sequence!;

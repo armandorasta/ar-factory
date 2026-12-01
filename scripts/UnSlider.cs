@@ -2,7 +2,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNSlider : Unit
+public sealed partial class UNSlider : Unit
 {
 	public Tile OnlyTile => GetTileNonNull(Vector2I.Zero);
 

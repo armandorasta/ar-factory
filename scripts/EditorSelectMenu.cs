@@ -1,27 +1,29 @@
 using Godot;
 using System;
+using System.IO;
+using System.Linq;
 
 namespace ArFactory;
 
 public partial class EditorSelectMenu : Godot.Control
 {
-	const string LevelsFolderPath = "res://Levels/";
-
-	public Godot.Button BackButt => m_BackButt!;
-	public Godot.Button AddButt => m_AddButt!;
-
-	private Godot.Button? m_BackButt;
-	private Godot.Button? m_AddButt;
+	#region .Nodes
+	public Godot.Button BackButt = null!;
+	public Godot.Button AddButt = null!;
+	public Godot.GridContainer LevelGrid = null!;
+	#endregion .Nodes
 
 	public override void _Ready()
 	{
-		m_BackButt = GetNode<Godot.Button>("Panel/VBoxContainer/MarginContainer/HBoxContainer/BackButt");
-		m_AddButt = GetNode<Godot.Button>("Panel/VBoxContainer/MarginContainer/HBoxContainer/AddButt");
+		BackButt = GetNode<Godot.Button>("Panel/VBoxContainer/TopMarCon/HBox/BackButt");
+		AddButt = GetNode<Godot.Button>("Panel/VBoxContainer/TopMarCon/HBox/AddButt");
+		LevelGrid = GetNode<Godot.GridContainer>("Panel/VBoxContainer/LvMarCon/GridCon");
 
-		m_BackButt.Pressed += OnBackButt_Pressed;
-		m_AddButt.Pressed += OnAddButt_Pressed;
+		LoadFromDisk();
 	}
 
+	#region .Signal Handlers
+	
 	private void OnBackButt_Pressed()
 	{
 		SceneManager.MoveToMainMenu(GetTree());
@@ -29,6 +31,27 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void OnAddButt_Pressed()
 	{
-		SceneManager.MoveToEditor(GetTree());
+		SceneManager.MoveToEditingNewLevel(GetTree());
 	}
+
+	#endregion .Signal Handlers
+	#region .Misc
+
+	private void LoadFromDisk()
+	{
+		var dir = Godot.DirAccess.Open(PathManager.LevelsFolderPath);
+		Debug.AssertNotNull(dir);
+		
+		var levelFileNames = dir.GetFiles()
+			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
+			.Select(fn => fn.GetBaseName());
+		foreach (var lvName in levelFileNames)
+		{
+			var lvElem = SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
+			LevelGrid.AddChild(lvElem);
+			lvElem.SetLevelName(lvName);
+		}
+	}
+
+	#endregion .Misc
 }

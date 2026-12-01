@@ -5,13 +5,11 @@ using static ArTest.Asserts;
 
 public class TileTests : ArTest.TestSuit
 {
-	public Editor Lvl => m_Lv!;
-	private Editor? m_Lv;
+	public Editor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		var levelScene = GD.Load<Godot.PackedScene>(SceneManager.EditorScenePath);
-		m_Lv = levelScene.Instantiate<Editor>();
+		Lvl = SceneManager.EditorScene.Instantiate<Editor>();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(50);
 	}

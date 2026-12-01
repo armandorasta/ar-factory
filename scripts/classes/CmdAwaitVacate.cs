@@ -7,7 +7,7 @@ namespace ArFactory;
 /// <summary>
 /// Combination of commands <see cref="CmdAwait"/> and <see cref="CmdVacate"/>.
 /// </summary>
-public class CmdAwaitVacate : Command
+public sealed class CmdAwaitVacate : Command
 {
 	public Vector2I[] WaitGridLocs { get; private set; }
 	public Vector2I[] VacateGridLocs { get; private set; }

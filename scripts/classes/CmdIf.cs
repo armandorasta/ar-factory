@@ -5,7 +5,7 @@ using Godot;
 
 namespace ArFactory;
 
-public class CmdIf : Command
+public sealed class CmdIf : Command
 {
 	public enum CheckType
 	{

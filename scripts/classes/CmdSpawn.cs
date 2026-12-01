@@ -6,7 +6,7 @@ namespace ArFactory;
 /// <summary>
 /// Spawns an item into the specified location.
 /// </summary>
-public class CmdSpawn(Vector2I gloc, int val) : Command(1)
+public sealed class CmdSpawn(Vector2I gloc, int val) : Command(1)
 {
 	public Vector2I GLocation { get; private set; } = gloc;
 	public int Value { get; private set; } = val;

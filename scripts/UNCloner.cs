@@ -3,7 +3,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNCloner : Unit
+public sealed partial class UNCloner : Unit
 {
 	public Tile InTile => m_tlInput!;
 	public Tile OutTile0 => m_tlOut0!;

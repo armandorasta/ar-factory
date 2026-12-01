@@ -223,7 +223,7 @@ public readonly struct CommandRunner() : IDestroyable
 
 	#region .Inner Classes
 
-	public class CmdWrapper(Unit penderUnit, Command cmd, IEnumerable<Command> dep)
+	public sealed class CmdWrapper(Unit penderUnit, Command cmd, IEnumerable<Command> dep)
 	{
 		public readonly Unit PenderUnit = penderUnit;
 		public readonly Command Cmd = cmd;
@@ -237,7 +237,7 @@ public readonly struct CommandRunner() : IDestroyable
 		public void OnTick(Simulator.OnTickMediator ticker)
 		{
 			Debug.Assert(!m_bRanThisTick);
-			Cmd.HandleOnTick(ticker);
+			Cmd.HandleOnTick(ref ticker);
 			m_bRanThisTick = true;
 			if (!Cmd.IsSmooth())
 			{

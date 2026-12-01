@@ -8,7 +8,7 @@ namespace ArFactory;
 /// <summary>
 /// Clones an item into the specified tiles, it will spawn brand new items of course.
 /// </summary>
-public class CmdClone : Command
+public sealed class CmdClone : Command
 {
 	public Vector2I SourceGL { get; private set; }
 	public Vector2I[] DestinationGLs { get; private set; }
@@ -30,7 +30,8 @@ public class CmdClone : Command
 	protected override void OnTick(Simulator.OnTickMediator ticker)
 	{
 		Debug.Assert(HasTileWithItemNotMidAnim(ticker.World, SourceGL));
-		Debug.Assert(DestinationGLs.All( l => HasTileUnreserved(ticker.World, l) ));
+		var world = ticker.World;
+		Debug.Assert(DestinationGLs.All( l => HasTileUnreserved(world, l) ));
 
 		Item it = ticker.World.GetTileNonNull(SourceGL).Item;
 		if (it.IsMidAnimation())

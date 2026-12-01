@@ -138,7 +138,7 @@ public abstract class Command
 	/// Should be called inside a <see cref="OnTick"/> function of some sort when handling commands manually. 
 	/// Generally speaking tho, you should be using <see cref="CommandRunner"/> for that.
 	/// </summary>
-	public void HandleOnTick(Simulator.OnTickMediator ticker)
+	public void HandleOnTick(ref Simulator.OnTickMediator ticker)
 	{
 		OnTick(ticker);
 	}

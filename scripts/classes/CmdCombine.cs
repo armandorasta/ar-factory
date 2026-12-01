@@ -9,7 +9,7 @@ namespace ArFactory;
 /// <paramref name="glDest"/> can overlap with one of the sources as the old items will be destroyed before the new 
 /// item is spawned.
 /// </remarks>
-public class CmdCombine(Vector2I glLeft, Vector2I glRight, Vector2I glDest, BinaryOperation op) : Command(1)
+public sealed class CmdCombine(Vector2I glLeft, Vector2I glRight, Vector2I glDest, BinaryOperation op) : Command(1)
 {
 	public readonly Vector2I LeftGL = glLeft;
 	public readonly Vector2I RightGL = glRight;

@@ -6,36 +6,48 @@ namespace ArFactory;
 
 public static class SceneManager
 {
-	#region .Constants
-		
-	public const string EditorScenePath = "res://scenes/Editor.tscn";
-	public const string MainMenuScenePath = "res://scenes/MainMenu.tscn";
-	public const string EditorSelectMenuScenePath = "res://scenes/EditorSelectMenu.tscn";
-	public const string TestHandlerScenePath = "res://scenes/TestHandler.tscn";
+	#region .Scenes
 
-	#endregion // .Constants
+	public static readonly Godot.PackedScene EditorScene = 
+		GD.Load<Godot.PackedScene>(PathManager.EditorScenePath);
+	public static readonly Godot.PackedScene EditorSelectMenuElemScene = 
+		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuElemScenePath);
+
+	private static readonly Godot.PackedScene ms_MainMenuScene = 
+		GD.Load<Godot.PackedScene>(PathManager.MainMenuScenePath);
+	private static readonly Godot.PackedScene ms_EditorSelectMenuScene = 
+		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuScenePath);
+	
+	#endregion .Scenes
 	#region .Transitions
 		
 	public static void MoveToMainMenu(Godot.SceneTree tree)
 	{
-		tree.ChangeSceneToFile(MainMenuScenePath);
+		tree.ChangeSceneToPacked(ms_MainMenuScene);
 	}
 
 	public static void MoveToEditorSelectMenu(Godot.SceneTree tree)
 	{
-		tree.ChangeSceneToFile(EditorSelectMenuScenePath);
+		tree.ChangeSceneToPacked(ms_EditorSelectMenuScene);
 	}
 
-	public static void MoveToEditor(Godot.SceneTree tree)
+	public static void MoveToEditingNewLevel(Godot.SceneTree tree)
 	{
-		var editor = GD.Load<Godot.PackedScene>(EditorScenePath).Instantiate<Editor>();
+		var editor = EditorScene.Instantiate<Editor>();
 		ChangeSceneToNodeImmediately(tree, editor);
-		editor.Deserialize(Editor.AutoSaveFilePath);
+		editor.Deserialize(PathManager.AutoSaveFilePath);
+	}
+
+	public static void MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
+	{
+		var editor = EditorScene.Instantiate<Editor>();
+		ChangeSceneToNodeImmediately(tree, editor);
+		editor.Deserialize(PathManager.LevelNameToPath(lvName));
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)
 	{
-		tree.ChangeSceneToFile(TestHandlerScenePath);
+		tree.ChangeSceneToFile(PathManager.TestHandlerScenePath);
 	}
 
 	#endregion // .Transitions

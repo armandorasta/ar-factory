@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://cqgaahd23eygu"]
+
+[ext_resource type="Script" uid="uid://d18e65gv5qad5" path="res://scripts/EditorSelectMenuElem.cs" id="1_bs05q"]
+
+[node name="Panel" type="Panel" unique_id=8125343]
+custom_minimum_size = Vector2(300, 350)
+script = ExtResource("1_bs05q")
+
+[node name="MarCon" type="MarginContainer" parent="." unique_id=1822990359]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="MarCon" unique_id=459864037]
+layout_mode = 2
+
+[node name="TitleMarCon" type="MarginContainer" parent="MarCon/VBox" unique_id=465900674]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="TitleLabel" type="Label" parent="MarCon/VBox/TitleMarCon" unique_id=464027549]
+layout_mode = 2
+text = "TITLE HERE"
+horizontal_alignment = 1
+
+[node name="ProgLabel" type="Label" parent="MarCon/VBox" unique_id=1355335996]
+layout_mode = 2
+size_flags_vertical = 6
+theme_override_font_sizes/font_size = 60
+text = "✅❌"
+horizontal_alignment = 1

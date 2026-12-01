@@ -11,8 +11,7 @@ public class CommandTests : ArTest.TestSuit
 
 	public override void BeforeAll()
 	{
-		var levelScene = GD.Load<Godot.PackedScene>(SceneManager.EditorScenePath);
-		m_Lvl = levelScene.Instantiate<Editor>();
+		m_Lvl = SceneManager.EditorScene.Instantiate<Editor>();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}

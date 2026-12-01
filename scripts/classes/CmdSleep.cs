@@ -3,7 +3,7 @@ namespace ArFactory;
 /// <summary>
 /// Does nothing for a specified number of ticks, useful for testing.
 /// </summary>
-public class CmdSleep : Command
+public sealed class CmdSleep : Command
 {
 	public CmdSleep(int tickCount) : base(tickCount, true)
 	{

@@ -5,7 +5,7 @@ namespace ArFactory;
 /// <summary>
 /// Same as await, but expects a specific value, if it doesn't get it, will fail the program.
 /// </summary>
-public class CmdDemand : Command
+public sealed class CmdDemand : Command
 {
 	public Vector2I GLocation { get; private set; }
 	public int Value { get; private set; }
@@ -35,7 +35,7 @@ public class CmdDemand : Command
 		{
 			GD.Print($"Expected {Value}, but got {itVal} instead...");
 			targetTile.DestroyItem();
-			ticker.CrashSimulation(Value, itVal, GLocation);
+			ticker.TickState.CrashSimulation(Value, itVal, GLocation);
 		}
 	}
 

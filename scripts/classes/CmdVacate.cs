@@ -8,7 +8,7 @@ namespace ArFactory;
 /// Waits for a tile in be usable by an item (not reserved), if an item starts sliding away from one
 /// location, it counts it as empty immediately without waiting for the item to finish its animation.
 /// </summary>
-public class CmdVacate : Command
+public sealed class CmdVacate : Command
 {
 	public Vector2I[] GridLocs { get; private set; }
 

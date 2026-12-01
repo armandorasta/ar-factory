@@ -6,7 +6,7 @@ namespace ArFactory;
 /// <summary>
 /// Updates the value of an item in a specified location.
 /// </summary>
-public class CmdUpdate : Command
+public sealed class CmdUpdate : Command
 {
 	public Vector2I GLocation { get; private set; }
 	public UnaryOperation Op { get; private set; }

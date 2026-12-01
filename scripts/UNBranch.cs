@@ -4,7 +4,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNBranch : Unit
+public sealed partial class UNBranch : Unit
 {
 	public CmdIf.CheckType Check { get; private set; }
 	public int CmpValue;

@@ -7,7 +7,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNUpdater : Unit
+public sealed partial class UNUpdater : Unit
 {
 	public static CmdUpdate Apply(UpdateType upT, Tile tl) 
 	{

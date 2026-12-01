@@ -50,7 +50,7 @@ public class UnitManager : IDestroyable
 {
 	#region .Resource Stuff
 
-	private static Dictionary<UnitTypeId, UnitRes> ms_UnitResourceDict = [];
+	private static readonly Dictionary<UnitTypeId, UnitRes> ms_UnitResourceDict = [];
 	
 	public static UnitTypeId UnitTypeToId<TUnit>() where TUnit : Unit => UnitTypeToId(typeof(TUnit));
 	public static UnitTypeId UnitTypeToId(Type tu)
@@ -108,11 +108,6 @@ public class UnitManager : IDestroyable
 		{
 			Scene = GD.Load<Godot.PackedScene>(PathManager.UNDemanderScenePath), 
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNDemanderSpritePath),
-		});
-		ms_UnitResourceDict.Add(UnitTypeId.Platform, new()
-		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNPlatformScenePath), 
-			Tex = GD.Load<Godot.Texture2D>(PathManager.UNPlatformSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Slider, new()
 		{
@@ -223,6 +218,7 @@ public class UnitManager : IDestroyable
 		Debug.Assert(!m_Extensions.ContainsValue(ext));
 		m_Extensions.Add(ext.Parent, ext);
 		ext.Parent.Destoryed += () => { OnExtensionParent_Destoryed(ext); };
+		World.QueueRedraw();
 	}
 
 	public UnitExtension? GetExtension(Unit parentUnit)
@@ -238,6 +234,7 @@ public class UnitManager : IDestroyable
 		{
 			ext.OnReset();
 			m_Extensions.Remove(parentUnit);
+			World.QueueRedraw();
 		}
 	}
 
@@ -262,31 +259,11 @@ public class UnitManager : IDestroyable
 		// Debug.Assert(m_Extensions.ContainsKey(ext.Parent));
 		// Debug.AssertRefEq(m_Extensions[ext.Parent], ext);
 		m_Extensions.Remove(ext.Parent);
+		World.QueueRedraw();
 	}
 
 	#endregion // .Event Handlers
 	#region .Placement Functions
-
-	[Conditional("DEBUG")]
-	private void PlaceSomeUnits()
-	{
-		PlaceSupplier(new Vector2I(1, 7), Direction.East, 3, [1, 2, 3, 4, 5, 6]);
-		PlaceSlider(new Vector2I(2, 7), Direction.East);
-		PlaceSlider(new Vector2I(3, 7), Direction.North);
-		PlaceSlider(new Vector2I(3, 6), Direction.East);
-		PlaceSlider(new Vector2I(4, 6), Direction.East);
-		PlaceSlider(new Vector2I(5, 6), Direction.East);
-		PlaceBranch(new Vector2I(6, 6), Direction.East, 2, CmdIf.CheckType.Greater, 100);
-		PlaceSlider(new Vector2I(7, 6), Direction.East);
-		PlaceBin(new Vector2I(8, 6));
-		PlaceSlider(new Vector2I(7, 7), Direction.South);
-		PlaceSlider(new Vector2I(7, 8), Direction.South);
-		PlaceSlider(new Vector2I(7, 9), Direction.West);
-		PlaceUpdater(new Vector2I(6, 9), Direction.West, 2, UNUpdater.UpdateType.Double);
-		PlaceSlider(new Vector2I(5, 9), Direction.North);
-		PlaceSlider(new Vector2I(5, 8), Direction.North);
-		PlaceSlider(new Vector2I(5, 7), Direction.North);
-	}
 
 	public UNInjector PlaceInjector()
 	{
@@ -387,18 +364,6 @@ public class UnitManager : IDestroyable
 	#endregion // Placement Functions
 	#region .Serialization
 
-	private struct UnitManagerSerializationData(int unitCount, int extCount)
-	{
-		[JsonInclude] public List<TypeAndElem> Units = new(unitCount);
-		[JsonInclude] public List<TypeAndElem> Extensions = new(extCount);
-	}
-
-	private struct TypeAndElem
-	{
-		[JsonInclude] public string TypeName;
-		[JsonInclude] public JsonElement Elem;
-	}
-
 	public JsonElement SerializeToElement()
 	{
 		var data = new UnitManagerSerializationData(m_Units.Count, m_Extensions.Count);
@@ -434,6 +399,18 @@ public class UnitManager : IDestroyable
 		{
 			Serializer.DeserializeUnitExtension(sext.TypeName, sext.Elem, this);
 		}
+	}
+
+	private struct UnitManagerSerializationData(int unitCount, int extCount)
+	{
+		[JsonInclude] public List<TypeAndElem> Units = new(unitCount);
+		[JsonInclude] public List<TypeAndElem> Extensions = new(extCount);
+	}
+
+	private struct TypeAndElem
+	{
+		[JsonInclude] public string TypeName;
+		[JsonInclude] public JsonElement Elem;
 	}
 
 	#endregion //  .Serialization
@@ -614,7 +591,10 @@ public class UnitManager : IDestroyable
 		public override void OnDraw()
 		{
 			Debug.AssertNotNull(m_Partner);
-			if (m_Partner.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
+			// if (m_Partner.TryGetTarget(out var ptner) )
+			if (m_Partner.TryGetTarget(out var ptner) 
+				&& GodotObject.IsInstanceValid(ptner) 
+				&& !ptner.IsQueuedForDeletion())
 			{
 				var cellSize = Parent.World.GetCellSize();
 				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Pink);
@@ -639,7 +619,7 @@ public class UnitManager : IDestroyable
 			Debug.AssertNotNull(m_Partner);
 			var res = m_Partner.TryGetTarget(out var ptner);
 			Debug.Assert(res);
-			Debug.Assert(GodotObject.IsInstanceValid(ptner));
+			Debug.Assert(GodotObject.IsInstanceValid(ptner) && !ptner.IsQueuedForDeletion());
 
 			var data = SerializeBaseInto<UEConnectorSerializationData>();
 			data.PartnerGL = ptner.GLocation;

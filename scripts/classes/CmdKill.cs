@@ -6,7 +6,7 @@ namespace ArFactory;
 /// <summary>
 /// Deletes an item in the specified location.
 /// </summary>
-public class CmdKill(Vector2I gloc) : Command(1)
+public sealed class CmdKill(Vector2I gloc) : Command(1)
 {
 	public Vector2I GLocation { get; private set; } = gloc;
 

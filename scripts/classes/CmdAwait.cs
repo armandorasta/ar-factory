@@ -10,7 +10,7 @@ namespace ArFactory;
 /// Waits for an item to arrive at specific locations, makes sure if it's sliding into the target 
 /// tile that the animation is over.
 /// </summary>
-public class CmdAwait : Command
+public sealed class CmdAwait : Command
 {
 	public Vector2I[] GridLocs { get; private set; }
 

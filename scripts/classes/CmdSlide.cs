@@ -7,7 +7,7 @@ namespace ArFactory;
 /// <summary>
 /// Slides over an item from a specified tile into another adjacent tiles.
 /// </summary>
-public class CmdSlide : Command
+public sealed class CmdSlide : Command
 {
 	public Vector2I GridFrom { get; private set; }
 	public Direction Dir { get; private set; }

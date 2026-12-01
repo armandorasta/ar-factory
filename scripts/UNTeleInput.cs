@@ -3,7 +3,7 @@ using Godot;
 
 namespace ArFactory;
 
-public partial class UNTeleInput : Unit
+public sealed partial class UNTeleInput : Unit
 {
 	public Tile InTile => GetTileNonNull(Vector2I.Zero);
 

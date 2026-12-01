@@ -5,7 +5,7 @@ using ArFactory.Serialization;
 
 namespace ArFactory;
 
-public partial class UNBin : Unit
+public sealed partial class UNBin : Unit
 {
 	public Tile OnlyTile => GetTileNonNull(Vector2I.Zero);
 
