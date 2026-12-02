@@ -84,6 +84,11 @@ public class UnitManager : IDestroyable
 	
 	private static void LoadResourcesFromDisk()
 	{
+		if (ms_UnitResourceDict.Count > 0)
+		{
+			return;
+		}
+
 		ms_UnitResourceDict.Add(UnitTypeId.Bin, new()
 		{
 			Scene = GD.Load<Godot.PackedScene>(PathManager.UNBinScenePath),

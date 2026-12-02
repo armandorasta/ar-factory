@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://bq4phm6pbl5r7"]
+
+[ext_resource type="Script" uid="uid://dipeh04ped3gt" path="res://scripts/NewLevelFileDialog.cs" id="1_1l7q0"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h4qsp"]
+bg_color = Color(0.26692706, 0.26692706, 0.26692706, 1)
+
+[node name="NewLevelFileDialog" type="Panel" unique_id=224987575]
+custom_minimum_size = Vector2(300, 150)
+script = ExtResource("1_1l7q0")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=167655182]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="VBox" unique_id=1897757274]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
+
+[node name="TitleLable" type="Label" parent="VBox/Panel" unique_id=2123572934]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.10546875, 0.10546875, 0.10546875, 1)
+theme_override_colors/font_outline_color = Color(0.80859375, 0.80859375, 0.80859375, 1)
+theme_override_constants/outline_size = 3
+text = "New Level"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MarCon" type="MarginContainer" parent="VBox" unique_id=1612901955]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="VBoxContainer" parent="VBox/MarCon" unique_id=532827179]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="VBox/MarCon/HBox" unique_id=2020687432]
+layout_mode = 2
+text = "Level Name:"
+
+[node name="LiEd" type="LineEdit" parent="VBox/MarCon/HBox" unique_id=1178198118]
+layout_mode = 2
+
+[node name="CreateButt" type="Button" parent="VBox/MarCon/HBox" unique_id=356391072]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+text = "Create"
+
+[node name="ErrLabel" type="Label" parent="VBox/MarCon/HBox" unique_id=597940158]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0, 0, 1)

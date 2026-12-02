@@ -31,17 +31,20 @@ public static class SceneManager
 		tree.ChangeSceneToPacked(ms_EditorSelectMenuScene);
 	}
 
-	public static void MoveToEditingNewLevel(Godot.SceneTree tree)
+	public static void MoveToEditingNewLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = EditorScene.Instantiate<Editor>();
 		ChangeSceneToNodeImmediately(tree, editor);
-		editor.Deserialize(PathManager.AutoSaveFilePath);
+		editor.SetupAfterReady(lvName);
+		editor.Serialize(PathManager.LevelNameToPath(lvName));
 	}
+
 
 	public static void MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = EditorScene.Instantiate<Editor>();
 		ChangeSceneToNodeImmediately(tree, editor);
+		editor.SetupAfterReady(lvName);
 		editor.Deserialize(PathManager.LevelNameToPath(lvName));
 	}
 
@@ -55,10 +58,13 @@ public static class SceneManager
 		
 	private static void ChangeSceneToNodeImmediately(Godot.SceneTree tree, Godot.Node sceneNode)
 	{
-		var currScene = tree.CurrentScene;
-		tree.Root.RemoveChild(currScene);
-		currScene.QueueFree();
+		if (tree.CurrentScene is { } currScene)
+		{
+			currScene.GetParent()?.RemoveChild(currScene);
+			currScene.QueueFree();
+		}
 		tree.Root.AddChild(sceneNode);
+		tree.CurrentScene = sceneNode;
 	}
 
 	private static void ChangeSceneToPackedImmediately(Godot.SceneTree tree, Godot.PackedScene newScene)

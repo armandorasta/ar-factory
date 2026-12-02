@@ -8,18 +8,23 @@ namespace ArFactory;
 public partial class EditorSelectMenu : Godot.Control
 {
 	#region .Nodes
+	[NodePath("Panel/VBoxContainer/TopMarCon/HBox/BackButt")]
 	public Godot.Button BackButt = null!;
+	[NodePath("Panel/VBoxContainer/TopMarCon/HBox/AddButt")]
 	public Godot.Button AddButt = null!;
+	[NodePath("Panel/VBoxContainer/LvMarCon/GridCon")]
 	public Godot.GridContainer LevelGrid = null!;
+	[NodePath("NewLevelFileDialog")]
+	public NewLevelFileDialog NewLevelDial = null!;
 	#endregion .Nodes
 
 	public override void _Ready()
 	{
-		BackButt = GetNode<Godot.Button>("Panel/VBoxContainer/TopMarCon/HBox/BackButt");
-		AddButt = GetNode<Godot.Button>("Panel/VBoxContainer/TopMarCon/HBox/AddButt");
-		LevelGrid = GetNode<Godot.GridContainer>("Panel/VBoxContainer/LvMarCon/GridCon");
-
+		this.BindNodesUsingReflection();
 		LoadFromDisk();
+
+		BackButt.Pressed += OnBackButt_Pressed;
+		AddButt.Pressed += OnAddButt_Pressed;
 	}
 
 	#region .Signal Handlers
@@ -31,7 +36,12 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void OnAddButt_Pressed()
 	{
-		SceneManager.MoveToEditingNewLevel(GetTree());
+		NewLevelDial.Show();
+	}
+
+	private void OnLevelDeleted(EditorSelectMenuElem elem)
+	{
+		LevelGrid.RemoveChild(elem);
 	}
 
 	#endregion .Signal Handlers
@@ -49,7 +59,8 @@ public partial class EditorSelectMenu : Godot.Control
 		{
 			var lvElem = SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
 			LevelGrid.AddChild(lvElem);
-			lvElem.SetLevelName(lvName);
+			lvElem.SetupAfterReady(lvName, false);
+			lvElem.LevelDeleted += OnLevelDeleted;
 		}
 	}
 

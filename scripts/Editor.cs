@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,33 +12,58 @@ namespace ArFactory;
 
 public partial class Editor : Godot.Node2D
 {
-	// Nodes
+	#region .Nodes
+	[NodePath("WorldPanel/Cam")]
 	public Cam WorldCam = null!;
+	[NodePath("WorldPanel")]
 	public WorldPanel World = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PlayButt")]
 	public Godot.Button PlayButt = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PauseButt")]
 	public Godot.Button HaltButt = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/DebugButt")]
 	public Godot.Button DebugButt = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/SaveButt")]
 	public Godot.Button SaveButt = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/AutoSaveButt")]
+	public Godot.Button AutoSaveButt = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/BackButt")]
+	public Godot.Button BackButt = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/LoadButt")] 
 	public Godot.Button LoadButt = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/DimButt")] 
 	public Godot.Button DimButt = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/ToolsHBox")] 
 	public Godot.HBoxContainer ToolsHBox = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox")] 
 	public Godot.HBoxContainer PlayHBox = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TicksLabel")] 
 	public Godot.Label TicksLabel = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/SpeedHSlider")] 
 	public Godot.HSlider SpeedSlider = null!;
+	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TickSpeedLabel")] 
 	public Godot.Label TickSpeedLabel = null!;
+	[NodePath("HUDLayer/UnitPlacerMarCon")] 
 	public Godot.MarginContainer UnitPlacerMarCon = null!;
+	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarginContainer/GCon")] 
 	public Godot.GridContainer UnitPlacerGCon = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/XLiEd")] 
 	public Godot.LineEdit XLiEd = null!;
+	[NodePath("HUDLayer/TopPanel/MarCon/HBox/YLiEd")] 
 	public Godot.LineEdit YLiEd = null!;
+	#endregion .Nodes
 
-	// Non-node children
+	#region .Non-Node Children
 	public readonly Godot.Label CursorLabel = new ();
 	public readonly Godot.Sprite2D CursorSprite = new();
 	public readonly Godot.ButtonGroup UnitPickerButtGroup = new() { AllowUnpress = true };
 	public readonly Godot.ButtonGroup ToolboxButtGroup = new() { AllowUnpress = true };
+	#endregion .Non-Node Children
 
-
+	#region .Non-Static Fields
+	
 	// Publics
+	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
 	public Simulator Simy = null!;
 	public UnitManager UniMan => m_UniMan!;
@@ -46,6 +73,10 @@ public partial class Editor : Godot.Node2D
 	private EditorState m_CurrState;
 	private UnitManager? m_UniMan;
 	private readonly Dictionary<string, UnitPickerButtInfo> m_UnitPickerButtInfos = [];
+
+
+	#endregion .Non-Static Fields
+	
 	
 
 	#region .Editor Specific Info
@@ -118,6 +149,11 @@ public partial class Editor : Godot.Node2D
 		m_CurrState = new ESIdle(this);
 	}
 
+	public void SetupAfterReady(string lvName)
+	{
+		LevelName = lvName;
+	}
+
 	public override void _EnterTree()
 	{
 		Debug.TreePtr = GetTree();
@@ -125,7 +161,7 @@ public partial class Editor : Godot.Node2D
 
 	public override void _Ready()
 	{
-		GetAllNodes();
+		this.BindNodesUsingReflection();
 		InitUniMan();
 		InitSimy();
 		InitWorldCam();
@@ -135,27 +171,6 @@ public partial class Editor : Godot.Node2D
 		InitUnitPicker();
 		InitToolbox();
 		InitCursorStuff();
-	}
-
-	private void GetAllNodes()
-	{
-		WorldCam = GetNode<Cam>("WorldPanel/Cam");
-		World = GetNode<WorldPanel>("WorldPanel");
-		PlayButt = GetNode<Godot.Button>("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PlayButt");
-		HaltButt = GetNode<Godot.Button>("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PauseButt");
-		DebugButt = GetNode<Godot.Button>("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/DebugButt");
-		SaveButt = GetNode<Godot.Button>("HUDLayer/TopPanel/MarCon/HBox/SaveButt");
-		LoadButt = GetNode<Godot.Button>("HUDLayer/TopPanel/MarCon/HBox/LoadButt");
-		DimButt = GetNode<Godot.Button>("HUDLayer/TopPanel/MarCon/HBox/DimButt");
-		ToolsHBox = GetNode<Godot.HBoxContainer>("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/ToolsHBox");
-		PlayHBox = GetNode<Godot.HBoxContainer>("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox");
-		TicksLabel = GetNode<Godot.Label>("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TicksLabel");
-		SpeedSlider = GetNode<Godot.HSlider>("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/SpeedHSlider");
-		TickSpeedLabel = GetNode<Godot.Label>("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TickSpeedLabel");
-		UnitPlacerMarCon = GetNode<Godot.MarginContainer>("HUDLayer/UnitPlacerMarCon");
-		UnitPlacerGCon = GetNode<Godot.GridContainer>("HUDLayer/UnitPlacerMarCon/Pan/MarginContainer/GCon");
-		XLiEd = GetNode<Godot.LineEdit>("HUDLayer/TopPanel/MarCon/HBox/XLiEd");
-		YLiEd = GetNode<Godot.LineEdit>("HUDLayer/TopPanel/MarCon/HBox/YLiEd");
 	}
 
 	private void InitSimy()
@@ -186,7 +201,9 @@ public partial class Editor : Godot.Node2D
 		DebugButt.Pressed += OnDebugButt_Pressed;
 		HaltButt.Pressed += OnHaltButt_Pressed;
 		SaveButt.Pressed += OnSaveButt_Pressed;
+		AutoSaveButt.Pressed += OnAutoSaveButt_Pressed;
 		LoadButt.Pressed += OnLoadButt_Pressed;
+		BackButt.Pressed += OnBackButt_Pressed;
 	}
 
 	private void InitDimButts()
@@ -282,7 +299,16 @@ public partial class Editor : Godot.Node2D
 	}
 
 	#endregion // Init
+	#region .Public Interface
+
+	public void SetLevelName(string newName)
+	{
+		LevelName = newName;
+	}
+
+	#endregion .Public Interface
 	#region .Serialization
+
 
 	private struct EditorSerializationData
 	{
@@ -298,7 +324,7 @@ public partial class Editor : Godot.Node2D
 			UniManElem = Serializer.SerializeUnitManager(UniMan),
 		};
 
-		using var file = Godot.FileAccess.Open(filePath, FileAccess.ModeFlags.Write);
+		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
 			return false;
@@ -350,13 +376,48 @@ public partial class Editor : Godot.Node2D
 
 	private void OnSaveButt_Pressed()
 	{
-		if (Serialize(PathManager.AutoSaveFilePath))
+		var dial = new Godot.FileDialog()
 		{
-			GD.Print("Saved");
+			UseNativeDialog = true,
+			Title = "Save Level",
+			FileMode = FileDialog.FileModeEnum.SaveFile,
+			Access = FileDialog.AccessEnum.Resources,
+			Filters = ["*.json ; JSON save"],
+			CurrentDir = PathManager.LevelsFolderPath,
+		};
+		AddChild(dial);
+		dial.FileSelected += path =>
+		{
+			if (!path.EndsWith(PathManager.LevelFileExtension))
+			{
+				path += PathManager.LevelFileExtension;
+			}
+			if (Serialize(path))
+			{
+				GD.Print("Saved");
+			}
+			else
+			{
+				GD.Print($"Save failed: couldn't open save file {path} for reading.");
+			}
+			
+			LevelName = path.GetBaseName();
+			dial.QueueFree();
+		};
+		dial.Canceled += dial.QueueFree;
+		dial.PopupCenteredRatio(0.7f);
+	}
+
+	private void OnAutoSaveButt_Pressed()
+	{
+		var path = PathManager.LevelNameToPath(LevelName);
+		if (Serialize(path))
+		{
+			GD.Print($"Auto saved to '{path}'");
 		}
 		else
 		{
-			GD.Print($"Save failed: couldn't open save file {PathManager.AutoSaveFilePath} for reading.");
+			GD.Print($"Save failed: couldn't open save file '{path}' for reading.");
 		}
 	}
 
@@ -366,6 +427,11 @@ public partial class Editor : Godot.Node2D
 		{
 			GD.Print("Loaded from disk");
 		}
+	}
+
+	private void OnBackButt_Pressed()
+	{
+		SceneManager.MoveToEditorSelectMenu(GetTree());
 	}
 
 	private void OnDimButt_Pressed()

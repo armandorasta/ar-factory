@@ -44,7 +44,8 @@ public static class PathManager
 	public const string LevelsFolderPath = "res://levels";
 	public const string LevelFileExtension = ".json";
 
-	public static readonly string AutoSaveFilePath = LevelNameToPath("_Auto_");
+	public const string AutoSaveLevelName = "_Auto_";
+	public static readonly string AutoSaveFilePath = LevelNameToPath(AutoSaveLevelName);
 
 	public static string LevelNameToPath(string lvName) 
 		=> $"{PathManager.LevelsFolderPath}/{lvName}{LevelFileExtension}";

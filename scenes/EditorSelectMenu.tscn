@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://k52jlmlygu0k"]
 
 [ext_resource type="Script" uid="uid://0oetou4kbx5w" path="res://scripts/EditorSelectMenu.cs" id="1_1s3mw"]
+[ext_resource type="PackedScene" uid="uid://bq4phm6pbl5r7" path="res://scenes/NewLevelFileDialog.tscn" id="2_pofck"]
 
 [node name="EditorSelectMenu" type="Control" unique_id=2126389932]
 layout_mode = 3
@@ -60,3 +61,11 @@ theme_override_constants/margin_bottom = 6
 layout_mode = 2
 size_flags_vertical = 3
 columns = 5
+
+[node name="NewLevelFileDialog" parent="." unique_id=224987575 instance=ExtResource("2_pofck")]
+visible = false
+layout_mode = 0
+offset_left = 635.0
+offset_top = 317.0
+offset_right = 935.0
+offset_bottom = 467.0

@@ -47,6 +47,23 @@ keycode = 4194341
 [sub_resource type="Shortcut" id="Shortcut_u716c"]
 events = [SubResource("InputEventKey_ppgk2")]
 
+[sub_resource type="InputEventKey" id="InputEventKey_j6dse"]
+device = -1
+ctrl_pressed = true
+keycode = 83
+
+[sub_resource type="Shortcut" id="Shortcut_j6dse"]
+events = [SubResource("InputEventKey_j6dse")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_wa12f"]
+device = -1
+shift_pressed = true
+ctrl_pressed = true
+keycode = 83
+
+[sub_resource type="Shortcut" id="Shortcut_6tdr8"]
+events = [SubResource("InputEventKey_wa12f")]
+
 [node name="Editor" type="Node2D" unique_id=1731236255]
 script = ExtResource("1_6vs76")
 
@@ -247,11 +264,22 @@ theme_override_constants/margin_bottom = 2
 [node name="HBox" type="HBoxContainer" parent="HUDLayer/TopPanel/MarCon" unique_id=217648282]
 layout_mode = 2
 
+[node name="BackButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=369742378]
+layout_mode = 2
+text = "❌"
+
+[node name="AutoSaveButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=359162775]
+layout_mode = 2
+shortcut = SubResource("Shortcut_j6dse")
+text = "Save"
+
 [node name="SaveButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=1797161676]
 layout_mode = 2
-text = "SAVE"
+shortcut = SubResource("Shortcut_6tdr8")
+text = "Save as..."
 
 [node name="LoadButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=302341303]
+visible = false
 layout_mode = 2
 text = "LOAD"
 

@@ -22,17 +22,28 @@ theme_override_constants/margin_bottom = 6
 [node name="VBox" type="VBoxContainer" parent="MarCon" unique_id=459864037]
 layout_mode = 2
 
-[node name="TitleMarCon" type="MarginContainer" parent="MarCon/VBox" unique_id=465900674]
+[node name="TopHBox" type="HBoxContainer" parent="MarCon/VBox" unique_id=497427442]
+layout_mode = 2
+
+[node name="TitleMarCon" type="MarginContainer" parent="MarCon/VBox/TopHBox" unique_id=465900674]
 layout_mode = 2
 theme_override_constants/margin_left = 4
 theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 4
 theme_override_constants/margin_bottom = 4
 
-[node name="TitleLabel" type="Label" parent="MarCon/VBox/TitleMarCon" unique_id=464027549]
+[node name="TitleLabel" type="Label" parent="MarCon/VBox/TopHBox/TitleMarCon" unique_id=464027549]
 layout_mode = 2
 text = "TITLE HERE"
 horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="MarCon/VBox/TopHBox" unique_id=773431234]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DelButt" type="Button" parent="MarCon/VBox/TopHBox" unique_id=1237706602]
+layout_mode = 2
+text = "❌"
 
 [node name="ProgLabel" type="Label" parent="MarCon/VBox" unique_id=1355335996]
 layout_mode = 2
