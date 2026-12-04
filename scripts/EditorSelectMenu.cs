@@ -8,16 +8,25 @@ namespace ArFactory;
 public partial class EditorSelectMenu : Godot.Control
 {
 	#region .Nodes
-	[NodePath("Panel/VBoxContainer/TopMarCon/HBox/BackButt")]
+	
+	[NodePath("VBox/TopPanel/TopMarCon/HBox/BackButt")]
 	public Godot.Button BackButt = null!;
-	[NodePath("Panel/VBoxContainer/TopMarCon/HBox/AddButt")]
+	
+	[NodePath("VBox/TopPanel/TopMarCon/HBox/AddButt")]
 	public Godot.Button AddButt = null!;
-	[NodePath("Panel/VBoxContainer/LvMarCon/GridCon")]
-	public Godot.GridContainer LevelGrid = null!;
-	[NodePath("NewLevelFileDialog")]
+	
+	[NodePath("VBox/HBox/LvPanel/ScrollCon/LvVBox")]
+	public Godot.VBoxContainer LvVBox = null!;
+	
+	[NodePath("DialPanel")]
+	public Godot.Panel DialPanel = null!;
+	
+	[NodePath("DialPanel/CenCon/NewLevelFileDialog")]
 	public NewLevelFileDialog NewLevelDial = null!;
+	
 	#endregion .Nodes
 
+	
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
@@ -25,6 +34,17 @@ public partial class EditorSelectMenu : Godot.Control
 
 		BackButt.Pressed += OnBackButt_Pressed;
 		AddButt.Pressed += OnAddButt_Pressed;
+	
+		NewLevelDial.Canceled += OnNewLevelDial_Canceled;
+		DialPanel.Hide();
+		DialPanel.MouseFilter = MouseFilterEnum.Stop;
+		DialPanel.GuiInput += ev =>
+		{
+			if (ev is InputEventMouseButton mev && (mev.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0)
+			{
+				DialPanel.Hide();
+			}
+		};
 	}
 
 	#region .Signal Handlers
@@ -36,12 +56,18 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void OnAddButt_Pressed()
 	{
-		NewLevelDial.Show();
+		DialPanel.Show();
+		NewLevelDial.OnShowing();
 	}
 
 	private void OnLevelDeleted(EditorSelectMenuElem elem)
 	{
-		LevelGrid.RemoveChild(elem);
+		LvVBox.RemoveChild(elem);
+	}
+
+	private void OnNewLevelDial_Canceled()
+	{
+		DialPanel.Hide();
 	}
 
 	#endregion .Signal Handlers
@@ -50,15 +76,15 @@ public partial class EditorSelectMenu : Godot.Control
 	private void LoadFromDisk()
 	{
 		var dir = Godot.DirAccess.Open(PathManager.LevelsFolderPath);
-		Debug.AssertNotNull(dir);
+		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
 		
 		var levelFileNames = dir.GetFiles()
 			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
 			.Select(fn => fn.GetBaseName());
 		foreach (var lvName in levelFileNames)
 		{
-			var lvElem = SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
-			LevelGrid.AddChild(lvElem);
+			var lvElem = EditorSelectMenuElem.Instantiate();
+			LvVBox.AddChild(lvElem);
 			lvElem.SetupAfterReady(lvName, false);
 			lvElem.LevelDeleted += OnLevelDeleted;
 		}

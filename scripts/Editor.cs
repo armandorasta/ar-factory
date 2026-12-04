@@ -14,51 +14,65 @@ public partial class Editor : Godot.Node2D
 {
 	#region .Nodes
 	[NodePath("WorldPanel/Cam")]
-	public Cam WorldCam = null!;
+	public WorldCamera WorldCam = null!;
+
 	[NodePath("WorldPanel")]
 	public WorldPanel World = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PlayButt")]
-	public Godot.Button PlayButt = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/PauseButt")]
-	public Godot.Button HaltButt = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox/DebugButt")]
-	public Godot.Button DebugButt = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/SaveButt")]
-	public Godot.Button SaveButt = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/AutoSaveButt")]
-	public Godot.Button AutoSaveButt = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/BackButt")]
-	public Godot.Button BackButt = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/LoadButt")] 
-	public Godot.Button LoadButt = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/DimButt")] 
-	public Godot.Button DimButt = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/ToolsHBox")] 
+	
+	#region .Top Panel
+	
+	[NodePath("HUDLayer/TopPanel/HBox/MenuBar")]
+	public Godot.MenuBar TopMenuBar = null!;
+
+	[NodePath("HUDLayer/TopPanel/HBox/PlayTestButt")]
+	public Godot.Button PlayTestButt = null!;
+	
+	#endregion .Top Panel
+	#region .Bottom Panel
+
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/ToolsHBox")] 
 	public Godot.HBoxContainer ToolsHBox = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox")] 
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox")] 
 	public Godot.HBoxContainer PlayHBox = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TicksLabel")] 
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox/PlayButt")]
+	public Godot.Button PlayButt = null!;
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox/HaltButt")]
+	public Godot.Button HaltButt = null!;
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox/DebugButt")]
+	public Godot.Button DebugButt = null!;
+
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox/TicksLabel")] 
 	public Godot.Label TicksLabel = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/SpeedHSlider")] 
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox/SpeedHSlider")] 
 	public Godot.HSlider SpeedSlider = null!;
-	[NodePath("HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox/TickSpeedLabel")] 
+	
+	[NodePath("HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox/TickSpeedLabel")] 
 	public Godot.Label TickSpeedLabel = null!;
+	
+	#endregion .Bottom Panel
+	
 	[NodePath("HUDLayer/UnitPlacerMarCon")] 
 	public Godot.MarginContainer UnitPlacerMarCon = null!;
-	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarginContainer/GCon")] 
+	
+	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarCon/GCon")] 
 	public Godot.GridContainer UnitPlacerGCon = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/XLiEd")] 
-	public Godot.LineEdit XLiEd = null!;
-	[NodePath("HUDLayer/TopPanel/MarCon/HBox/YLiEd")] 
-	public Godot.LineEdit YLiEd = null!;
+	
 	#endregion .Nodes
-
 	#region .Non-Node Children
+	
 	public readonly Godot.Label CursorLabel = new ();
 	public readonly Godot.Sprite2D CursorSprite = new();
 	public readonly Godot.ButtonGroup UnitPickerButtGroup = new() { AllowUnpress = true };
 	public readonly Godot.ButtonGroup ToolboxButtGroup = new() { AllowUnpress = true };
+	
 	#endregion .Non-Node Children
+
+	public static Editor Instantiate() => SceneManager.EditorScene.Instantiate<Editor>();
 
 	#region .Non-Static Fields
 	
@@ -72,6 +86,7 @@ public partial class Editor : Godot.Node2D
 	// Privates
 	private EditorState m_CurrState;
 	private UnitManager? m_UniMan;
+	private List<Unit> m_RemovableUnits = []; // Should only be useful in the developer side.
 	private readonly Dictionary<string, UnitPickerButtInfo> m_UnitPickerButtInfos = [];
 
 
@@ -171,6 +186,7 @@ public partial class Editor : Godot.Node2D
 		InitUnitPicker();
 		InitToolbox();
 		InitCursorStuff();
+		InitMenuBar();
 	}
 
 	private void InitSimy()
@@ -200,15 +216,10 @@ public partial class Editor : Godot.Node2D
 		PlayButt.Pressed += OnPlayButt_Pressed;
 		DebugButt.Pressed += OnDebugButt_Pressed;
 		HaltButt.Pressed += OnHaltButt_Pressed;
-		SaveButt.Pressed += OnSaveButt_Pressed;
-		AutoSaveButt.Pressed += OnAutoSaveButt_Pressed;
-		LoadButt.Pressed += OnLoadButt_Pressed;
-		BackButt.Pressed += OnBackButt_Pressed;
 	}
 
 	private void InitDimButts()
 	{
-		DimButt.Pressed += OnDimButt_Pressed;
 		World.DimensionsChanged += OnWorld_DimensionsChanged;
 		UpdateDimInterface(World.Dimensions);
 	}
@@ -298,6 +309,50 @@ public partial class Editor : Godot.Node2D
 		};
 	}
 
+	private void InitMenuBar()
+	{
+		var filePM = TopMenuBar.GetNode<PopupMenu>("FilePopMen");
+		filePM.AddItem("Save", 1, Godot.Key.S);
+		filePM.AddItem("Save as...", 2, Godot.Key.A);
+		filePM.AddItem("Back to Menu", 3, Godot.Key.Q);
+		filePM.IdPressed += id =>
+		{
+			switch (id)
+			{
+				case 1: OnSave(); break;
+				case 2: OnSaveAs(); break;
+				case 3: OnBackButt_Pressed(); break;
+				default: throw new NotImplementedException();
+			}
+		};
+
+		var editPM = TopMenuBar.GetNode<PopupMenu>("EditPopMen");
+		var dimPopUp = new Godot.PopupMenu();
+		editPM.AddSubmenuNodeItem("World Dimesions", dimPopUp, 1);
+		editPM.IdPressed += id =>
+		{
+			if (id is 1)
+			{
+				dimPopUp.Popup();			
+			}
+			else throw new NotImplementedException();
+		};
+
+		dimPopUp.AddItem("Small", 1);
+		dimPopUp.AddItem("Mid", 2);
+		dimPopUp.AddItem("Large", 3);
+		dimPopUp.IdPressed += id =>
+		{
+			switch (id)
+			{
+				case 1: World.SetDimensions(new Vector2I(10, 10)); break;
+				case 2: World.SetDimensions(new Vector2I(20, 20)); break;
+				case 3: World.SetDimensions(new Vector2I(30, 30)); break;
+				default: throw new NotImplementedException();
+			}
+		};
+	}
+
 	#endregion // Init
 	#region .Public Interface
 
@@ -307,6 +362,14 @@ public partial class Editor : Godot.Node2D
 	}
 
 	#endregion .Public Interface
+	#region .Dev Specific
+	
+	public void MarkUnitAsRemoveable(Unit unit)
+	{
+		throw new NotImplementedException();
+	}
+
+	#endregion .Dev Specific
 	#region .Serialization
 
 
@@ -374,7 +437,20 @@ public partial class Editor : Godot.Node2D
 	#endregion // .Godot Overrides
 	#region .Signal Handlers
 
-	private void OnSaveButt_Pressed()
+	private void OnSave()
+	{
+		var path = PathManager.LevelNameToPath(LevelName);
+		if (Serialize(path))
+		{
+			GD.Print($"Auto saved to '{path}'");
+		}
+		else
+		{
+			GD.Print($"Save failed: couldn't open save file '{path}' for reading.");
+		}
+	}
+
+	private void OnSaveAs()
 	{
 		var dial = new Godot.FileDialog()
 		{
@@ -408,39 +484,9 @@ public partial class Editor : Godot.Node2D
 		dial.PopupCenteredRatio(0.7f);
 	}
 
-	private void OnAutoSaveButt_Pressed()
-	{
-		var path = PathManager.LevelNameToPath(LevelName);
-		if (Serialize(path))
-		{
-			GD.Print($"Auto saved to '{path}'");
-		}
-		else
-		{
-			GD.Print($"Save failed: couldn't open save file '{path}' for reading.");
-		}
-	}
-
-	private void OnLoadButt_Pressed()
-	{
-		if (Deserialize(PathManager.AutoSaveFilePath))
-		{
-			GD.Print("Loaded from disk");
-		}
-	}
-
 	private void OnBackButt_Pressed()
 	{
 		SceneManager.MoveToEditorSelectMenu(GetTree());
-	}
-
-	private void OnDimButt_Pressed()
-	{
-		if (int.TryParse(XLiEd.Text, out var w) && 
-			int.TryParse(YLiEd.Text, out var h))
-		{
-			World.SetDimensions(new Vector2I(w, h));
-		}
 	}
 
 	private void OnPlayButt_Pressed()
@@ -543,8 +589,8 @@ public partial class Editor : Godot.Node2D
 
 	private void UpdateDimInterface(Vector2I newDims)
 	{
-		XLiEd.Text = newDims.X.ToString();
-		YLiEd.Text = newDims.Y.ToString();
+		// XLiEd.Text = newDims.X.ToString();
+		// YLiEd.Text = newDims.Y.ToString();
 	}
 
 	#region .Inner Classes
@@ -567,8 +613,8 @@ public partial class Editor : Godot.Node2D
 		protected void HideEverythingForButtSync()
 		{
 			// Hide everything first.
-			// I could the extra marshalling by using in-between booleans but who cares bruh, this only happens once in 
-			// a while.
+			// I could elemenate the extra marshalling by using in-between booleans but who cares bruh, this only 
+			// happens once in a while.
 			m_Editor.PlayButt.Disabled = true;
 			m_Editor.HaltButt.Disabled = true;
 			m_Editor.DebugButt.Disabled = true;

@@ -7,14 +7,30 @@ public static class InputManager
 {
 	public static class Names
 	{
+		#region .Built-In
+		
+		public const string UICancel = "ui_cancel";
+
+		#endregion .Built-In
+		#region .User-Defined
+		
 		public const string LeftClick = "left_click";
 		public const string RightClick = "right_click";
 		public const string MidClick = "middle_click";
-		public const string Escape = "escape";
+
+		// Editor
 		public const string EdRotate = "ed_rotate";
 		public const string EdDelete = "ed_delete";
 		public const string EdRotationToolNorm = "ed_rotation_tool_norm";
 		public const string EdRotationToolAlt = "ed_rotation_tool_alt";
 		public const string EdUnitPick = "ed_unit_pick";
+
+		// Camera
+		public const string CamUp = "cam_up";
+		public const string CamRight = "cam_right";
+		public const string CamDown = "cam_down";
+		public const string CamLeft = "cam_left";
+		
+		#endregion .User-Defined
 	}
 }

@@ -22,11 +22,6 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// </summary>
 	public event Action<Vector2I>? DimensionsChanged;
 
-
-	// Scenes
-	public static readonly Godot.PackedScene ItemScene = GD.Load<Godot.PackedScene>("res://scenes/Item.tscn");
-
-
 	// Nodes
 	public Godot.Sprite2D BGSprite => m_BGSprite!;
 
@@ -335,7 +330,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 			return null;
 		}
 
-		var newItem = ItemScene.Instantiate<Item>();
+		var newItem = Item.Instantiate();
 		tl._SetItemUnsafe(newItem);
 		AddChild(newItem);
 		newItem.Setup(this, gloc, value);

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b4jpngaeplurr" path="res://scripts/Editor.cs" id="1_6vs76"]
 [ext_resource type="Script" uid="uid://b32qsjvwapht7" path="res://scripts/WorldPanel.cs" id="2_kl8ac"]
-[ext_resource type="Script" uid="uid://dli18m8xc1m77" path="res://scripts/Cam.cs" id="3_qifjx"]
+[ext_resource type="Script" uid="uid://dli18m8xc1m77" path="res://scripts/WorldCamera.cs" id="3_qifjx"]
 [ext_resource type="Texture2D" uid="uid://dlsjd6ono1tev" path="res://resources/10x10_checkboard_100px_per_sq.png" id="4_j6dse"]
 [ext_resource type="Texture2D" uid="uid://cx16bnx8m4co" path="res://resources/demander.png" id="5_j6dse"]
 
@@ -47,22 +47,7 @@ keycode = 4194341
 [sub_resource type="Shortcut" id="Shortcut_u716c"]
 events = [SubResource("InputEventKey_ppgk2")]
 
-[sub_resource type="InputEventKey" id="InputEventKey_j6dse"]
-device = -1
-ctrl_pressed = true
-keycode = 83
-
-[sub_resource type="Shortcut" id="Shortcut_j6dse"]
-events = [SubResource("InputEventKey_j6dse")]
-
-[sub_resource type="InputEventKey" id="InputEventKey_wa12f"]
-device = -1
-shift_pressed = true
-ctrl_pressed = true
-keycode = 83
-
-[sub_resource type="Shortcut" id="Shortcut_6tdr8"]
-events = [SubResource("InputEventKey_wa12f")]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_h4qsp"]
 
 [node name="Editor" type="Node2D" unique_id=1731236255]
 script = ExtResource("1_6vs76")
@@ -89,80 +74,16 @@ region_filter_clip_enabled = true
 
 [node name="HUDLayer" type="CanvasLayer" parent="." unique_id=1773833209]
 
-[node name="MarginContainer" type="MarginContainer" parent="HUDLayer" unique_id=1432749004]
+[node name="BotPanel" type="Panel" parent="HUDLayer" unique_id=169162950]
+custom_minimum_size = Vector2(0, 60)
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -50.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/margin_bottom = 15
 
-[node name="HBoxContainer" type="HBoxContainer" parent="HUDLayer/MarginContainer" unique_id=1312282162]
-layout_mode = 2
-alignment = 1
-
-[node name="FactoryPan" type="Panel" parent="HUDLayer/MarginContainer/HBoxContainer" unique_id=1562847483]
-custom_minimum_size = Vector2(700, 50)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
-
-[node name="MarginContainer" type="MarginContainer" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan" unique_id=1003673875]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
-
-[node name="ToolsHBox" type="HBoxContainer" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer" unique_id=324215663]
-layout_mode = 2
-
-[node name="Button" type="Button" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/ToolsHBox" unique_id=2043644016]
-visible = false
-layout_mode = 2
-text = ">>>"
-
-[node name="PlayHBox" type="HBoxContainer" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer" unique_id=866974895]
-visible = false
-layout_mode = 2
-
-[node name="TicksLabel" type="Label" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox" unique_id=2014007337]
-layout_mode = 2
-size_flags_vertical = 1
-text = "tick: 0"
-vertical_alignment = 1
-
-[node name="HSeparator" type="HSeparator" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox" unique_id=1248349749]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="TickSpeedLabel" type="Label" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox" unique_id=989708163]
-layout_mode = 2
-text = "100 tick/s"
-
-[node name="SpeedHSlider" type="HSlider" parent="HUDLayer/MarginContainer/HBoxContainer/FactoryPan/MarginContainer/PlayHBox" unique_id=1542266594]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-size_flags_vertical = 1
-min_value = 1.0
-max_value = 20.0
-step = 0.1
-value = 1.0
-
-[node name="ButtPanel" type="Panel" parent="HUDLayer/MarginContainer/HBoxContainer" unique_id=1305208497]
-custom_minimum_size = Vector2(350, 50)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
-
-[node name="MarginContainer" type="MarginContainer" parent="HUDLayer/MarginContainer/HBoxContainer/ButtPanel" unique_id=1190093278]
+[node name="MarCon" type="MarginContainer" parent="HUDLayer/BotPanel" unique_id=1432749004]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -174,24 +95,104 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="ButtsHBox" type="HBoxContainer" parent="HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer" unique_id=202614545]
+[node name="HBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon" unique_id=1312282162]
+layout_mode = 2
+
+[node name="FactoryPan" type="Panel" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=1562847483]
+custom_minimum_size = Vector2(750, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
+
+[node name="MarCon" type="MarginContainer" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan" unique_id=1003673875]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="ToolsHBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon" unique_id=324215663]
+layout_mode = 2
+
+[node name="Button" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/ToolsHBox" unique_id=2043644016]
+visible = false
+layout_mode = 2
+text = ">>>"
+
+[node name="PlayHBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon" unique_id=866974895]
+visible = false
+layout_mode = 2
+
+[node name="TicksLabel" type="Label" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox" unique_id=2014007337]
+layout_mode = 2
+size_flags_vertical = 1
+text = "tick: 0"
+vertical_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox" unique_id=1248349749]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TickSpeedLabel" type="Label" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox" unique_id=989708163]
+layout_mode = 2
+text = "100 tick/s"
+
+[node name="SpeedHSlider" type="HSlider" parent="HUDLayer/BotPanel/MarCon/HBox/FactoryPan/MarCon/PlayHBox" unique_id=1542266594]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 1
+min_value = 1.0
+max_value = 20.0
+step = 0.1
+value = 1.0
+
+[node name="HSeparator" type="HSeparator" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=160771721]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ButtPanel" type="Panel" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=1305208497]
+visible = false
+custom_minimum_size = Vector2(350, 50)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
+
+[node name="MarCon" type="MarginContainer" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel" unique_id=1190093278]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="ButtsHBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon" unique_id=202614545]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="PlayButt" type="Button" parent="HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox" unique_id=1254505]
+[node name="PlayButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1254505]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_h4qsp")
 text = "PLAY"
 
-[node name="PauseButt" type="Button" parent="HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox" unique_id=1866396312]
+[node name="HaltButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1866396312]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_xqrfn")
 text = "PAUSE"
 
-[node name="DebugButt" type="Button" parent="HUDLayer/MarginContainer/HBoxContainer/ButtPanel/MarginContainer/ButtsHBox" unique_id=1629186902]
+[node name="DebugButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1629186902]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_u716c")
@@ -204,18 +205,17 @@ anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
 offset_left = -230.0
-offset_top = -200.0
-offset_bottom = 200.0
+offset_top = -275.0
+offset_bottom = 275.0
 grow_horizontal = 0
 grow_vertical = 2
-theme_override_constants/margin_right = 30
 
 [node name="Pan" type="Panel" parent="HUDLayer/UnitPlacerMarCon" unique_id=737610610]
-custom_minimum_size = Vector2(200, 600)
+custom_minimum_size = Vector2(200, 550)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
 
-[node name="MarginContainer" type="MarginContainer" parent="HUDLayer/UnitPlacerMarCon/Pan" unique_id=1281080587]
+[node name="MarCon" type="MarginContainer" parent="HUDLayer/UnitPlacerMarCon/Pan" unique_id=1281080587]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -227,11 +227,11 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="GCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarginContainer" unique_id=300809229]
+[node name="GCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=300809229]
 layout_mode = 2
 columns = 2
 
-[node name="Button" type="Button" parent="HUDLayer/UnitPlacerMarCon/Pan/MarginContainer/GCon" unique_id=1253497457]
+[node name="Button" type="Button" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon/GCon" unique_id=1253497457]
 visible = false
 custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
@@ -242,79 +242,38 @@ icon_alignment = 1
 vertical_icon_alignment = 0
 expand_icon = true
 
-[node name="TopPanel" type="Panel" parent="HUDLayer" unique_id=1923425165]
-custom_minimum_size = Vector2(0, 40)
+[node name="TopPanel" type="Panel" parent="HUDLayer" unique_id=1611417223]
+custom_minimum_size = Vector2(0, 35)
 anchors_preset = 10
 anchor_right = 1.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
 
-[node name="MarCon" type="MarginContainer" parent="HUDLayer/TopPanel" unique_id=75642828]
+[node name="HBox" type="HBoxContainer" parent="HUDLayer/TopPanel" unique_id=1431990322]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 2
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_right = 2
-theme_override_constants/margin_bottom = 2
 
-[node name="HBox" type="HBoxContainer" parent="HUDLayer/TopPanel/MarCon" unique_id=217648282]
-layout_mode = 2
-
-[node name="BackButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=369742378]
-layout_mode = 2
-text = "❌"
-
-[node name="AutoSaveButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=359162775]
-layout_mode = 2
-shortcut = SubResource("Shortcut_j6dse")
-text = "Save"
-
-[node name="SaveButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=1797161676]
-layout_mode = 2
-shortcut = SubResource("Shortcut_6tdr8")
-text = "Save as..."
-
-[node name="LoadButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=302341303]
-visible = false
-layout_mode = 2
-text = "LOAD"
-
-[node name="HSep1" type="HSeparator" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=557593637]
+[node name="MenuBar" type="MenuBar" parent="HUDLayer/TopPanel/HBox" unique_id=1438455813]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="XLiEd" type="LineEdit" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=18850777]
-custom_maximum_size = Vector2(40, -1)
-layout_mode = 2
-placeholder_text = "W"
-alignment = 1
-max_length = 2
-context_menu_enabled = false
-emoji_menu_enabled = false
-selecting_enabled = false
+[node name="FilePopMen" type="PopupMenu" parent="HUDLayer/TopPanel/HBox/MenuBar" unique_id=2123576746]
+oversampling_override = 1.0
+title = "      File      "
 
-[node name="Label" type="Label" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=123842513]
-layout_mode = 2
-text = "X"
+[node name="EditPopMen" type="PopupMenu" parent="HUDLayer/TopPanel/HBox/MenuBar" unique_id=538032357]
+oversampling_override = 1.0
+title = "      Edit      "
 
-[node name="YLiEd" type="LineEdit" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=1429659312]
-custom_maximum_size = Vector2(40, -1)
+[node name="PlayTestButt" type="Button" parent="HUDLayer/TopPanel/HBox" unique_id=2017987269]
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
-placeholder_text = "H"
-alignment = 1
-max_length = 2
-context_menu_enabled = false
-emoji_menu_enabled = false
-selecting_enabled = false
+text = "Play Test"
 
-[node name="DimButt" type="Button" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=2094266116]
+[node name="HSep" type="HSeparator" parent="HUDLayer/TopPanel/HBox" unique_id=1018439882]
+custom_minimum_size = Vector2(10, 0)
 layout_mode = 2
-text = "SET"
-
-[node name="HSep2" type="HSeparator" parent="HUDLayer/TopPanel/MarCon/HBox" unique_id=1144519615]
-layout_mode = 2
-size_flags_horizontal = 3
+theme_override_styles/separator = SubResource("StyleBoxEmpty_h4qsp")

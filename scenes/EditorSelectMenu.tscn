@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://k52jlmlygu0k"]
 
 [ext_resource type="Script" uid="uid://0oetou4kbx5w" path="res://scripts/EditorSelectMenu.cs" id="1_1s3mw"]
+[ext_resource type="PackedScene" uid="uid://cqgaahd23eygu" path="res://scenes/EditorSelectMenuElem.tscn" id="2_owyon"]
 [ext_resource type="PackedScene" uid="uid://bq4phm6pbl5r7" path="res://scenes/NewLevelFileDialog.tscn" id="2_pofck"]
 
 [node name="EditorSelectMenu" type="Control" unique_id=2126389932]
@@ -12,8 +13,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_1s3mw")
 
-[node name="Panel" type="Panel" parent="." unique_id=1214172096]
-custom_minimum_size = Vector2(400, 0)
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1904969391]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,51 +21,80 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1904969391]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="TopMarCon" type="MarginContainer" parent="Panel/VBoxContainer" unique_id=754633976]
+[node name="TopPanel" type="Panel" parent="VBox" unique_id=1391493387]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+
+[node name="TopMarCon" type="MarginContainer" parent="VBox/TopPanel" unique_id=754633976]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="HBox" type="HBoxContainer" parent="Panel/VBoxContainer/TopMarCon" unique_id=185914280]
+[node name="HBox" type="HBoxContainer" parent="VBox/TopPanel/TopMarCon" unique_id=185914280]
 layout_mode = 2
 
-[node name="BackButt" type="Button" parent="Panel/VBoxContainer/TopMarCon/HBox" unique_id=72440621]
+[node name="BackButt" type="Button" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=72440621]
 custom_minimum_size = Vector2(100, 40)
 layout_mode = 2
 text = "BACK"
 
-[node name="AddButt" type="Button" parent="Panel/VBoxContainer/TopMarCon/HBox" unique_id=389860778]
+[node name="AddButt" type="Button" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=389860778]
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
 text = "NEW LEVEL"
 
-[node name="LvMarCon" type="MarginContainer" parent="Panel/VBoxContainer" unique_id=1389572271]
+[node name="HBox" type="HBoxContainer" parent="VBox" unique_id=1830484863]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
 
-[node name="GridCon" type="GridContainer" parent="Panel/VBoxContainer/LvMarCon" unique_id=1781546434]
+[node name="LvPanel" type="Panel" parent="VBox/HBox" unique_id=638708523]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-size_flags_vertical = 3
-columns = 5
 
-[node name="NewLevelFileDialog" parent="." unique_id=224987575 instance=ExtResource("2_pofck")]
+[node name="ScrollCon" type="ScrollContainer" parent="VBox/HBox/LvPanel" unique_id=1221894338]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LvVBox" type="VBoxContainer" parent="VBox/HBox/LvPanel/ScrollCon" unique_id=1925736981]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Panel" parent="VBox/HBox/LvPanel/ScrollCon/LvVBox" unique_id=8125343 instance=ExtResource("2_owyon")]
 visible = false
-layout_mode = 0
-offset_left = 635.0
-offset_top = 317.0
-offset_right = 935.0
-offset_bottom = 467.0
+layout_mode = 2
+
+[node name="DetPanel" type="Panel" parent="VBox/HBox" unique_id=1284899278]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DialPanel" type="Panel" parent="." unique_id=1700721778]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenCon" type="CenterContainer" parent="DialPanel" unique_id=1618634325]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="NewLevelFileDialog" parent="DialPanel/CenCon" unique_id=224987575 instance=ExtResource("2_pofck")]
+layout_mode = 2

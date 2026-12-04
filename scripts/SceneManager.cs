@@ -12,28 +12,29 @@ public static class SceneManager
 		GD.Load<Godot.PackedScene>(PathManager.EditorScenePath);
 	public static readonly Godot.PackedScene EditorSelectMenuElemScene = 
 		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuElemScenePath);
-
-	private static readonly Godot.PackedScene ms_MainMenuScene = 
+	public static readonly Godot.PackedScene MainMenuScene = 
 		GD.Load<Godot.PackedScene>(PathManager.MainMenuScenePath);
-	private static readonly Godot.PackedScene ms_EditorSelectMenuScene = 
+	public static readonly Godot.PackedScene EditorSelectMenuScene = 
 		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuScenePath);
+	public static readonly Godot.PackedScene ItemScene = 
+		GD.Load<Godot.PackedScene>("res://scenes/Item.tscn");
 	
 	#endregion .Scenes
 	#region .Transitions
 		
 	public static void MoveToMainMenu(Godot.SceneTree tree)
 	{
-		tree.ChangeSceneToPacked(ms_MainMenuScene);
+		tree.ChangeSceneToPacked(MainMenuScene);
 	}
 
 	public static void MoveToEditorSelectMenu(Godot.SceneTree tree)
 	{
-		tree.ChangeSceneToPacked(ms_EditorSelectMenuScene);
+		tree.ChangeSceneToPacked(EditorSelectMenuScene);
 	}
 
 	public static void MoveToEditingNewLevel(Godot.SceneTree tree, string lvName)
 	{
-		var editor = EditorScene.Instantiate<Editor>();
+		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName);
 		editor.Serialize(PathManager.LevelNameToPath(lvName));
@@ -42,7 +43,7 @@ public static class SceneManager
 
 	public static void MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
 	{
-		var editor = EditorScene.Instantiate<Editor>();
+		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName);
 		editor.Deserialize(PathManager.LevelNameToPath(lvName));

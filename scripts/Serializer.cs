@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -238,5 +239,39 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 #endregion // .UnitExtension
 #region .Other
 
+/// <summary>
+/// Used by the select menu for an overlook.
+/// </summary>
+public record LevelBasicSerializationData
+{
+	[JsonInclude] public required string Name;
+	[JsonInclude] public required bool IsVerified;
+	// Later on maybe the e-mail messages are gonna be here.
+}
+
+/// <summary>
+/// This contains the things the dev has added and nothing by the user, a fresh copy of the level you might call it.
+/// Used by the game whenever you want to start your solution over.
+/// </summary>
+public record LevelSerializationData
+{
+	[JsonInclude] public required string Name;
+	[JsonInclude] public required bool IsVerified;
+	[JsonInclude] public readonly List<string> AvailableUnits = [];
+	[JsonInclude] public readonly List<Vector2I> RemoveableUnitGLs = [];
+	[JsonInclude] public required JsonElement UnitManagerElem;
+	[JsonInclude] public required JsonElement WorldElem;
+}
+
+/// <summary>
+/// This contains info related to the solution of the user in certain level.
+/// This here cannot be loaded by the dev editor.
+/// </summary>
+public record LevelProgressSerializationData
+{
+	[JsonInclude] public required string Name;
+	[JsonInclude] public required JsonElement UnitManagerElem;
+	[JsonInclude] public required JsonElement WorldElem;
+}
 
 #endregion

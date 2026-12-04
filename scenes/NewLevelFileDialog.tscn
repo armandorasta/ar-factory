@@ -51,6 +51,7 @@ text = "Level Name:"
 
 [node name="LiEd" type="LineEdit" parent="VBox/MarCon/HBox" unique_id=1178198118]
 layout_mode = 2
+max_length = 30
 
 [node name="CreateButt" type="Button" parent="VBox/MarCon/HBox" unique_id=356391072]
 custom_minimum_size = Vector2(120, 0)

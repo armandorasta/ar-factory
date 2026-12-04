@@ -9,7 +9,7 @@ public class TileTests : ArTest.TestSuit
 
 	public override void BeforeAll()
 	{
-		Lvl = SceneManager.EditorScene.Instantiate<Editor>();
+		Lvl = Editor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(50);
 	}

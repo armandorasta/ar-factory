@@ -3,7 +3,9 @@
 [ext_resource type="Script" uid="uid://d18e65gv5qad5" path="res://scripts/EditorSelectMenuElem.cs" id="1_bs05q"]
 
 [node name="Panel" type="Panel" unique_id=8125343]
-custom_minimum_size = Vector2(300, 350)
+custom_minimum_size = Vector2(300, 50)
+offset_right = 300.0
+offset_bottom = 100.0
 script = ExtResource("1_bs05q")
 
 [node name="MarCon" type="MarginContainer" parent="." unique_id=1822990359]
@@ -19,35 +21,26 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="VBox" type="VBoxContainer" parent="MarCon" unique_id=459864037]
+[node name="TopHBox" type="HBoxContainer" parent="MarCon" unique_id=497427442]
 layout_mode = 2
 
-[node name="TopHBox" type="HBoxContainer" parent="MarCon/VBox" unique_id=497427442]
-layout_mode = 2
-
-[node name="TitleMarCon" type="MarginContainer" parent="MarCon/VBox/TopHBox" unique_id=465900674]
+[node name="TitleMarCon" type="MarginContainer" parent="MarCon/TopHBox" unique_id=465900674]
 layout_mode = 2
 theme_override_constants/margin_left = 4
 theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 4
 theme_override_constants/margin_bottom = 4
 
-[node name="TitleLabel" type="Label" parent="MarCon/VBox/TopHBox/TitleMarCon" unique_id=464027549]
+[node name="TitleLabel" type="Label" parent="MarCon/TopHBox/TitleMarCon" unique_id=464027549]
 layout_mode = 2
 text = "TITLE HERE"
 horizontal_alignment = 1
 
-[node name="HSeparator" type="HSeparator" parent="MarCon/VBox/TopHBox" unique_id=773431234]
+[node name="HSeparator" type="HSeparator" parent="MarCon/TopHBox" unique_id=773431234]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="DelButt" type="Button" parent="MarCon/VBox/TopHBox" unique_id=1237706602]
+[node name="DelButt" type="Button" parent="MarCon/TopHBox" unique_id=1237706602]
 layout_mode = 2
 text = "❌"
-
-[node name="ProgLabel" type="Label" parent="MarCon/VBox" unique_id=1355335996]
-layout_mode = 2
-size_flags_vertical = 6
-theme_override_font_sizes/font_size = 60
-text = "✅❌"
-horizontal_alignment = 1

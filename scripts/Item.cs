@@ -6,6 +6,8 @@ namespace ArFactory;
 
 public partial class Item : Node2D, IDestroyable
 {
+	public static Item Instantiate() => SceneManager.ItemScene.Instantiate<Item>();
+
 	public const int MaxValue = 1000;
 	public const int MinValue = -MaxValue;
 	public const int InvalidValue = MaxValue + 1;

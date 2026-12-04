@@ -6,12 +6,11 @@ using static ArTest.Asserts;
 
 public class CommandTests : ArTest.TestSuit
 {
-	private Editor Lvl => m_Lvl!;
-	private Editor? m_Lvl;
+	public Editor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		m_Lvl = SceneManager.EditorScene.Instantiate<Editor>();
+		Lvl = Editor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}
