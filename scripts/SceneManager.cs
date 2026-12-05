@@ -21,6 +21,11 @@ public static class SceneManager
 	
 	#endregion .Scenes
 	#region .Transitions
+
+	public static void QuitGame(Godot.SceneTree tree)
+	{
+		tree.Quit();
+	}
 		
 	public static void MoveToMainMenu(Godot.SceneTree tree)
 	{
@@ -37,20 +42,24 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName);
-		editor.Serialize(PathManager.LevelNameToPath(lvName));
-	}
+		editor.SaveToDisk(PathManager.BuiltInLevelNameToPath(lvName));
 
+		SaveManager.RegisterNewMainLevel(lvName);
+		SaveManager.SaveToDisk();
+	}
 
 	public static void MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName);
-		editor.Deserialize(PathManager.LevelNameToPath(lvName));
+		editor.LoadFromDisk(PathManager.BuiltInLevelNameToPath(lvName));
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)
 	{
+		// No messages while testing please.
+		Debug.Level = Debug.DebugLevel.None;
 		tree.ChangeSceneToFile(PathManager.TestHandlerScenePath);
 	}
 

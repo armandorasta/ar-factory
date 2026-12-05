@@ -75,17 +75,11 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void LoadFromDisk()
 	{
-		var dir = Godot.DirAccess.Open(PathManager.LevelsFolderPath);
-		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
-		
-		var levelFileNames = dir.GetFiles()
-			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
-			.Select(fn => fn.GetBaseName());
-		foreach (var lvName in levelFileNames)
+		foreach (var lv in SaveManager.GetIter())
 		{
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);
-			lvElem.SetupAfterReady(lvName, false);
+			lvElem.SetupAfterReady(lv.Name, lv.IsVerified);
 			lvElem.LevelDeleted += OnLevelDeleted;
 		}
 	}

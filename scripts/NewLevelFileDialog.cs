@@ -39,25 +39,43 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 
 	public void OnShowing()
 	{
-		LiEd.CallDeferred(LineEdit.MethodName.GrabFocus);
+		LiEd.CallDeferred(Control.MethodName.GrabFocus);
 	}
 
 	#region .Signal Handlers
 	
 	private void OnCreateButt_Pressed()
 	{
-		var txt = LiEd.Text;
-		if (!txt.IsValidFileName())
+		var lvName = LiEd.Text;
+		if (IsValidLevelName(lvName))
 		{
-			ErrLabel.Text = "Invalid file name";
-			GetTree().CreateTimer(2.0).Timeout += () => ErrLabel.Text = string.Empty;
+			if (SaveManager.IsMainLevelRegistered(lvName))
+			{
+				GiveErrorMessage("Another level has that name");
+				return;
+			}
+			SceneManager.MoveToEditingNewLevel(GetTree(), lvName);
+		}
+		else
+		{
+			GiveErrorMessage("Invalid file name");
 			return;
 		}
-
-		SceneManager.MoveToEditingNewLevel(GetTree(), txt);
 	}
 
 	private void OnLiEd_TextSubmitted(string _) => OnCreateButt_Pressed();
 	
 	#endregion .Signal Handlers
+
+
+	private bool IsValidLevelName(string lvName)
+	{
+		return lvName.IsValidFileName();
+	}
+
+	private void GiveErrorMessage(string msg)
+	{
+		ErrLabel.Text = msg;
+		GetTree().CreateTimer(2.0).Timeout += () => ErrLabel.Text = string.Empty;
+	}
 }

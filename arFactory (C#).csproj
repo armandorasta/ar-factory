@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- We have: DEBUG, TEST, ASSERTIONS -->
-    <DefineConstants>ASSERTIONS</DefineConstants>
+    <!-- We have: DEBUG, TEST, ASSERTIONS, DEBUG_PRINTS -->
+    <DefineConstants>ASSERTIONS; DEBUG_PRINTS</DefineConstants>
     <!-- <DefineConstants>TEST; ASSERTIONS</DefineConstants> -->
   </PropertyGroup>
 

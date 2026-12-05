@@ -53,7 +53,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Panel
 	private void OnDelButt_Pressed()
 	{
 		LevelDeleted?.Invoke(this);
-		var lvPath = PathManager.LevelNameToPath(LevelName);
+		var lvPath = PathManager.BuiltInLevelNameToPath(LevelName);
 		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 	}
 }

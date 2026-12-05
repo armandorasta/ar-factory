@@ -15,16 +15,61 @@ using DebugAssertionDebuggerVisibiltyAttribute = DebuggerStepThroughAttribute;
 using DebugAssertionDebuggerVisibiltyAttribute = DebuggerHiddenAttribute;
 #endif
 
+#if DEBUG_PRINTS
+using DebugPrintDebuggerVisibiltyAttribute = DebuggerStepThroughAttribute;
+#else
+using DebugPrintDebuggerVisibiltyAttribute = DebuggerHiddenAttribute;
+#endif
+
 internal static class Debug
 {
-	public static SceneTree? TreePtr;
+	public enum DebugLevel // Higher == more debug messages
+	{
+		None    = 0, // No debug messages
+		Error   = 1, // Errors only
+		Warning = 2, // Warnings and errors
+		Info    = 3, // Everything not verbose
+		Verbose = 4, // EVERYTHING
+	}
 
+	private static SceneTree? ms_TreePtr;
+
+	/// <summary>
+	/// Defaults to <see cref="DebugLevel.Info"/>, which prints everything except verbose messages.
+	/// </summary>
+	public static DebugLevel Level 
+	{
+		get => ms_Level;
+		set
+		{
+			Assert(Enum.IsDefined(value));
+			ms_Level = value;
+		}
+	}
+
+	private static DebugLevel ms_Level = DebugLevel.Info;
+
+
+	public static void Init(SceneTree tree)
+	{
+		if (ms_TreePtr is not null)
+		{
+			// Can't assert, have to manually throw.
+			throw new InvalidProgramException("`Init` called multiple times!");
+		}
+		ms_TreePtr = tree;
+	}
+
+	public static bool IsInitialized() => ms_TreePtr is not null;
+
+	#region .Assertions
+	
 	[Conditional("ASSERTIONS")]
 	[DebugAssertionDebuggerVisibilty]
 	[StackTraceHidden] 
 	public static void Assert([DoesNotReturnIf(false)] bool cond, string? msg = null)
 	{
-		HandleImpl(cond, $"Assertion Failed!", msg);
+		AssertImpl(cond, $"Assertion Failed!", msg);
 	}
 
 	/// <summary>
@@ -35,7 +80,7 @@ internal static class Debug
 	[StackTraceHidden] 
 	public static void AssertIs(object? subject, Type expectedType, string? msg = null)
 	{
-		HandleImpl(expectedType.IsInstanceOfType(subject), 
+		AssertImpl(expectedType.IsInstanceOfType(subject), 
 			$"AssertIs: expected '{subject.GetType()}' but got '{expectedType}'.", 
 			msg);
 	}
@@ -49,7 +94,7 @@ internal static class Debug
 	[StackTraceHidden] 
 	public static void AssertEq<T>(T? testValue, T? target, string? msg = null)
 	{
-		HandleImpl(EqualityComparer<T>.Default.Equals(testValue, target),
+		AssertImpl(EqualityComparer<T>.Default.Equals(testValue, target),
 			$"AssertEq: expected '{target}' but got '{testValue}'.", 
 			msg);
 	}
@@ -59,24 +104,23 @@ internal static class Debug
 	[StackTraceHidden] 
 	public static void AssertRefEq<T>(T? testValue, T? target, string? msg = null)
 	{
-		HandleImpl(object.ReferenceEquals(testValue, target),
+		AssertImpl(object.ReferenceEquals(testValue, target),
 			$"AssertEq: expected '{target}' but got '{testValue}'.", 
 			msg);
 	}
 
 	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty] 
+	[DebugAssertionDebuggerVisibilty]
 	[StackTraceHidden] 
 	public static void AssertNotNull(object? testValue, string? msg = null)
 	{
-		HandleImpl(testValue is not null, "AssertNotNull: Expected non-null.", msg);
+		AssertImpl(testValue is not null, "AssertNotNull: Expected non-null.", msg);
 	}
 
-
 	[Conditional("ASSERTIONS")]
-	[DebuggerHidden] 
+	[DebuggerHidden]
 	[StackTraceHidden] 
-	private static void HandleImpl([DoesNotReturnIf(false)] bool bMustBe, string specialMsg, string? userMsg)
+	private static void AssertImpl([DoesNotReturnIf(false)] bool bMustBe, string specialMsg, string? userMsg)
 	{
 		if (!bMustBe)
 		{
@@ -92,10 +136,57 @@ internal static class Debug
 
 			PrintStackTrace(3);
 			// GD.PushError($"Assertion Failed! {msg}");
-			TreePtr?.Quit();
+			ms_TreePtr?.Quit();
 #endif
 		}
 	}
+
+	#endregion .Assertions
+	#region .Printing
+
+	/// <summary>
+	/// Prints only when the debug level is <see cref="DebugLevel.Error"/> or higher.<br/>
+	/// Unlike the others, this calls <see cref="GD.PrintErr"/>.
+	/// </summary>
+	[Conditional("ASSERTIONS")]
+	[DebugPrintDebuggerVisibilty]
+	public static void PrintError(string what)
+	{
+		if (Level >= DebugLevel.Error) { GD.PrintErr(what); }
+	}
+
+	/// <summary>
+	/// Prints only when the debug level is <see cref="DebugLevel.Warning"/> or higher.
+	/// </summary>
+	[Conditional("ASSERTIONS")]
+	[DebugPrintDebuggerVisibilty]
+	public static void PrintWarning(string what)
+	{
+		if (Level >= DebugLevel.Warning) { GD.Print($"Warning: {what}"); }
+	}
+	
+	/// <summary>
+	/// Prints only when the debug level is <see cref="DebugLevel.Info"/> or higher.
+	/// </summary>
+	[Conditional("ASSERTIONS")]
+	[DebugPrintDebuggerVisibilty]
+	public static void PrintInfo(string what)
+	{
+		if (Level >= DebugLevel.Info) { GD.Print($"Info: {what}"); }
+	}
+
+	/// <summary>
+	/// Prints only when the debug level is <see cref="DebugLevel.Verbose"/>.
+	/// </summary>
+	[Conditional("ASSERTIONS")]
+	[DebugPrintDebuggerVisibilty]
+	public static void PrintVerbose(string what)
+	{
+		if (Level >= DebugLevel.Verbose) { GD.Print($"Verbose: {what}"); }
+	}
+
+	#endregion .Printing
+	#region .Other
 
 	[Conditional("ASSERTIONS")]
 	[StackTraceHidden]
@@ -127,4 +218,6 @@ internal static class Debug
 			GD.PrintErr($"[{i + 1}] (class {clazz}) {meth} ({file}:{line}:{col})");
 		}
 	}
+	
+	#endregion .Other
 }

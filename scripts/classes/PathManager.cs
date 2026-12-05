@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Godot;
 
 namespace ArFactory;
@@ -41,15 +42,19 @@ public static class PathManager
 	#endregion .Sprites
 	#region .Level
 	
-	public const string LevelsFolderPath = "res://levels";
+	public const string SaveFolderPath = "res://save";
+	public const string BuiltInLevelsFolderPath = $"{SaveFolderPath}/levels";
+	public const string UserLevelsFolderPath = $"{SaveFolderPath}/user levels";
 	public const string LevelFileExtension = ".json";
+
+	public const string BuiltInLevelRegisteryPath = $"{SaveFolderPath}/_Registery_.json";
 
 	// public const string AutoSaveLevelName = "_Auto_";
 	// public static readonly string AutoSaveFilePath = LevelNameToPath(AutoSaveLevelName);
 
-	public static string LevelNameToPath(string lvName)
+	public static string BuiltInLevelNameToPath(string lvName)
 	{
-		return $"{PathManager.LevelsFolderPath}/{lvName}{LevelFileExtension}";
+		return $"{BuiltInLevelsFolderPath}/{lvName}{LevelFileExtension}";
 	}
 
 	#endregion .Level

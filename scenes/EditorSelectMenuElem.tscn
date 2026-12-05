@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://d18e65gv5qad5" path="res://scripts/EditorSelectMenuElem.cs" id="1_bs05q"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j6dse"]
+
 [node name="Panel" type="Panel" unique_id=8125343]
 custom_minimum_size = Vector2(300, 50)
 offset_right = 300.0
@@ -40,6 +42,7 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxEmpty_j6dse")
 
 [node name="DelButt" type="Button" parent="MarCon/TopHBox" unique_id=1237706602]
 layout_mode = 2

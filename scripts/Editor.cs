@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArFactory.Serialization;
+using ArTest;
 using Godot;
 
 namespace ArFactory;
@@ -86,9 +88,11 @@ public partial class Editor : Godot.Node2D
 	// Privates
 	private EditorState m_CurrState;
 	private UnitManager? m_UniMan;
-	private List<Unit> m_RemovableUnits = []; // Should only be useful in the developer side.
 	private readonly Dictionary<string, UnitPickerButtInfo> m_UnitPickerButtInfos = [];
 
+	// Dev specific
+	private List<Unit> m_RemovableUnits = [];
+	private List<UnitTypeId> m_AvailableUnits = [];
 
 	#endregion .Non-Static Fields
 	
@@ -167,11 +171,6 @@ public partial class Editor : Godot.Node2D
 	public void SetupAfterReady(string lvName)
 	{
 		LevelName = lvName;
-	}
-
-	public override void _EnterTree()
-	{
-		Debug.TreePtr = GetTree();
 	}
 
 	public override void _Ready()
@@ -331,23 +330,27 @@ public partial class Editor : Godot.Node2D
 		editPM.AddSubmenuNodeItem("World Dimesions", dimPopUp, 1);
 		editPM.IdPressed += id =>
 		{
-			if (id is 1)
+			switch (id)
 			{
-				dimPopUp.Popup();			
+				case 1:
+					dimPopUp.Popup();
+					break;
+				
+				default: 
+					throw new NotImplementedException();
 			}
-			else throw new NotImplementedException();
 		};
 
-		dimPopUp.AddItem("Small", 1);
-		dimPopUp.AddItem("Mid", 2);
-		dimPopUp.AddItem("Large", 3);
+		dimPopUp.AddItem("15x10", 1);
+		dimPopUp.AddItem("30x20", 2);
+		dimPopUp.AddItem("60x40", 3);
 		dimPopUp.IdPressed += id =>
 		{
 			switch (id)
 			{
-				case 1: World.SetDimensions(new Vector2I(10, 10)); break;
-				case 2: World.SetDimensions(new Vector2I(20, 20)); break;
-				case 3: World.SetDimensions(new Vector2I(30, 30)); break;
+				case 1: World.SetDimensions(new Vector2I(15, 10)); break;
+				case 2: World.SetDimensions(new Vector2I(30, 20)); break;
+				case 3: World.SetDimensions(new Vector2I(60, 40)); break;
 				default: throw new NotImplementedException();
 			}
 		};
@@ -372,52 +375,66 @@ public partial class Editor : Godot.Node2D
 	#endregion .Dev Specific
 	#region .Serialization
 
-
-	private struct EditorSerializationData
+	public JsonElement SerializeToElement()
 	{
-		[JsonInclude] public JsonElement WorldElem;
-		[JsonInclude] public JsonElement UniManElem;
+		return Serializer.SerializeToElement(new LevelSerializationData
+		{
+			Name = LevelName,
+			AvailableUnits = m_AvailableUnits,
+			RemoveableUnitGLs = [.. m_RemovableUnits.Select(u => u.GLocation)],
+			UniManElem = Serializer.SerializeUnitManager(UniMan),
+			WorldElem = Serializer.SerializeWorldPanel(World),
+		});
 	}
 
-	public bool Serialize(string filePath)
+	public void Deserialize(string infoStr)
 	{
-		var data = new EditorSerializationData
-		{
-			WorldElem = Serializer.SerializeWorldPanel(World),
-			UniManElem = Serializer.SerializeUnitManager(UniMan),
-		};
+		var data = Serializer.Deserialize<LevelSerializationData>(infoStr);
+		Debug.AssertNotNull(data);
+		
+		Serializer.DeserializeWorldPanel(data!.WorldElem, World);
+		Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
+
+		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
+		Debug.Assert(m_RemovableUnits.All(u => u is not null));
+		
+		m_AvailableUnits = data.AvailableUnits;
+		SetLevelName(data.Name);
+	}
+
+	public bool SaveToDisk(string filePath)
+	{
+		var data = SerializeToElement();
 
 		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
+			GD.Print($"Save failed: couldn't open save file '{filePath}' for reading.");
 			return false;
 		}
 
 		file.StoreString(Serializer.Serialize(data));
 		return true;
 	}
-		
-	public bool Deserialize(string filePath)
+	
+	public bool LoadFromDisk(string filePath)
 	{
 		World.Clear();
 		GD.Print("Cleared the world");
 
 		if (!Godot.FileAccess.FileExists(filePath))
 		{
-			GD.Print($"Couldn't find save file: {filePath}");
+			GD.PrintErr($"Couldn't find save file: {filePath}");
 			return false;
 		}
 
 		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
 		if (string.IsNullOrEmpty(fileContents))
 		{
-			GD.Print($"Something happaned while loading file: {filePath}");
+			GD.PrintErr($"Something happaned while loading file: {filePath}");
 		}
 
-		var data = Serializer.Deserialize<EditorSerializationData>(fileContents);
-		Debug.AssertNotNull(data);
-		Serializer.DeserializeWorldPanel(data.WorldElem, World);
-		Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
+		Deserialize(fileContents);
 		return true;
 	}
 
@@ -439,15 +456,12 @@ public partial class Editor : Godot.Node2D
 
 	private void OnSave()
 	{
-		var path = PathManager.LevelNameToPath(LevelName);
-		if (Serialize(path))
+		var path = PathManager.BuiltInLevelNameToPath(LevelName);
+		if (SaveToDisk(path))
 		{
 			GD.Print($"Auto saved to '{path}'");
 		}
-		else
-		{
-			GD.Print($"Save failed: couldn't open save file '{path}' for reading.");
-		}
+		else Debug.Assert(false, Godot.FileAccess.GetOpenError().ToString());
 	}
 
 	private void OnSaveAs()
@@ -459,7 +473,7 @@ public partial class Editor : Godot.Node2D
 			FileMode = FileDialog.FileModeEnum.SaveFile,
 			Access = FileDialog.AccessEnum.Resources,
 			Filters = ["*.json ; JSON save"],
-			CurrentDir = PathManager.LevelsFolderPath,
+			CurrentDir = PathManager.BuiltInLevelsFolderPath,
 		};
 		AddChild(dial);
 		dial.FileSelected += path =>
@@ -468,14 +482,11 @@ public partial class Editor : Godot.Node2D
 			{
 				path += PathManager.LevelFileExtension;
 			}
-			if (Serialize(path))
+			if (SaveToDisk(path))
 			{
 				GD.Print("Saved");
 			}
-			else
-			{
-				GD.Print($"Save failed: couldn't open save file {path} for reading.");
-			}
+			else Debug.Assert(false, Godot.FileAccess.GetOpenError().ToString());
 			
 			LevelName = path.GetBaseName();
 			dial.QueueFree();
@@ -681,8 +692,7 @@ public partial class Editor : Godot.Node2D
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEConnector ? "Connect" : null, 1),
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEDirectionToggle ? "Make toggle" : null, 2),
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UERuntimeLock ? "Make lock" : null, 3),
-						// (m_Editor.UniMan.GetExtension(slid) is not UnitManager.UETeleporterInput ? "Make telporter" : null, 4),
-						(m_Editor.UniMan.GetExtension(slid) is { } ext ? $"Detach {ext.GetType().Name}" : null, 5),
+						(m_Editor.UniMan.GetExtension(slid) is { } ext ? $"Detach {ext.GetType().Name}" : null, 4),
 						],
 						id =>
 						{
@@ -715,12 +725,7 @@ public partial class Editor : Godot.Node2D
 									m_Editor.UniMan.AttachExtension(new UnitManager.UERuntimeLock(slid));
 									break;
 
-								case 4: // Teleporter
-									GD.Print("Connecting teleporter...");
-									// SetState(new ESConnectingTeleporter(m_Editor, slid));
-									throw new NotImplementedException();
-
-								case 5: // Detaching
+								case 4: // Detaching
 									m_Editor.UniMan.DetachExtensionFrom(slid);
 									break;
 
@@ -775,11 +780,13 @@ public partial class Editor : Godot.Node2D
 								if (butt.Name == info.Key)
 								{
 									butt.ButtonPressed = true;
+									break;
 								}
 							}
+							break;
 						}
 					}
-				}				
+				}
 			}
 		}
 
@@ -823,7 +830,8 @@ public partial class Editor : Godot.Node2D
 				men.QueueFree();
 			};
 			m_Editor.AddChild(men);
-			men.Position = (Vector2I)mev.GlobalPosition;
+			// men.Position = (Vector2I)mev.GlobalPosition;
+			men.Position = (Vector2I)m_Editor.GetGlobalMousePosition();
 			men.Popup();
 		}
 	}

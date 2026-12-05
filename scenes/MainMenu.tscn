@@ -55,6 +55,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "PLAY"
 
+[node name="QuitButt" type="Button" parent="HBoxContainer/MarginContainer/Panel/CenterContainer/VBoxContainer" unique_id=1253464489]
+custom_minimum_size = Vector2(250, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "QUIT"
+
 [node name="Label" type="Label" parent="HBoxContainer" unique_id=611763287]
 layout_mode = 2
 size_flags_horizontal = 3

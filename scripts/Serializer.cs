@@ -240,26 +240,15 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 #region .Other
 
 /// <summary>
-/// Used by the select menu for an overlook.
-/// </summary>
-public record LevelBasicSerializationData
-{
-	[JsonInclude] public required string Name;
-	[JsonInclude] public required bool IsVerified;
-	// Later on maybe the e-mail messages are gonna be here.
-}
-
-/// <summary>
 /// This contains the things the dev has added and nothing by the user, a fresh copy of the level you might call it.
 /// Used by the game whenever you want to start your solution over.
 /// </summary>
 public record LevelSerializationData
 {
 	[JsonInclude] public required string Name;
-	[JsonInclude] public required bool IsVerified;
-	[JsonInclude] public readonly List<string> AvailableUnits = [];
-	[JsonInclude] public readonly List<Vector2I> RemoveableUnitGLs = [];
-	[JsonInclude] public required JsonElement UnitManagerElem;
+	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
+	[JsonInclude] public required List<Vector2I> RemoveableUnitGLs = [];
+	[JsonInclude] public required JsonElement UniManElem;
 	[JsonInclude] public required JsonElement WorldElem;
 }
 
