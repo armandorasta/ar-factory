@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://b32qsjvwapht7" path="res://scripts/WorldPanel.cs" id="2_kl8ac"]
 [ext_resource type="Script" uid="uid://dli18m8xc1m77" path="res://scripts/WorldCamera.cs" id="3_qifjx"]
 [ext_resource type="Texture2D" uid="uid://dlsjd6ono1tev" path="res://resources/10x10_checkboard_100px_per_sq.png" id="4_j6dse"]
-[ext_resource type="Texture2D" uid="uid://cx16bnx8m4co" path="res://resources/demander.png" id="5_j6dse"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wmxca"]
 
@@ -153,17 +152,15 @@ step = 0.1
 value = 1.0
 
 [node name="HSeparator" type="HSeparator" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=160771721]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ButtPanel" type="Panel" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=1305208497]
-visible = false
+[node name="PlayPan" type="Panel" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=1305208497]
 custom_minimum_size = Vector2(350, 50)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_0wfyh")
 
-[node name="MarCon" type="MarginContainer" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel" unique_id=1190093278]
+[node name="MarCon" type="MarginContainer" parent="HUDLayer/BotPanel/MarCon/HBox/PlayPan" unique_id=1190093278]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -175,24 +172,24 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="ButtsHBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon" unique_id=202614545]
+[node name="HBox" type="HBoxContainer" parent="HUDLayer/BotPanel/MarCon/HBox/PlayPan/MarCon" unique_id=202614545]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="PlayButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1254505]
+[node name="PlayButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/PlayPan/MarCon/HBox" unique_id=1254505]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_h4qsp")
 text = "PLAY"
 
-[node name="HaltButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1866396312]
+[node name="HaltButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/PlayPan/MarCon/HBox" unique_id=1866396312]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_xqrfn")
 text = "PAUSE"
 
-[node name="DebugButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/ButtPanel/MarCon/ButtsHBox" unique_id=1629186902]
+[node name="DebugButt" type="Button" parent="HUDLayer/BotPanel/MarCon/HBox/PlayPan/MarCon/HBox" unique_id=1629186902]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 shortcut = SubResource("Shortcut_u716c")
@@ -227,20 +224,14 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="GCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=300809229]
+[node name="DevGridCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=300809229]
 layout_mode = 2
 columns = 2
 
-[node name="Button" type="Button" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon/GCon" unique_id=1253497457]
+[node name="PlayGridCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=1033595463]
 visible = false
-custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
-size_flags_horizontal = 3
-text = ">>>"
-icon = ExtResource("5_j6dse")
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
+columns = 2
 
 [node name="TopPanel" type="Panel" parent="HUDLayer" unique_id=1611417223]
 custom_minimum_size = Vector2(0, 35)
@@ -272,6 +263,12 @@ title = "      Edit      "
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 text = "Play Test"
+
+[node name="BackToEditButt" type="Button" parent="HUDLayer/TopPanel/HBox" unique_id=1634774945]
+visible = false
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "Back to Editting"
 
 [node name="HSep" type="HSeparator" parent="HUDLayer/TopPanel/HBox" unique_id=1018439882]
 custom_minimum_size = Vector2(10, 0)

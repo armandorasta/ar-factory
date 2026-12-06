@@ -17,7 +17,9 @@ public static class SceneManager
 	public static readonly Godot.PackedScene EditorSelectMenuScene = 
 		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuScenePath);
 	public static readonly Godot.PackedScene ItemScene = 
-		GD.Load<Godot.PackedScene>("res://scenes/Item.tscn");
+		GD.Load<Godot.PackedScene>("uid://b6xq57m5popir");
+	public static readonly Godot.PackedScene UnitPickerButtScene = 
+		GD.Load<Godot.PackedScene>("uid://dl2fwj48pssj6");
 	
 	#endregion .Scenes
 	#region .Transitions
@@ -41,8 +43,8 @@ public static class SceneManager
 	{
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
-		editor.SetupAfterReady(lvName);
-		editor.SaveToDisk(PathManager.BuiltInLevelNameToPath(lvName));
+		editor.SetupAfterReady(lvName, true);
+		editor.SaveToDisk(PathManager.MainLevelNameToPath(lvName));
 
 		SaveManager.RegisterNewMainLevel(lvName);
 		SaveManager.SaveToDisk();
@@ -52,8 +54,8 @@ public static class SceneManager
 	{
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
-		editor.SetupAfterReady(lvName);
-		editor.LoadFromDisk(PathManager.BuiltInLevelNameToPath(lvName));
+		editor.SetupAfterReady(lvName, true);
+		editor.LoadFromDisk(PathManager.MainLevelNameToPath(lvName));
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)

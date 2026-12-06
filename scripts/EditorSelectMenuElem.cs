@@ -3,7 +3,7 @@ using System;
 
 namespace ArFactory;
 
-public sealed partial class EditorSelectMenuElem : Godot.Panel
+public sealed partial class EditorSelectMenuElem : Godot.Button
 {
 	#region .Nodes
 
@@ -30,6 +30,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Panel
 	{
 		this.BindNodesUsingReflection();		
 		DelButt.Pressed += OnDelButt_Pressed;
+		Pressed += OnPressed;
 	}
 
 	public void SetupAfterReady(string lvName, bool bDone)
@@ -37,12 +38,16 @@ public sealed partial class EditorSelectMenuElem : Godot.Panel
 		SetLevelName(lvName);
 	}
 
-	public override void _GuiInput(InputEvent ev)
+	// public override void _GuiInput(InputEvent ev)
+	// {
+	// 	if (ev is InputEventMouseButton { Pressed: true, ButtonMask: MouseButtonMask.Left })
+    // 	{
+	// 		SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
+	// 	}
+	// }
+	private void OnPressed()
 	{
-		if (ev is InputEventMouseButton { Pressed: true, ButtonMask: MouseButtonMask.Left })
-    	{
-			SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
-		}
+		SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
 	}
 
 	private void SetLevelName(string newName)
@@ -53,7 +58,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Panel
 	private void OnDelButt_Pressed()
 	{
 		LevelDeleted?.Invoke(this);
-		var lvPath = PathManager.BuiltInLevelNameToPath(LevelName);
+		var lvPath = PathManager.MainLevelNameToPath(LevelName);
 		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 	}
 }

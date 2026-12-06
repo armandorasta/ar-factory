@@ -4,7 +4,7 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j6dse"]
 
-[node name="Panel" type="Panel" unique_id=8125343]
+[node name="EditorSelectMenuElem" type="Button" unique_id=726754955]
 custom_minimum_size = Vector2(300, 50)
 offset_right = 300.0
 offset_bottom = 100.0

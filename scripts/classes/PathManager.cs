@@ -9,10 +9,10 @@ public static class PathManager
 {
 	#region .Scenes
 	
-	public const string EditorScenePath = "res://scenes/Editor.tscn";
-	public const string MainMenuScenePath = "res://scenes/MainMenu.tscn";
-	public const string EditorSelectMenuScenePath = "res://scenes/EditorSelectMenu.tscn";
-	public const string TestHandlerScenePath = "res://scenes/TestHandler.tscn";
+	public const string EditorScenePath = "uid://klsj0xfb4qp2";
+	public const string MainMenuScenePath = "uid://dhhto25kxu7ou";
+	public const string EditorSelectMenuScenePath = "uid://k52jlmlygu0k";
+	public const string TestHandlerScenePath = "uid://c0ui7qr3tkv1i";
 
 	public const string UNBinScenePath = "uid://cd2tfygwms3sj";
 	public const string UNBranchScenePath = "uid://clavmrbij5nx3";
@@ -52,7 +52,7 @@ public static class PathManager
 	// public const string AutoSaveLevelName = "_Auto_";
 	// public static readonly string AutoSaveFilePath = LevelNameToPath(AutoSaveLevelName);
 
-	public static string BuiltInLevelNameToPath(string lvName)
+	public static string MainLevelNameToPath(string lvName)
 	{
 		return $"{BuiltInLevelsFolderPath}/{lvName}{LevelFileExtension}";
 	}
