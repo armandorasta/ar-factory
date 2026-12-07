@@ -224,12 +224,7 @@ theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
-[node name="DevGridCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=300809229]
-layout_mode = 2
-columns = 2
-
-[node name="PlayGridCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=1033595463]
-visible = false
+[node name="GridCon" type="GridContainer" parent="HUDLayer/UnitPlacerMarCon/Pan/MarCon" unique_id=300809229]
 layout_mode = 2
 columns = 2
 

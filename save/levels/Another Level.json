@@ -1,7 +1,17 @@
 {
   "Name": "Another Level",
-  "AvailableUnits": [],
-  "RemoveableUnitGLs": [],
+  "AvailableUnits": [
+    9,
+    7,
+    3,
+    1
+  ],
+  "WorldElem": {
+    "Dimensions": {
+      "X": 15,
+      "Y": 10
+    }
+  },
   "UniManElem": {
     "Units": [
       {
@@ -36,10 +46,167 @@
             12
           ],
           "GL": {
-            "X": 9,
+            "X": 14,
             "Y": 4
           },
           "Dir": 3,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 1,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 2,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 3,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 4,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 6,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 7,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 8,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 9,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 10,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 11,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 12,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 13,
+            "Y": 4
+          },
+          "Dir": 1,
           "Rate": 1,
           "IsLocked": false
         }
@@ -47,10 +214,5 @@
     ],
     "Extensions": []
   },
-  "WorldElem": {
-    "Dimensions": {
-      "X": 15,
-      "Y": 10
-    }
-  }
+  "RemoveableUnitGLs": []
 }

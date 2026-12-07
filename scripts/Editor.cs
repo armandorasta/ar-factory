@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
@@ -70,11 +71,8 @@ public partial class Editor : Godot.Node2D
 	[NodePath("HUDLayer/UnitPlacerMarCon/Pan")]
 	public Godot.Panel UnitPlacerPanel = null!;
 
-	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarCon/DevGridCon")]
-	public Godot.GridContainer DevUnitPickerGrid = null!;
-
-	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarCon/PlayGridCon")]
-	public Godot.GridContainer PlayUnitPickerGrid = null!;
+	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarCon/GridCon")]
+	public Godot.GridContainer UnitPickerGrid = null!;
 
 	#endregion .Nodes
 	#region .Non-Node Children
@@ -82,10 +80,7 @@ public partial class Editor : Godot.Node2D
 	public readonly Godot.Label CursorLabel = new ();
 	public readonly Godot.Sprite2D CursorSprite = new();
 	public readonly Godot.ButtonGroup ToolboxButtGroup = new() { AllowUnpress = true };
-	/// <summary>
-	/// Current used grid, wether it's the dev one (contains all types) or the play one (only contains available units). 
-	/// </summary>
-	public Godot.GridContainer UnitPlacerGrid = null!;
+	public readonly Godot.PopupMenu AvailableUnitsMenu = new();
 
 	#endregion .Non-Node Children
 
@@ -94,7 +89,7 @@ public partial class Editor : Godot.Node2D
 	#region .Non-Static Fields
 
 	// Publics
-	public string Path => PathManager.MainLevelNameToPath(LevelName);
+	public string Path => PathManager.InternalLevelNameToPath(LevelName);
 
 	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
@@ -108,7 +103,8 @@ public partial class Editor : Godot.Node2D
 
 	// Dev specific
 	private List<Unit> m_RemovableUnits = [];
-	private List<UnitTypeId> m_AvailableUnits = [UnitTypeId.Slider, UnitTypeId.Updater];
+	private List<UnitTypeId> m_AvailableUnits = [];
+	private bool m_bPlayTesting = false;
 
 	#endregion .Non-Static Fields
 
@@ -116,80 +112,61 @@ public partial class Editor : Godot.Node2D
 
 	#region .Editor Specific Info
 
-	private static UnitInfoForEditor GetUnitInfoForEditor<TUnit>() where TUnit : Unit
-		=> GetUnitInfoForEditor(typeof(TUnit));
-	private static UnitInfoForEditor GetUnitInfoForEditor(Type tu)
+	private static UnitInfoForEditor GetUnitInfoForEditor(UnitTypeId id)
 	{
-		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
-		if (tu == typeof(UNBin))
+		return id switch
 		{
-			return new() { PlacementFunc = static (um, l, d) => um.PlaceBin(l) };
-		}
-		else if (tu == typeof(UNDemander))
-		{
-			return new() { PlacementFunc = static (um, l, d) => um.PlaceDemander(l, d, [2, 4, 6, 8, 10, 12]) };
-		}
-		else if (tu == typeof(UNPlatform))
-		{
-			return new() { PlacementFunc = static (um, l, d) => um.PlacePlatform(l) };
-		}
-		else if (tu == typeof(UNSupplier))
-		{
-			return new() { PlacementFunc = static (um, l, d) => um.PlaceSupplier(l, d, 1, [1, 2, 3, 4, 5, 6]) };
-		}
-		else if (tu == typeof(UNUpdater))
-		{
-			return new() { PlacementFunc = static (um, l, d) => um.PlaceUpdater(l, d, 2, UNUpdater.UpdateType.Double) };
-		}
-		else if (tu == typeof(UNSlider))
-		{
-			return new() 
-			{ 
+			UnitTypeId.Bin => new()
+			{
+				PlacementFunc = static (um, l, d) => um.PlaceBin(l)
+			},
+			UnitTypeId.Branch => new()
+			{
+				Dims = new Vector2I(1, 2),
+				PlacementFunc = static (um, l, d) => um.PlaceBranch(l, d, 2, CmdIf.CheckType.Greater, 0),
+			},
+			UnitTypeId.Cloner => new()
+			{
+				Dims = new Vector2I(1, 2),
+				PlacementFunc = static (um, l, d) => um.PlaceCloner(l, d, 2),
+			},
+			UnitTypeId.Combiner => new()
+			{
+				Dims = new Vector2I(1, 2),
+				PlacementFunc = static (um, l, d) => um.PlaceCombiner(l, d, 2, BinaryOperation.Add),
+			},
+			UnitTypeId.Demander => new()
+			{
+				PlacementFunc = static (um, l, d) => um.PlaceDemander(l, d, [2, 4, 6, 8, 10, 12])
+			},
+			UnitTypeId.Platform => new()
+			{
+				PlacementFunc = static (um, l, d) => um.PlacePlatform(l),
+			},
+			UnitTypeId.Slider => new()
+			{
 				CanFaceAllDirs = true,
 				PlacementFunc = static (um, l, d) => um.PlaceSlider(l, d, 1),
-			};
-		}
-		else if (tu == typeof(UNBranch))
-		{
-			return new() 
+			},
+			UnitTypeId.Supplier => new()
 			{
-				Dims = new Vector2I(1, 2), 
-				PlacementFunc = static (um, l, d) => um.PlaceBranch(l, d, 2, CmdIf.CheckType.Greater, 0),
-			};
-		}
-		else if (tu == typeof(UNCloner))
-		{
-			return new() 
-			{ 
-				Dims = new Vector2I(1, 2), 
-				PlacementFunc = static (um, l, d) => um.PlaceCloner(l, d, 2),
-			};
-		}
-		else if (tu == typeof(UNCombiner))
-		{
-			return new() 
-			{ 
-				Dims = new Vector2I(1, 2), 
-				PlacementFunc = static (um, l, d) => um.PlaceCombiner(l, d, 2, BinaryOperation.Add),
-			};
-		}
-		else throw new NotImplementedException();
+				PlacementFunc = static (um, l, d) => um.PlaceSupplier(l, d, 1, [1, 2, 3, 4, 5, 6]),
+			},
+			UnitTypeId.Updater => new()
+			{
+				PlacementFunc = static (um, l, d) => um.PlaceUpdater(l, d, 2, UNUpdater.UpdateType.Double),
+			},
+			_ => throw new NotImplementedException(),
+		};
 	}
 
 	#endregion .Editor Specific Info
 	#region .Init
 
-	public Editor()
-	{
-	}
-
 	public void SetupAfterReady(string lvName, bool bDev)
 	{
 		LevelName = lvName;
-		if (!bDev)
-		{
-			SwitchToPlayUnitPlacer(bForce: true);
-		}
+		Debug.Assert(bDev, "User mode is not implemented yet");
 	}
 
 	public override void _Ready()
@@ -202,8 +179,7 @@ public partial class Editor : Godot.Node2D
 		InitSimButts();
 		InitDimButts();
 		InitSimSpeedSlider();
-		InitDevUnitPicker();
-		InitPlayUnitPicker();
+		InitUnitPicker();
 		InitToolbox();
 		InitCursorStuff();
 		InitMenuBar();
@@ -258,44 +234,34 @@ public partial class Editor : Godot.Node2D
 		SpeedSlider.Value = Simy.Clock.GetTickRate();
 	}
 
-	private void InitDevUnitPicker()
+	private void InitUnitPicker()
 	{
 		UnitPickerButt.ButtGroup.Pressed += OnUnitPicker_Pressed;
 
-		AddUnitToDevPicker<UNSupplier>("Supplier");
-		AddUnitToDevPicker<UNSlider>("Slider");
-		AddUnitToDevPicker<UNBin>("Bin");
-		AddUnitToDevPicker<UNBranch>("Branch");
-		AddUnitToDevPicker<UNUpdater>("Updater");
-		AddUnitToDevPicker<UNDemander>("Demander");
-		AddUnitToDevPicker<UNCombiner>("Combiner");
-		AddUnitToDevPicker<UNCloner>("Cloner");
-		AddUnitToDevPicker<UNSlider>("Teleporter")
-			.OverridePlacementFunc((um, l, d) => 
+		AddUnitToDevPicker(UnitTypeId.Supplier, "Supplier");
+		AddUnitToDevPicker(UnitTypeId.Slider, "Slider");
+		AddUnitToDevPicker(UnitTypeId.Bin, "Bin");
+		AddUnitToDevPicker(UnitTypeId.Branch, "Branch");
+		AddUnitToDevPicker(UnitTypeId.Updater, "Updater");
+		AddUnitToDevPicker(UnitTypeId.Demander, "Demander");
+		AddUnitToDevPicker(UnitTypeId.Combiner, "Combiner");
+		AddUnitToDevPicker(UnitTypeId.Cloner, "Cloner");
+		AddUnitToDevPicker(UnitTypeId.Slider, "Teleporter")
+			.OverridePlacementFunc((um, l, d) =>
 			{
-				var teleIn = (GetUnitInfoForEditor<UNSlider>().PlacementFunc.Invoke(um, l, d) as UNSlider)!;
+				var teleIn = (GetUnitInfoForEditor(UnitTypeId.Slider).PlacementFunc.Invoke(um, l, d) as UNSlider)!;
 				SetState(new ESPlacingMatchingTeleOutput(this, teleIn));
 				return teleIn;
 			});
 	}
 
-	private UnitPickerButt AddUnitToDevPicker<TUnit>(string label) where TUnit : Unit 
-		=> AddUnitToDevPicker(typeof(TUnit), label);
-	
-	private UnitPickerButt AddUnitToDevPicker(Type tu, string label)
+	private UnitPickerButt AddUnitToDevPicker(UnitTypeId utid, string label)
 	{
-		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
-
-		var editInfo = GetUnitInfoForEditor(tu);
+		var editInfo = GetUnitInfoForEditor(utid);
 		var butt = UnitPickerButt.Instantiate();
-		DevUnitPickerGrid.AddChild(butt);
-		butt.SetupAfterReady(tu, label, editInfo.PlacementFunc);
+		UnitPickerGrid.AddChild(butt);
+		butt.SetupAfterReady(utid, label, editInfo.PlacementFunc);
 		return butt;
-	}
-
-	private void InitPlayUnitPicker()
-	{
-		Debug.Assert(m_AvailableUnits.Count > 0, "Forgot to add available units playa");
 	}
 
 	private void InitCursorStuff()
@@ -347,25 +313,18 @@ public partial class Editor : Godot.Node2D
 		};
 
 		var editPM = TopMenuBar.GetNode<PopupMenu>("EditPopMen");
-		var dimPopUp = new Godot.PopupMenu();
-		editPM.AddSubmenuNodeItem("World Dimesions", dimPopUp, 1);
-		editPM.IdPressed += id =>
-		{
-			switch (id)
-			{
-				case 1:
-					dimPopUp.Popup();
-					break;
+		editPM.AddSubmenuNodeItem("World Dimesions", MakeDimPopup(), 1);
+		InitAvailableUnitsPopup();
+		editPM.AddSubmenuNodeItem("Available Units", AvailableUnitsMenu, 2);
+	}
 
-				default:
-					throw new NotImplementedException();
-			}
-		};
-
-		dimPopUp.AddItem("15x10", 1);
-		dimPopUp.AddItem("30x20", 2);
-		dimPopUp.AddItem("60x40", 3);
-		dimPopUp.IdPressed += id =>
+	private Godot.PopupMenu MakeDimPopup()
+	{
+		var res = new Godot.PopupMenu();
+		res.AddItem("15x10", 1);
+		res.AddItem("30x20", 2);
+		res.AddItem("60x40", 3);
+		res.IdPressed += id =>
 		{
 			switch (id)
 			{
@@ -375,80 +334,112 @@ public partial class Editor : Godot.Node2D
 				default: throw new NotImplementedException();
 			}
 		};
+		return res;
+	}
+
+	private void InitAvailableUnitsPopup()
+	{
+		Debug.Assert(UnitPickerGrid.GetChildCount() > 0, "Available units menu must be initialized after the unit picker");
+		foreach (var (i, butt) in UnitPickerGrid.GetChildrenOfType<UnitPickerButt>().Index())
+		{
+			AvailableUnitsMenu.AddCheckItem(butt.Text);
+			AvailableUnitsMenu.SetItemMetadata(i, (int)butt.UTId);
+		}
+
+		AvailableUnitsMenu.IdPressed += id =>
+		{
+			var index = AvailableUnitsMenu.GetItemIndex((int)id);
+			AvailableUnitsMenu.ToggleItemChecked(index);
+
+			// TODO: fix this hack...; it relies on the last loop.
+			var butt = (UnitPickerGrid.GetChild(index) as UnitPickerButt)!;
+			Debug.Assert(butt.Text == AvailableUnitsMenu.GetItemText(index));
+			if (AvailableUnitsMenu.IsItemChecked(index))
+			{
+				AddToAvailableUnits(butt.UTId);
+			}
+			else
+			{
+				RemoveFromAvailableUnits(butt.UTId);
+			}
+		};
+
+		AvailableUnitsMenu.HideOnCheckableItemSelection = false;
 	}
 
 	#endregion // Init
 	#region .Dev Specific
+
+	public bool IsPlayTesting() => m_bPlayTesting;
 
 	public void SetLevelName(string newName)
 	{
 		LevelName = newName;
 	}
 
-	public bool IsDevUnitPlacerShown() => UnitPlacerGrid == DevUnitPickerGrid;
-	public bool IsDevInterfaceShown() => IsDevUnitPlacerShown();
-
-	public void SwitchToDevUnitPlacer(bool bForce = false)
+	public void SwitchToDevUnitPicker(bool bForce = false)
 	{
-		if (bForce || UnitPlacerGrid != DevUnitPickerGrid)
+		if (bForce || IsPlayTesting())
 		{
-			UnitPlacerGrid = DevUnitPickerGrid;
-			MoveChildrenBtweenUnitPickers(PlayUnitPickerGrid, DevUnitPickerGrid, _ => true);
+			foreach (var ch in UnitPickerGrid.GetChildren())
+			{
+				if (ch is UnitPickerButt butt)
+				{
+					butt.Show();
+				}
+			}
 		}
 	}
 
-	public void SwitchToPlayUnitPlacer(bool bForce = false)
+	public void SwitchToPlayUnitPicker(bool bForce = false)
 	{
-		if (bForce || UnitPlacerGrid != PlayUnitPickerGrid)
+		if (bForce || !IsPlayTesting())
 		{
-			UnitPlacerGrid = PlayUnitPickerGrid;
-			MoveChildrenBtweenUnitPickers(DevUnitPickerGrid, PlayUnitPickerGrid, m_AvailableUnits.Contains);
-		}
-	}
-
-	public void ToggleUnitPlacer()
-	{
-		if (IsDevUnitPlacerShown())
-		{
-			SwitchToPlayUnitPlacer();
-		}
-		else
-		{
-			SwitchToDevUnitPlacer();
+			foreach (var ch in UnitPickerGrid.GetChildren())
+			{
+				if (ch is UnitPickerButt butt)
+				{
+					butt.Visible = m_AvailableUnits.Contains(butt.UTId);
+				}
+			}
 		}
 	}
 
 	public void SwitchToDevInterface(bool bForce = false)
 	{
-		if (bForce || !IsDevInterfaceShown())
+		if (bForce || IsPlayTesting())
 		{
-			SwitchToDevUnitPlacer(bForce: bForce);
+			SwitchToDevUnitPicker(bForce);
 			PlayControlsPan.Hide();
 			PlayTestButt.Show();
 			BackToEdittingButt.Hide();
+			TopMenuBar.SetMenuHidden(1, false);
+			m_bPlayTesting = false;
 		}
 	}
 
 	public void SwitchToPlayInterface(bool bForce = false)
 	{
-		if (bForce || IsDevInterfaceShown())
+		if (bForce || !IsPlayTesting())
 		{
-			SwitchToPlayUnitPlacer(bForce: bForce);
+			SwitchToPlayUnitPicker(bForce: bForce);
 			PlayControlsPan.Show();
 			BackToEdittingButt.Show();
 			PlayTestButt.Hide();
+			TopMenuBar.SetMenuHidden(1, true);
+			m_bPlayTesting = true;
 		}
 	}
 
 	public void ToggleDevAndPlayInterface()
 	{
-		if (IsDevInterfaceShown())
+		if (IsPlayTesting())
 		{
-			SwitchToPlayInterface();
+			SwitchToDevInterface();
 		}
 		else
 		{
-			SwitchToDevInterface();
+			SwitchToPlayInterface();
 		}
 	}
 
@@ -457,24 +448,16 @@ public partial class Editor : Godot.Node2D
 		throw new NotImplementedException();
 	}
 
-	private void MoveChildrenBtweenUnitPickers(
-		Godot.GridContainer from, Godot.GridContainer to, Predicate<UnitTypeId> condFunc)
+	public void AddToAvailableUnits(UnitTypeId id)
 	{
-		from.Hide();
-		to.Show();
-		// var types = from.GetChildren()
-		// 	.Where(ch => ch is UnitPickerButt)
-		// 	.Select(ch => (ch as UnitPickerButt)!.UnitType)
-		// 	.ToList();
-		foreach (var ch in from.GetChildren())
-		{
-			if (ch is UnitPickerButt butt)
-			{
-				butt.GetParent().RemoveChild(butt);
-				to.AddChild(butt);
-				butt.Visible = condFunc(UnitManager.UnitTypeToId(butt.UnitType));
-			}
-		}
+		Debug.Assert(!m_AvailableUnits.Contains(id), $"Adding unit {id} more than once");
+		m_AvailableUnits.Add(id);
+	}
+
+	public void RemoveFromAvailableUnits(UnitTypeId id)
+	{
+		Debug.Assert(m_AvailableUnits.Contains(id), $"Removing unit {id} even tho it's not even there");
+		m_AvailableUnits.Remove(id);
 	}
 
 	#endregion .Dev Specific
@@ -486,9 +469,9 @@ public partial class Editor : Godot.Node2D
 		{
 			Name = LevelName,
 			AvailableUnits = m_AvailableUnits,
-			RemoveableUnitGLs = [.. m_RemovableUnits.Select(u => u.GLocation)],
-			UniManElem = Serializer.SerializeUnitManager(UniMan),
 			WorldElem = Serializer.SerializeWorldPanel(World),
+			UniManElem = Serializer.SerializeUnitManager(UniMan),
+			RemoveableUnitGLs = [.. m_RemovableUnits.Select(u => u.GLocation)],
 		});
 	}
 
@@ -502,9 +485,21 @@ public partial class Editor : Godot.Node2D
 
 		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
 		Debug.Assert(m_RemovableUnits.All(u => u is not null));
-
-		m_AvailableUnits = data.AvailableUnits;
+		DeserializeAvailableUnits(data);
 		SetLevelName(data.Name);
+	}
+
+	private void DeserializeAvailableUnits(LevelSerializationData data)
+	{
+		m_AvailableUnits = data.AvailableUnits;
+		for (int i = 0, itCount = AvailableUnitsMenu.ItemCount; i < itCount; ++i)
+		{
+			var mdata = AvailableUnitsMenu.GetItemMetadata(i);
+			if (m_AvailableUnits.Contains((UnitTypeId)(int)mdata))
+			{
+				AvailableUnitsMenu.SetItemChecked(i, true);
+			}
+		}
 	}
 
 	public bool SaveToDisk(string filePath)
@@ -578,7 +573,7 @@ public partial class Editor : Godot.Node2D
 			FileMode = FileDialog.FileModeEnum.SaveFile,
 			Access = FileDialog.AccessEnum.Resources,
 			Filters = ["*.json ; JSON save"],
-			CurrentDir = PathManager.BuiltInLevelsFolderPath,
+			CurrentDir = PathManager.InternalLevelsFolderPath,
 		};
 		AddChild(dial);
 		dial.FileSelected += path =>
@@ -621,14 +616,14 @@ public partial class Editor : Godot.Node2D
 
 	private void OnPlayTestButt_Pressed()
 	{
-		Debug.Assert(IsDevInterfaceShown());
+		Debug.Assert(!IsPlayTesting());
 		SwitchToPlayInterface();
 		SaveToDisk(Path);
 	}
 
 	private void OnBackToEdittingButt_Pressed()
 	{
-		Debug.Assert(!IsDevInterfaceShown());
+		Debug.Assert(IsPlayTesting());
 		SwitchToDevInterface();
 		LoadFromDisk(Path);
 	}
@@ -655,7 +650,7 @@ public partial class Editor : Godot.Node2D
 			b.ButtonPressed = false;
 		}
 
-		SetState(new ESPlacingUnit(this, butt.UnitType));
+		SetState(new ESPlacingUnit(this, butt.UTId));
 	}
 
 	private void OnToolbox_Pressed(Godot.BaseButton baseButt)
@@ -672,7 +667,7 @@ public partial class Editor : Godot.Node2D
 	}
 
 	#endregion .Signal Handlers
-
+	#region .Misc
 
 	private void Reset()
 	{
@@ -717,12 +712,7 @@ public partial class Editor : Godot.Node2D
 		TicksLabel.Text = $"tick: {Simy.Clock.GetTicksSinceStart()}";
 	}
 
-	private void UpdateDimInterface(Vector2I newDims)
-	{
-		// XLiEd.Text = newDims.X.ToString();
-		// YLiEd.Text = newDims.Y.ToString();
-	}
-
+	#endregion .Misc
 	#region .Inner Classes
 	#region .States
 
@@ -889,10 +879,10 @@ public partial class Editor : Godot.Node2D
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
-					var tu = u.GetType();
-					foreach (var child in m_Editor.DevUnitPickerGrid.GetChildren())
+					var id = UnitManager.MakeTypeId(u.GetType());
+					foreach (var child in m_Editor.UnitPickerGrid.GetChildren())
 					{
-						if (child is UnitPickerButt butt && butt.UnitType == tu)
+						if (child is UnitPickerButt butt && butt.UTId == id)
 						{
 							butt.ButtonPressed = true;
 							break;
@@ -948,11 +938,11 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	private class ESPlacingUnit(Editor parent, Type tu) : EditorState(parent)
+	private class ESPlacingUnit(Editor parent, UnitTypeId uid) : EditorState(parent)
 	{
 		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 		public Godot.Sprite2D CursorSprite => m_Editor.CursorSprite;
-		public UniPlacement Placement = new(parent, tu);
+		public UniPlacement Placement = new(parent, uid);
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
@@ -966,7 +956,7 @@ public partial class Editor : Godot.Node2D
 				var mousePos = m_Editor.GetLocalMousePosition();
 				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
 				{
-					var info = Editor.GetUnitInfoForEditor(Placement.Butt.UnitType);
+					var info = Editor.GetUnitInfoForEditor(Placement.Butt.UTId);
 					Vector2I mgloc = m_Editor.World.GetMouseGridLocation();
 					if (Unit.CanFitIn(m_Editor.World, mgloc, info.Dims, Placement.Dir))
 					{
@@ -1061,7 +1051,7 @@ public partial class Editor : Godot.Node2D
 		public ESPlacingMatchingTeleOutput(Editor parent, UNSlider teleIn) : base(parent)
 		{
 			MatchingInput = teleIn;
-			Placement = new(parent, typeof(UNSlider)) { Prefix = "Out: " };
+			Placement = new(parent, UnitTypeId.Slider) { Prefix = "Out: " };
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
@@ -1073,7 +1063,7 @@ public partial class Editor : Godot.Node2D
 				{
 					var teleOut = m_Editor.UniMan.PlaceSlider(mgloc, Placement.Dir, 1);
 					m_Editor.UniMan.AttachExtension(new UnitManager.UETeleporter(MatchingInput, teleOut, 2));
-					SetState(new ESPlacingUnit(m_Editor, typeof(UNSlider)));
+					SetState(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
 				}
 				else
 				{
@@ -1084,7 +1074,7 @@ public partial class Editor : Godot.Node2D
 			{
 				m_Editor.UniMan.DeleteUnit(MatchingInput);
 				Debug.PrintVerbose("Cancelled");
-				SetState(new ESPlacingUnit(m_Editor, typeof(UNSlider)));
+				SetState(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
 			}
 			if (Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
 			{
@@ -1160,7 +1150,7 @@ public partial class Editor : Godot.Node2D
 		public ESPlacingMovedUnit(Editor parent, Unit movedUnit) : base(parent)
 		{
 			FloatingUnit = movedUnit;
-			Placement = new(parent, movedUnit.GetType())
+			Placement = new(parent, UnitManager.MakeTypeId(movedUnit))
 			{
 				// Prefix = $"Moving a {FloatingUnit.GetType().Name} (",
 				// Postfix = ")",
@@ -1385,22 +1375,21 @@ public partial class Editor : Godot.Node2D
 			}
 		}
 
-		public readonly Type UnitType;
+		public readonly UnitTypeId UTId;
 
 		private readonly Editor m_Editor;
 		private string m_Prefix;
 		private string m_Postfix;
 		private Direction m_Dir = Direction.East;
 
-		public UniPlacement(Editor parentEditor, Type tu)
+		public UniPlacement(Editor parentEditor, UnitTypeId utid)
 		{
-			Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
 			m_Prefix = string.Empty;
 			m_Postfix = string.Empty;
 			m_Editor = parentEditor;
-			UnitType = tu;
+			UTId = utid;
 
-			CursorSprite.Texture = UnitManager.GetUnitTex(tu);
+			CursorSprite.Texture = UnitManager.GetUnitTex(utid);
 
 			UpdateCursorLabel();
 			UpdateCursorSprite();
@@ -1408,7 +1397,7 @@ public partial class Editor : Godot.Node2D
 
 		public void Rotate()
 		{
-			var info = Editor.GetUnitInfoForEditor(UnitType);
+			var info = Editor.GetUnitInfoForEditor(UTId);
 			Dir = info.CanFaceAllDirs ? Dir.Rotate90() : Dir is Direction.East ? Direction.West : Direction.East;
 			UpdateCursorLabel();
 			UpdateCursorSprite();
@@ -1418,7 +1407,7 @@ public partial class Editor : Godot.Node2D
 		{
 			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 
-			var dims = Editor.GetUnitInfoForEditor(UnitType).Dims;
+			var dims = Editor.GetUnitInfoForEditor(UTId).Dims;
 			var snappedMousePos = m_Editor.World.GetMouseSnappedPosition();
 			CursorSprite.Position = snappedMousePos + 0.5f * m_Editor.World.CellWidth * (Vector2)dims;
 			var mgloc = m_Editor.World.GetMouseGridLocation();

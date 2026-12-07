@@ -11,6 +11,9 @@ namespace ArFactory;
 /// </summary>
 public sealed partial class UNSupplier : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Supplier;
+	public static UNSupplier Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNSupplier>();
+
 	public Tile Output => m_Out0!;
 	public int[] Sequence => m_Sequence!;
 

@@ -7,6 +7,10 @@ namespace ArFactory;
 
 public sealed partial class UNBin : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Bin;
+	public static UNBin Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNBin>();
+
+
 	public Tile OnlyTile => GetTileNonNull(Vector2I.Zero);
 
 	public void Setup(WorldPanel world, Vector2I gloc)

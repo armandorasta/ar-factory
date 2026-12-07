@@ -6,6 +6,10 @@ namespace ArFactory;
 
 public sealed partial class UNBranch : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Branch;
+	public static UNBranch Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNBranch>();
+
+
 	public CmdIf.CheckType Check { get; private set; }
 	public int CmpValue;
 

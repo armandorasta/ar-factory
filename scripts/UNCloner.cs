@@ -5,6 +5,10 @@ namespace ArFactory;
 
 public sealed partial class UNCloner : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Cloner;
+	public static UNCloner Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNCloner>();
+
+
 	public Tile InTile => m_tlInput!;
 	public Tile OutTile0 => m_tlOut0!;
 	public Tile OutTile1 => m_tlOut1!;

@@ -10,36 +10,17 @@ namespace ArFactory;
 
 public enum UnitTypeId
 {
-	Invalid  = 0,
-	Bin      = 1,
-	Branch   = 2,
-	Cloner   = 3,
-	Combiner = 4,
-	Demander = 5,
-	Platform = 6,
-	Slider   = 7,
-	Supplier = 8,
-	Updater  = 9,
-}
-
-public static class UnitTypeIdExtensions
-{
-	/// <summary>
-	/// The inverse is <see cref="UnitManager.UnitTypeToId"/>
-	/// </summary>
-	public static Type ToType(this UnitTypeId tid) => tid switch
-	{
-		UnitTypeId.Bin      => typeof(UNBin),
-		UnitTypeId.Branch   => typeof(UNBranch),
-		UnitTypeId.Cloner   => typeof(UNCloner),
-		UnitTypeId.Combiner => typeof(UNCombiner),
-		UnitTypeId.Demander => typeof(UNDemander),
-		UnitTypeId.Platform => typeof(UNPlatform),
-		UnitTypeId.Slider   => typeof(UNSlider),
-		UnitTypeId.Supplier => typeof(UNSupplier),
-		UnitTypeId.Updater  => typeof(UNUpdater),
-		_ => throw new NotImplementedException(),
-	};
+	Invalid     = 0,
+	Bin         = 1,
+	Branch      = 2,
+	Cloner      = 3,
+	Combiner    = 4,
+	Demander    = 5,
+	Platform    = 6,
+	Slider      = 7,
+	Supplier    = 8,
+	Updater     = 9,
+	UNTelporter = 10,
 }
 
 public class UnitManager : IDestroyable
@@ -48,33 +29,32 @@ public class UnitManager : IDestroyable
 
 	private static readonly Dictionary<UnitTypeId, UnitRes> ms_UnitResourceDict = [];
 	
-	public static UnitTypeId UnitTypeToId<TUnit>() where TUnit : Unit => UnitTypeToId(typeof(TUnit));
-	public static UnitTypeId UnitTypeToId(Type tu)
+	public static UnitTypeId MakeTypeId(Type tu)
 	{
 		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
-		if (tu == typeof(UNSlider))   return UnitTypeId.Slider;
-		if (tu == typeof(UNUpdater))  return UnitTypeId.Updater;
-		if (tu == typeof(UNBranch))   return UnitTypeId.Branch;
-		if (tu == typeof(UNCloner))   return UnitTypeId.Cloner;
-		if (tu == typeof(UNCombiner)) return UnitTypeId.Combiner;
-		if (tu == typeof(UNBin))      return UnitTypeId.Bin;
-		if (tu == typeof(UNDemander)) return UnitTypeId.Demander;
-		if (tu == typeof(UNSupplier)) return UnitTypeId.Supplier;
-		if (tu == typeof(UNPlatform)) return UnitTypeId.Platform;
+		if (tu == typeof(UNSlider))   return UNSlider.TypeId;
+		if (tu == typeof(UNUpdater))  return UNUpdater.TypeId;
+		if (tu == typeof(UNBranch))   return UNBranch.TypeId;
+		if (tu == typeof(UNCloner))   return UNCloner.TypeId;
+		if (tu == typeof(UNCombiner)) return UNCombiner.TypeId;
+		if (tu == typeof(UNBin))      return UNBin.TypeId;
+		if (tu == typeof(UNDemander)) return UNDemander.TypeId;
+		if (tu == typeof(UNSupplier)) return UNSupplier.TypeId;
+		if (tu == typeof(UNPlatform)) return UNPlatform.TypeId;
 		else throw new NotImplementedException();
 	}
 
-	public static Godot.PackedScene GetUnitScene(Type tu) => GetUnitInfo(tu).Scene;
-	public static Godot.Texture2D GetUnitTex(Type tu) => GetUnitInfo(tu).Tex;
+	public static UnitTypeId MakeTypeId<TUnit>() where TUnit : Unit => MakeTypeId(typeof(TUnit));
+	public static UnitTypeId MakeTypeId(Unit u) => MakeTypeId(u.GetType());
 
-	public static Godot.PackedScene GetUnitScene<TUnit>() where TUnit : Unit => GetUnitScene(typeof(TUnit));
-	public static Godot.Texture2D GetUnitTex<TUnit>() where TUnit : Unit => GetUnitTex(typeof(TUnit));
+	public static Godot.Texture2D GetUnitTex(UnitTypeId id) => GetUnitInfo(id).Tex;
+	public static Godot.PackedScene GetUnitScene(UnitTypeId id) => GetUnitInfo(id).Scene;
 	
-	private static UnitRes GetUnitInfo(Type tu)
+	private static UnitRes GetUnitInfo(UnitTypeId id)
 	{
-		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
-		var res = ms_UnitResourceDict.TryGetValue(UnitTypeToId(tu), out var unitRes);
-		Debug.Assert(res, $"Forgot to add associated resources for {tu.Name}, fella");
+		Debug.Assert(Enum.IsDefined(id));
+		var res = ms_UnitResourceDict.TryGetValue(id, out var unitRes);
+		Debug.Assert(res, $"Forgot to add associated resources for {id}, fella");
 		return unitRes;
 	}
 	
@@ -276,7 +256,7 @@ public class UnitManager : IDestroyable
 
 	public UNSupplier PlaceSupplier(Vector2I gloc, Direction dir, int rate, IEnumerable<int> seq)
 	{
-		var suppy = GetUnitScene<UNSupplier>().Instantiate<UNSupplier>();
+		var suppy = UNSupplier.Instantiate();
 		AddUnit(suppy);
 		suppy.Setup(World, gloc, rate, dir, seq);
 		return suppy;
@@ -284,7 +264,7 @@ public class UnitManager : IDestroyable
 
 	public UNSlider PlaceSlider(Vector2I gloc, Direction dir, int rate = 1)
 	{
-		var slidy = GetUnitScene<UNSlider>().Instantiate<UNSlider>();
+		var slidy = UNSlider.Instantiate();
 		AddUnit(slidy);
 		slidy.Setup(World, gloc, rate, dir);
 		return slidy;
@@ -292,7 +272,7 @@ public class UnitManager : IDestroyable
 
 	public UNUpdater PlaceUpdater(Vector2I gloc, Direction dir, int rate, UNUpdater.UpdateType UpT)
 	{
-		var updater = GetUnitScene<UNUpdater>().Instantiate<UNUpdater>();
+		var updater = UNUpdater.Instantiate();
 		AddUnit(updater);
 		updater.Setup(World, gloc, rate, dir, UpT);
 		return updater;
@@ -300,7 +280,7 @@ public class UnitManager : IDestroyable
 
 	public UNBin PlaceBin(Vector2I gloc)
 	{
-		var bin = GetUnitScene<UNBin>().Instantiate<UNBin>();
+		var bin = UNBin.Instantiate();
 		AddUnit(bin);
 		bin.Setup(World, gloc);
 		return bin;
@@ -308,7 +288,7 @@ public class UnitManager : IDestroyable
 
 	public UNBranch PlaceBranch(Vector2I gloc, Direction dir, int rate, CmdIf.CheckType check, int value)
 	{
-		var bra = GetUnitScene<UNBranch>().Instantiate<UNBranch>();
+		var bra = UNBranch.Instantiate();
 		AddUnit(bra);
 		bra.Setup(World, gloc, dir, rate, check, value);
 		return bra;
@@ -316,7 +296,7 @@ public class UnitManager : IDestroyable
 
 	public UNDemander PlaceDemander(Vector2I gloc, Direction dir, IEnumerable<int> seq)
 	{
-		var dem = GetUnitScene<UNDemander>().Instantiate<UNDemander>();
+		var dem = UNDemander.Instantiate();
 		AddUnit(dem);
 		dem.Setup(World, gloc, dir, seq);
 		return dem;
@@ -324,7 +304,7 @@ public class UnitManager : IDestroyable
 
 	public UNCombiner PlaceCombiner(Vector2I gloc, Direction dir, int rate, BinaryOperation op)
 	{
-		var com = GetUnitScene<UNCombiner>().Instantiate<UNCombiner>();
+		var com = UNCombiner.Instantiate();
 		AddUnit(com);
 		com.Setup(World, gloc, dir, rate, op);
 		return com;
@@ -332,7 +312,7 @@ public class UnitManager : IDestroyable
 
 	public UNCloner PlaceCloner(Vector2I gloc, Direction dir, int rate)
 	{
-		var cloner = GetUnitScene<UNCloner>().Instantiate<UNCloner>();
+		var cloner = UNCloner.Instantiate();
 		AddUnit(cloner);
 		cloner.Setup(World, gloc, dir, rate);
 		return cloner;
@@ -340,7 +320,7 @@ public class UnitManager : IDestroyable
 
 	public UNTeleInput PlaceTeleInput(Vector2I gloc, Direction dir, int rate)
 	{
-		var teleIn = GetUnitScene<UNTeleInput>().Instantiate<UNTeleInput>();
+		var teleIn = UNTeleInput.Instantiate();
 		AddUnit(teleIn);
 		teleIn.Setup(World, gloc, rate, dir);
 		return teleIn;
@@ -348,7 +328,7 @@ public class UnitManager : IDestroyable
 
 	public UNTeleOutput PlaceTeleOutput(Vector2I gloc, Direction dir, int delay)
 	{
-		var teleIn = GetUnitScene<UNTeleOutput>().Instantiate<UNTeleOutput>();
+		var teleIn = UNTeleOutput.Instantiate();
 		AddUnit(teleIn);
 		teleIn.Setup(World, gloc, dir, delay);
 		return teleIn;
@@ -356,7 +336,7 @@ public class UnitManager : IDestroyable
 
 	public UNPlatform PlacePlatform(Vector2I gloc)
 	{
-		var plat = GetUnitScene<UNPlatform>().Instantiate<UNPlatform>();
+		var plat = UNPlatform.Instantiate();
 		AddUnit(plat);
 		plat.Setup(World, gloc);
 		return plat;

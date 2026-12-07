@@ -247,9 +247,9 @@ public record LevelSerializationData
 {
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
-	[JsonInclude] public required List<Vector2I> RemoveableUnitGLs = [];
-	[JsonInclude] public required JsonElement UniManElem;
 	[JsonInclude] public required JsonElement WorldElem;
+	[JsonInclude] public required JsonElement UniManElem;
+	[JsonInclude] public required List<Vector2I> RemoveableUnitGLs = [];
 }
 
 /// <summary>
@@ -259,8 +259,8 @@ public record LevelSerializationData
 public record LevelProgressSerializationData
 {
 	[JsonInclude] public required string Name;
-	[JsonInclude] public required JsonElement UnitManagerElem;
 	[JsonInclude] public required JsonElement WorldElem;
+	[JsonInclude] public required JsonElement UnitManagerElem;
 }
 
 #endregion

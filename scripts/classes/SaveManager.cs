@@ -28,10 +28,10 @@ public static class SaveManager
 
 	public static bool SaveToDisk()
 	{
-		using var file = Godot.FileAccess.Open(PathManager.BuiltInLevelRegisteryPath, Godot.FileAccess.ModeFlags.Write);
+		using var file = Godot.FileAccess.Open(PathManager.InternalRegisteryPath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Could not open level registery at: {PathManager.BuiltInLevelRegisteryPath}");
+			Debug.PrintError($"Could not open level registery at: {PathManager.InternalRegisteryPath}");
 			return false;
 		}
 		file.StoreString(Serializer.Serialize(SerializeToElement()));
@@ -51,10 +51,10 @@ public static class SaveManager
 			return false;
 		}
 
-		if (Godot.FileAccess.FileExists(PathManager.BuiltInLevelRegisteryPath))
+		if (Godot.FileAccess.FileExists(PathManager.InternalRegisteryPath))
 		{
 			Debug.PrintInfo("Loading save file...");
-			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.BuiltInLevelRegisteryPath);
+			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.InternalRegisteryPath);
 			Deserialize(fileContents);
 		}
 		else
@@ -63,7 +63,7 @@ public static class SaveManager
 			ms_MainLevelRegistry = [];
 		}
 
-		var dir = Godot.DirAccess.Open(PathManager.BuiltInLevelsFolderPath);
+		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
 		var bNeedToSave = CheckAndAddManuallyAddedLevels(dir);
 		Debug.PrintVerbose($"Main level registry has a total of {ms_MainLevelRegistry!.Count} levels");

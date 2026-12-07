@@ -44,7 +44,7 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName, true);
-		editor.SaveToDisk(PathManager.MainLevelNameToPath(lvName));
+		editor.SaveToDisk(PathManager.InternalLevelNameToPath(lvName));
 
 		SaveManager.RegisterNewMainLevel(lvName);
 		SaveManager.SaveToDisk();
@@ -55,7 +55,9 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName, true);
-		editor.LoadFromDisk(PathManager.MainLevelNameToPath(lvName));
+		editor.LoadFromDisk(PathManager.InternalLevelNameToPath(lvName));
+		// editor.AddToAvailableUnits(UnitTypeId.Slider);
+		// editor.AddToAvailableUnits(UnitTypeId.Updater);
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)
@@ -66,6 +68,11 @@ public static class SceneManager
 	}
 
 	#endregion // .Transitions
+	#region .Other
+	
+	public static Godot.PackedScene GetUnitScene(UnitTypeId id) => UnitManager.GetUnitScene(id);
+
+	#endregion .Other
 	#region .Helpers
 		
 	private static void ChangeSceneToNodeImmediately(Godot.SceneTree tree, Godot.Node sceneNode)

@@ -4,6 +4,9 @@ namespace ArFactory;
 
 public sealed partial class UNSlider : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Slider;
+	public static UNSlider Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNSlider>();
+
 	public Tile OnlyTile => GetTileNonNull(Vector2I.Zero);
 
 	public void Setup(WorldPanel world, Vector2I gloc, int workRate, Direction dir)

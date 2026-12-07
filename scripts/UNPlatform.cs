@@ -6,6 +6,9 @@ namespace ArFactory;
 
 public sealed partial class UNPlatform : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Platform;
+	public static UNPlatform Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNPlatform>();
+
 	public Tile FreeTile => GetTileNonNull(Vector2I.Zero);
 
 	public void Setup(WorldPanel world, Vector2I gloc)

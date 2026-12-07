@@ -11,6 +11,10 @@ namespace ArFactory;
 /// </summary>
 public sealed partial class UNDemander : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Demander;
+	public static UNDemander Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNDemander>();
+
+
 	public Tile InTile => m_In0!;
 	public int[] Sequence => m_Sequence!;
 

@@ -6,6 +6,10 @@ namespace ArFactory;
 
 public sealed partial class UNCombiner : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Combiner;
+	public static UNCombiner Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNCombiner>();
+
+
 	public BinaryOperation Operation { get; private set; }
 
 	public Tile OutTile => m_tlOutput!;

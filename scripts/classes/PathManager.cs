@@ -42,19 +42,23 @@ public static class PathManager
 	#endregion .Sprites
 	#region .Level
 	
-	public const string SaveFolderPath = "res://save";
-	public const string BuiltInLevelsFolderPath = $"{SaveFolderPath}/levels";
-	public const string UserLevelsFolderPath = $"{SaveFolderPath}/user levels";
+	public const string InternalSaveFolderPath = "res://save";
+	public const string ExternalSaveFolderPath = "user://save";
+	public const string InternalLevelsFolderPath = $"{InternalSaveFolderPath}/levels";
+	public const string UserLevelsFolderPath = $"{ExternalSaveFolderPath}/user levels";
 	public const string LevelFileExtension = ".json";
 
-	public const string BuiltInLevelRegisteryPath = $"{SaveFolderPath}/_Registery_.json";
+	public const string InternalRegisteryPath = $"{InternalSaveFolderPath}/_Registery_.json";
+	public const string ExternalRegisteryPath = $"{ExternalSaveFolderPath}/_Registery_.json";
 
-	// public const string AutoSaveLevelName = "_Auto_";
-	// public static readonly string AutoSaveFilePath = LevelNameToPath(AutoSaveLevelName);
-
-	public static string MainLevelNameToPath(string lvName)
+	public static string InternalLevelNameToPath(string lvName)
 	{
-		return $"{BuiltInLevelsFolderPath}/{lvName}{LevelFileExtension}";
+		return $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
+	}
+
+	public static string UserLevelNameToPath(string lvName)
+	{
+		return $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
 	}
 
 	#endregion .Level

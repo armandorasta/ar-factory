@@ -5,6 +5,9 @@ namespace ArFactory;
 
 public sealed partial class UNTeleInput : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Invalid;
+	public static UNTeleInput Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNTeleInput>();
+
 	public Tile InTile => GetTileNonNull(Vector2I.Zero);
 
 	private WeakReference<UNTeleOutput>? m_MatchingOutRef;

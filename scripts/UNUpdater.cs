@@ -9,6 +9,9 @@ namespace ArFactory;
 
 public sealed partial class UNUpdater : Unit
 {
+	public const UnitTypeId TypeId = UnitTypeId.Updater;
+	public static UNUpdater Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNUpdater>();
+
 	public static CmdUpdate Apply(UpdateType upT, Tile tl) 
 	{
 		Debug.Assert(Enum.IsDefined(upT));
