@@ -49,7 +49,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 		var lvName = LiEd.Text;
 		if (IsValidLevelName(lvName))
 		{
-			if (SaveManager.IsMainLevelRegistered(lvName))
+			if (SaveManager.IsInternalLevel(lvName))
 			{
 				GiveErrorMessage("Another level has that name");
 				return;

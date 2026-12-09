@@ -152,7 +152,7 @@ internal static class Debug
 	[DebugPrintDebuggerVisibilty]
 	public static void PrintError(string what)
 	{
-		if (Level >= DebugLevel.Error) { GD.PrintErr(what); }
+		if (Level >= DebugLevel.Error) { GD.PrintErr($"Error: {what}"); }
 	}
 
 	/// <summary>

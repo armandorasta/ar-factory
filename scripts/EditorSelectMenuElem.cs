@@ -12,6 +12,9 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	
 	[NodePath("MarCon/TopHBox/DelButt")]
 	public Godot.Button DelButt = null!;
+
+	[NodePath("%VerifiedLabel")]
+	public Godot.Label VerifiedLabel = null!;
 	
 	#endregion .Nodes
 	#region .Events
@@ -31,11 +34,14 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		this.BindNodesUsingReflection();		
 		DelButt.Pressed += OnDelButt_Pressed;
 		Pressed += OnPressed;
+
+		VerifiedLabel.Hide();
 	}
 
-	public void SetupAfterReady(string lvName, bool bDone)
+	public void SetupAfterReady(string lvName, bool bVerified)
 	{
 		SetLevelName(lvName);
+		SetVerified(bVerified);
 	}
 
 	// public override void _GuiInput(InputEvent ev)
@@ -55,10 +61,13 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		TitleLabel.Text = newName;
 	}
 
+	private void SetVerified(bool bVerified)
+	{
+		VerifiedLabel.Visible = bVerified;
+	}
+
 	private void OnDelButt_Pressed()
 	{
 		LevelDeleted?.Invoke(this);
-		var lvPath = PathManager.InternalLevelNameToPath(LevelName);
-		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 	}
 }

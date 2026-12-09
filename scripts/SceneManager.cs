@@ -44,20 +44,40 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName, true);
-		editor.SaveToDisk(PathManager.InternalLevelNameToPath(lvName));
 
-		SaveManager.RegisterNewMainLevel(lvName);
-		SaveManager.SaveToDisk();
+		SaveManager.RegisterInternalLevel(lvName);
+		SaveManager.SaveRegistryToDisk();
+		SaveManager.SaveInternalLevelToDisk(editor);
 	}
 
-	public static void MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
+	public static bool MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = Editor.Instantiate();
-		ChangeSceneToNodeImmediately(tree, editor);
+		tree.Root.AddChild(editor);
 		editor.SetupAfterReady(lvName, true);
-		editor.LoadFromDisk(PathManager.InternalLevelNameToPath(lvName));
-		// editor.AddToAvailableUnits(UnitTypeId.Slider);
-		// editor.AddToAvailableUnits(UnitTypeId.Updater);
+		if (SaveManager.LoadInternalLevelFromDisk(editor))
+		{
+			tree.Root.RemoveChild(editor);
+			tree.ChangeSceneToNode(editor);
+			
+			if (editor.IsVerified() != SaveManager.IsInternalLevelVerified(lvName))
+			{
+				// For levels added manually, we don't know wether the level is verified or not until we load the damn 
+				// thing.
+				// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
+				//       the level is verified or not.
+				SaveManager.SetInternalLevelVerified(lvName, editor.IsVerified());
+				SaveManager.SaveRegistryToDisk();
+			}
+			return true;
+		}
+		else
+		{
+			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");
+			tree.Root.RemoveChild(editor);
+			editor.QueueFree();
+			return false;
+		}
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)

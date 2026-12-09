@@ -1,0 +1,111 @@
+{
+  "Version": 1,
+  "Name": "Level 3",
+  "IsVerified": true,
+  "AvailableUnits": [],
+  "WorldElem": {
+    "Dimensions": {
+      "X": 15,
+      "Y": 10
+    }
+  },
+  "UniManElem": {
+    "Units": [
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 0,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 1,
+            "Y": 1
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 2,
+            "Y": 2
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 1,
+            "Y": 0
+          },
+          "Dir": 1,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNDemander",
+        "Elem": {
+          "Sequence": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12
+          ],
+          "GL": {
+            "X": 2,
+            "Y": 0
+          },
+          "Dir": 3,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      }
+    ],
+    "Extensions": []
+  },
+  "RemoveableUnitGLs": []
+}

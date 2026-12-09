@@ -3,6 +3,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -10,23 +11,99 @@ namespace ArFactory;
 
 public static class SaveManager
 {
-	public static readonly int CurrentVersion = 0;
+	public static readonly int CurrentVersion = 1;
 
-	private static Dictionary<string, DevHeader> ms_MainLevelRegistry = null!;
+	private static Dictionary<string, DevHeader> ms_InternalLevelRegistry = null!;
 
-	public static void RegisterNewMainLevel(string lvName)
+	public static bool IsInternalLevel(string lvName)
 	{
-		Debug.Assert(!IsMainLevelRegistered(lvName));
+		return ms_InternalLevelRegistry.ContainsKey(lvName);
+	}
+
+	public static bool IsInternalLevelVerified(string lvName)
+	{
+		Debug.Assert(IsInternalLevel(lvName));
+		return ms_InternalLevelRegistry[lvName].IsVerified;
+	}
+
+	public static void RegisterInternalLevel(string lvName)
+	{
+		Debug.Assert(!IsInternalLevel(lvName));
 		Debug.PrintVerbose($"Registering new level '{lvName}'");
 		Write(lvName, false);
 	}
 
-	public static bool IsMainLevelRegistered(string lvName)
+	public static void DeleteInternalLevel(string lvName)
 	{
-		return ms_MainLevelRegistry.ContainsKey(lvName);
+		Debug.Assert(IsInternalLevel(lvName));
+		Debug.PrintVerbose($"Deleting level '{lvName}'");
+		Delete(lvName);
 	}
 
-	public static bool SaveToDisk()
+	public static void SetInternalLevelVerified(string lvName, bool bVerified)
+	{
+		Debug.Assert(IsInternalLevel(lvName));
+		Write(lvName, bVerified);
+	}
+
+	public static bool SaveInternalLevelToDisk(Editor editor, string? filePath = null)
+	{
+		filePath ??= editor.LevelFilePath;
+
+		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
+		if (file is null)
+		{
+			Debug.PrintError($"Save failed: couldn't open save file '{filePath}' for reading.");
+			return false;
+		}
+
+		if (!file.StoreString(Serializer.Serialize(editor.SerializeToElement())))
+		{
+			Debug.PrintError($"StoreString failed on {filePath} with error: {file.GetError()}");
+			return false;
+		}
+		
+		SetInternalLevelVerified(editor.LevelName, editor.IsVerified());
+		return SaveRegistryToDisk();
+	}
+
+	/// <summary>
+	/// Editor must be inside the tree and fully initialized before you call this!
+	/// </summary>
+	public static bool LoadInternalLevelFromDisk(Editor editor, string? filePath = null)
+	{
+		filePath ??= editor.LevelFilePath;
+
+		if (!Godot.FileAccess.FileExists(filePath))
+		{
+			Debug.PrintWarning($"Couldn't find save file: {filePath}");
+			return false;
+		}
+
+		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
+		if (string.IsNullOrEmpty(fileContents))
+		{
+			Debug.PrintWarning($"Something happaned while loading file: {filePath}");
+			return false;
+		}
+
+		editor.World.Clear();
+		Debug.PrintVerbose("Cleared the world");
+
+		try 
+		{ 
+			editor.Deserialize(fileContents); 
+		}
+		catch (JsonException)
+		{
+			Debug.PrintError($"Could not deserialize level '{filePath}' because type seems to have been updated");
+			return false;
+		}
+
+		return true;
+	}
+
+	public static bool SaveRegistryToDisk()
 	{
 		using var file = Godot.FileAccess.Open(PathManager.InternalRegisteryPath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
@@ -34,19 +111,19 @@ public static class SaveManager
 			Debug.PrintError($"Could not open level registery at: {PathManager.InternalRegisteryPath}");
 			return false;
 		}
-		file.StoreString(Serializer.Serialize(SerializeToElement()));
-		return true;
+		return file.StoreString(Serializer.Serialize(SerializeToElement()));
 	}
 
 	/// <summary>
 	/// Returns <see langword="true"/> when there's a need to save; usually due to levels added manuanlly not through
 	/// the game UI.<br/>
-	/// I don't wanna call <see cref="SaveToDisk"/> from within <see cref="LoadFromDisk"/>, that clearly looks like a
-	/// bad idea.
+	/// I don't wanna call <see cref="SaveRegistryToDisk"/> from within <see cref="LoadRegistryFromDisk"/>, that clearly looks like a
+	/// bad idea.<br/>
+	/// <b>IT THROWS WHEN SOMETHING GOES WRONG</b>
 	/// </summary>
-	public static bool LoadFromDisk()
+	public static bool LoadRegistryFromDisk()
 	{
-		if (ms_MainLevelRegistry is not null)
+		if (ms_InternalLevelRegistry is not null)
 		{
 			return false;
 		}
@@ -60,36 +137,41 @@ public static class SaveManager
 		else
 		{
 			Debug.PrintWarning("Tried to load save file, but there wasn't any; starting fresh");
-			ms_MainLevelRegistry = [];
+			ms_InternalLevelRegistry = [];
 		}
 
 		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
 		var bNeedToSave = CheckAndAddManuallyAddedLevels(dir);
-		Debug.PrintVerbose($"Main level registry has a total of {ms_MainLevelRegistry!.Count} levels");
+		Debug.PrintVerbose($"Main level registry has a total of {ms_InternalLevelRegistry!.Count} levels");
 		return bNeedToSave;
 	}
 
 	public static IEnumerable<DevHeader> GetIter()
 	{
-		return ms_MainLevelRegistry.Values;
+		return ms_InternalLevelRegistry.Values;
 	}
 
+	/// <summary>
+	/// Adds a new element, or overrides the old one.
+	/// </summary>
 	private static void Write(string lvName, bool bVerified)
 	{
-		Debug.Assert(!IsMainLevelRegistered(lvName));
-		ms_MainLevelRegistry.Add(lvName, new() { Name = lvName, IsVerified = bVerified });
+		ms_InternalLevelRegistry[lvName] = new DevHeader { Name = lvName, IsVerified = bVerified };
 	}
 
+	/// <summary>
+	/// Adds a new element, or does nothing if the element was already there.
+	/// </summary>
 	private static bool TryWrite(string lvName, bool bVerified)
 	{
-		return ms_MainLevelRegistry.TryAdd(lvName, new() { Name = lvName, IsVerified = bVerified });
+		return ms_InternalLevelRegistry.TryAdd(lvName, new() { Name = lvName, IsVerified = bVerified });
 	}
 
 	private static void Delete(string lvName)
 	{
-		Debug.Assert(IsMainLevelRegistered(lvName));
-		ms_MainLevelRegistry.Remove(lvName);
+		Debug.Assert(IsInternalLevel(lvName));
+		ms_InternalLevelRegistry.Remove(lvName);
 	}
 
 	/// <summary>
@@ -110,7 +192,7 @@ public static class SaveManager
 				bDirty = true;
 			}
 		}
-		foreach (var regLvName in ms_MainLevelRegistry!.Keys.ToArray())
+		foreach (var regLvName in ms_InternalLevelRegistry.Keys.ToArray())
 		{
 			if (!diskLvNames.Contains(regLvName))
 			{
@@ -123,25 +205,49 @@ public static class SaveManager
 	}
 
 	#region .Serialization
+
+	private static JsonElement SerializeInternalLevelRegistryToElement()
+	{
+		return Serializer.SerializeToElement(new InternalLevelRegistrySerializationData
+		{
+			Headers = [.. ms_InternalLevelRegistry.Values],
+		});
+	}
+
+	private static void DerserializeInternalLevelRegistry(JsonElement elem)
+	{
+		var data = Serializer.Deserialize<InternalLevelRegistrySerializationData>(elem);
+		foreach (var header in data.Headers)
+		{
+			ms_InternalLevelRegistry.Add(header.Name, header);
+		}
+	}
 	
 	private static JsonElement SerializeToElement()
 	{
-		var data = new SaveFileSerializationData { Headers = [.. ms_MainLevelRegistry.Values] };
+		var data = new SaveFileSerializationData
+		{ 
+			Version = CurrentVersion,
+			InternalLevelRegistryElem = SerializeInternalLevelRegistryToElement(),
+		};
 		return Serializer.SerializeToElement(data);
 	}
 
 	private static void Deserialize(string infoStr)
 	{
-		ms_MainLevelRegistry ??= [];
+		ms_InternalLevelRegistry ??= [];
+		ms_InternalLevelRegistry.Clear();
 		var data = Serializer.Deserialize<SaveFileSerializationData>(infoStr);
-		foreach (var header in data.Headers)
-		{
-			ms_MainLevelRegistry.Add(header.Name, header);
-		}
+		DerserializeInternalLevelRegistry(data.InternalLevelRegistryElem);
 	}
 
 	#endregion .Serialization
 	#region .Inner Classes
+
+	public struct InternalLevelRegistrySerializationData
+	{
+		[JsonInclude] public required DevHeader[] Headers;		
+	}
 	
 	public record struct DevHeader
 	{
@@ -151,7 +257,8 @@ public static class SaveManager
 
 	private struct SaveFileSerializationData
 	{
-		[JsonInclude] public required DevHeader[] Headers;
+		[JsonInclude] public required int Version;
+		[JsonInclude] public required JsonElement InternalLevelRegistryElem;
 	}
 
 	#endregion .Inner Classes

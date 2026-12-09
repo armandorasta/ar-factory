@@ -34,9 +34,9 @@ public partial class MainMenu : Godot.Control
 
 	public override void _Ready()
 	{
-		if (SaveManager.LoadFromDisk())
+		if (SaveManager.LoadRegistryFromDisk())
 		{
-			SaveManager.SaveToDisk();
+			SaveManager.SaveRegistryToDisk();
 		}
 
 		EditButt.Pressed += OnEditButt_Pressed;

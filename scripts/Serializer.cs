@@ -245,7 +245,9 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 /// </summary>
 public record LevelSerializationData
 {
+	[JsonInclude] public required int Version;
 	[JsonInclude] public required string Name;
+	[JsonInclude] public required bool IsVerified;
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;

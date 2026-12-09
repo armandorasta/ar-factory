@@ -60,9 +60,13 @@ public partial class EditorSelectMenu : Godot.Control
 		NewLevelDial.OnShowing();
 	}
 
-	private void OnLevelDeleted(EditorSelectMenuElem elem)
+	private void OnLevel_Deleted(EditorSelectMenuElem elem)
 	{
 		LvVBox.RemoveChild(elem);
+		var lvPath = PathManager.InternalLevelNameToPath(elem.LevelName);
+		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
+		SaveManager.DeleteInternalLevel(elem.LevelName);
+		SaveManager.SaveRegistryToDisk();
 	}
 
 	private void OnNewLevelDial_Canceled()
@@ -80,7 +84,7 @@ public partial class EditorSelectMenu : Godot.Control
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);
 			lvElem.SetupAfterReady(lv.Name, lv.IsVerified);
-			lvElem.LevelDeleted += OnLevelDeleted;
+			lvElem.LevelDeleted += OnLevel_Deleted;
 		}
 	}
 

@@ -12,7 +12,11 @@ namespace ArFactory;
 public class Simulator : IDestroyable
 {
 	public event Action? SimulationStarted;
-	public event Action? SimulationEnded;
+	
+	/// <summary>
+	/// Passes in a boolean indicating a win when <see langword="true"/>, a crash when <see langword="false"/>.
+	/// </summary>
+	public event Action<bool>? SimulationEnded;
 
 	public WorldPanel World { get; private init; }
 	public UnitManager UniMan { get; private init; }
@@ -65,8 +69,9 @@ public class Simulator : IDestroyable
 				break;
 
 			case TickExecState.Kind.IncorrectValue:
-				Halt();
-				GD.PrintErr($"Expected {tstate.ExpectedValue} but found {tstate.RecievedValue} on {tstate.GLocation}");
+				Halt(bWin: false);
+				Debug.PrintVerbose(
+					$"Expected {tstate.ExpectedValue} but found {tstate.RecievedValue} on {tstate.GLocation}");
 				break;
 
 			default:
@@ -79,13 +84,13 @@ public class Simulator : IDestroyable
 				break;
 
 			case WorldTickResult.RanOutOfItems:
-				Halt();
-				GD.PrintErr("RAN OUT OF ITEMS!!");
+				Halt(bWin: false);
+				Debug.PrintVerbose("RAN OUT OF ITEMS!!");
 				break;
 
 			case WorldTickResult.SuccessfulRun:
-				Halt();
-				GD.PrintErr("WIN!");
+				Halt(bWin: true);
+				Debug.PrintVerbose("WIN!");
 				break;
 
 			default:
@@ -196,14 +201,14 @@ public class Simulator : IDestroyable
 	/// <summary>
 	/// Halts everything, bombs all items, resets all the units, etc...
 	/// </summary>
-	public void Halt()
+	public void Halt(bool bWin = false)
 	{
 		Debug.Assert(m_CurrState is State.Play or State.Debug);
 		m_Clock.Stop();
 		// This has to be called before switching the PlayMode for fast tick rates.
 		OnEnd();
 		SetState(State.Off);
-		SimulationEnded?.Invoke();
+		SimulationEnded?.Invoke(bWin);
 	}
 
 	public void TickOnce()
@@ -363,7 +368,7 @@ public class Simulator : IDestroyable
 		{
 			if (!m_Sim.IsHalted())
 			{
-				m_Sim.Halt();
+				m_Sim.Halt(bWin: false);
 			}
 		}
 	}

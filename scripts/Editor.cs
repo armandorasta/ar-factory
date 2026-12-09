@@ -1,17 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Dynamic;
-using System.IO;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.CompilerServices;
+using System.Reflection.Metadata.Ecma335;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using ArFactory.Serialization;
-using ArTest;
 using Godot;
-using Microsoft.VisualBasic;
 
 namespace ArFactory;
 
@@ -35,6 +28,9 @@ public partial class Editor : Godot.Node2D
 
 	[NodePath("HUDLayer/TopPanel/HBox/BackToEditButt")]
 	public Godot.Button BackToEdittingButt = null!;
+
+	[NodePath("%VeryifiedIndicatorLabel")]
+	public Godot.Label VerifiedIndicatorLabel = null!;
 
 	#endregion .Top Panel
 	#region .Bottom Panel
@@ -84,12 +80,14 @@ public partial class Editor : Godot.Node2D
 
 	#endregion .Non-Node Children
 
+	public const int VersionNumber = 1;
+
 	public static Editor Instantiate() => SceneManager.EditorScene.Instantiate<Editor>();
 
 	#region .Non-Static Fields
 
 	// Publics
-	public string Path => PathManager.InternalLevelNameToPath(LevelName);
+	public string LevelFilePath => PathManager.InternalLevelNameToPath(LevelName);
 
 	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
@@ -104,7 +102,8 @@ public partial class Editor : Godot.Node2D
 	// Dev specific
 	private List<Unit> m_RemovableUnits = [];
 	private List<UnitTypeId> m_AvailableUnits = [];
-	private bool m_bPlayTesting = false;
+	private bool m_bPlayTesting;
+	private bool m_bVerified;
 
 	#endregion .Non-Static Fields
 
@@ -297,10 +296,12 @@ public partial class Editor : Godot.Node2D
 
 	private void InitMenuBar()
 	{
-		var filePM = TopMenuBar.GetNode<PopupMenu>("FilePopMen");
-		filePM.AddItem("Save", 1, Godot.Key.S);
-		filePM.AddItem("Save as...", 2, Godot.Key.A);
-		filePM.AddItem("Back to Menu", 3, Godot.Key.Q);
+		UpdateVerificationLabel();
+
+		var filePM = TopMenuBar.GetNode<Godot.PopupMenu>("FilePopMen");
+		filePM.AddItem("Save", 1);
+		filePM.AddItem("Save as...", 2);
+		filePM.AddItem("Back to Menu", 3);
 		filePM.IdPressed += id =>
 		{
 			switch (id)
@@ -312,7 +313,7 @@ public partial class Editor : Godot.Node2D
 			}
 		};
 
-		var editPM = TopMenuBar.GetNode<PopupMenu>("EditPopMen");
+		var editPM = TopMenuBar.GetNode<Godot.PopupMenu>("EditPopMen");
 		editPM.AddSubmenuNodeItem("World Dimesions", MakeDimPopup(), 1);
 		InitAvailableUnitsPopup();
 		editPM.AddSubmenuNodeItem("Available Units", AvailableUnitsMenu, 2);
@@ -460,6 +461,14 @@ public partial class Editor : Godot.Node2D
 		m_AvailableUnits.Remove(id);
 	}
 
+	public bool IsVerified() => m_bVerified;
+
+	public void SetVerified(bool bVerified)
+	{
+		m_bVerified = bVerified;
+		UpdateVerificationLabel();
+	}
+
 	#endregion .Dev Specific
 	#region .Serialization
 
@@ -467,7 +476,9 @@ public partial class Editor : Godot.Node2D
 	{
 		return Serializer.SerializeToElement(new LevelSerializationData
 		{
+			Version = VersionNumber,
 			Name = LevelName,
+			IsVerified = IsVerified(),
 			AvailableUnits = m_AvailableUnits,
 			WorldElem = Serializer.SerializeWorldPanel(World),
 			UniManElem = Serializer.SerializeUnitManager(UniMan),
@@ -486,6 +497,7 @@ public partial class Editor : Godot.Node2D
 		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
 		Debug.Assert(m_RemovableUnits.All(u => u is not null));
 		DeserializeAvailableUnits(data);
+		SetVerified(data.IsVerified);
 		SetLevelName(data.Name);
 	}
 
@@ -502,46 +514,10 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	public bool SaveToDisk(string filePath)
-	{
-		var data = SerializeToElement();
-
-		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
-		if (file is null)
-		{
-			Debug.PrintError($"Save failed: couldn't open save file '{filePath}' for reading.");
-			return false;
-		}
-
-		file.StoreString(Serializer.Serialize(data));
-		return true;
-	}
-
-	public bool LoadFromDisk(string filePath)
-	{
-		World.Clear();
-		Debug.PrintVerbose("Cleared the world");
-
-		if (!Godot.FileAccess.FileExists(filePath))
-		{
-			Debug.PrintWarning($"Couldn't find save file: {filePath}");
-			return false;
-		}
-
-		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
-		if (string.IsNullOrEmpty(fileContents))
-		{
-			Debug.PrintWarning($"Something happaned while loading file: {filePath}");
-		}
-
-		Deserialize(fileContents);
-		return true;
-	}
-
 	#endregion // .Serialization
 	#region .Godot Overrides
 
-	public override void _UnhandledInput(InputEvent ev)
+	public override void _UnhandledInput(Godot.InputEvent ev)
 	{
 		m_CurrState.OnUnhandledInput(ev);
 	}
@@ -556,8 +532,8 @@ public partial class Editor : Godot.Node2D
 
 	private void OnSave()
 	{
-		var path = Path;
-		if (SaveToDisk(path))
+		var path = LevelFilePath;
+		if (SaveManager.SaveInternalLevelToDisk(this))
 		{
 			Debug.PrintInfo($"Auto saved to '{path}'");
 		}
@@ -570,8 +546,8 @@ public partial class Editor : Godot.Node2D
 		{
 			UseNativeDialog = true,
 			Title = "Save Level",
-			FileMode = FileDialog.FileModeEnum.SaveFile,
-			Access = FileDialog.AccessEnum.Resources,
+			FileMode = Godot.FileDialog.FileModeEnum.SaveFile,
+			Access = Godot.FileDialog.AccessEnum.Resources,
 			Filters = ["*.json ; JSON save"],
 			CurrentDir = PathManager.InternalLevelsFolderPath,
 		};
@@ -582,13 +558,13 @@ public partial class Editor : Godot.Node2D
 			{
 				path += PathManager.LevelFileExtension;
 			}
-			if (SaveToDisk(path))
+			if (SaveManager.SaveInternalLevelToDisk(this))
 			{
 				Debug.PrintInfo("Saved");
 			}
 			else Debug.Assert(false, Godot.FileAccess.GetOpenError().ToString());
 
-			LevelName = path.GetBaseName();
+			LevelName = System.IO.Path.GetFileNameWithoutExtension(path);
 			dial.QueueFree();
 		};
 		dial.Canceled += dial.QueueFree;
@@ -618,14 +594,14 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(!IsPlayTesting());
 		SwitchToPlayInterface();
-		SaveToDisk(Path);
+		Debug.Assert(SaveManager.SaveInternalLevelToDisk(this));
 	}
 
 	private void OnBackToEdittingButt_Pressed()
 	{
 		Debug.Assert(IsPlayTesting());
 		SwitchToDevInterface();
-		LoadFromDisk(Path);
+		Debug.Assert(SaveManager.LoadInternalLevelFromDisk(this));
 	}
 
 	private void OnDebugButt_Pressed()
@@ -687,9 +663,15 @@ public partial class Editor : Godot.Node2D
 		UpdateTickCountLabel();
 	}
 
-	private void OnSimulationEnd()
+	private void OnSimulationEnd(bool bWin)
 	{
 		Debug.Assert(m_CurrState is ISimulationState);
+		SetVerified(bWin);
+		if (bWin && IsPlayTesting())
+		{
+			// Save new info (the fact that the level is verified)
+			Debug.Assert(SaveManager.SaveInternalLevelToDisk(this));
+		}
 		SetState(new ESIdle(this));
 	}
 
@@ -712,6 +694,15 @@ public partial class Editor : Godot.Node2D
 		TicksLabel.Text = $"tick: {Simy.Clock.GetTicksSinceStart()}";
 	}
 
+	private void UpdateDimInterface(Vector2I newDims)
+	{
+	}
+
+	private void UpdateVerificationLabel()
+	{
+		VerifiedIndicatorLabel.Text = IsVerified() ? "✅" : "❌";
+	}
+
 	#endregion .Misc
 	#region .Inner Classes
 	#region .States
@@ -721,7 +712,7 @@ public partial class Editor : Godot.Node2D
 		protected readonly Editor m_Editor = parent;
 
 		public abstract void SyncButtStates();
-		public abstract void OnUnhandledInput(InputEvent ev);
+		public abstract void OnUnhandledInput(Godot.InputEvent ev);
 
 		public virtual void OnProcess(double dt) { }
 
@@ -758,11 +749,11 @@ public partial class Editor : Godot.Node2D
 
 	private class ESIdle(Editor parent) : EditorState(parent), ISimulationState
 	{
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
-				var mev = (ev as InputEventMouse)!;
+				var mev = (ev as Godot.InputEventMouse)!;
 				var mgloc = m_Editor.World.PosToGrid(m_Editor.World.GetLocalMousePosition());
 				switch (m_Editor.UniMan.GetUnit(mgloc)) {
 				case UNUpdater updater:
@@ -868,14 +859,14 @@ public partial class Editor : Godot.Node2D
 					break;
 				}
 			}
-			else if (Input.IsActionPressed(InputManager.Names.EdDelete, true))
+			else if (Godot.Input.IsActionPressed(InputManager.Names.EdDelete, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
 					m_Editor.UniMan.DeleteUnit(u);
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.EdUnitPick))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdUnitPick))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
@@ -944,14 +935,14 @@ public partial class Editor : Godot.Node2D
 		public Godot.Sprite2D CursorSprite => m_Editor.CursorSprite;
 		public UniPlacement Placement = new(parent, uid);
 
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				SetState(new ESIdle(m_Editor));
 				Placement.Butt.ButtonPressed = false;
 			}
-			else if (Input.IsActionPressed(InputManager.Names.LeftClick, true))
+			else if (Godot.Input.IsActionPressed(InputManager.Names.LeftClick, true))
 			{
 				var mousePos = m_Editor.GetLocalMousePosition();
 				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
@@ -964,7 +955,7 @@ public partial class Editor : Godot.Node2D
 					}
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
 			{
 				Placement.Rotate();
 			}
@@ -1000,9 +991,9 @@ public partial class Editor : Godot.Node2D
 			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is UNSlider tgtSlid)
 				{
@@ -1025,7 +1016,7 @@ public partial class Editor : Godot.Node2D
 					SetState(new ESIdle(m_Editor));
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				Debug.PrintVerbose("Lock cancelled");
 				SetState(new ESIdle(m_Editor));
@@ -1054,9 +1045,9 @@ public partial class Editor : Godot.Node2D
 			Placement = new(parent, UnitTypeId.Slider) { Prefix = "Out: " };
 		}
 
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
 				var mgloc = m_Editor.World.GetMouseGridLocation();
 				if (Unit.CanFitIn(m_Editor.World, mgloc, Vector2I.One, Direction.East))
@@ -1070,13 +1061,13 @@ public partial class Editor : Godot.Node2D
 					Debug.PrintVerbose("Nope, doesn't fit");
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				m_Editor.UniMan.DeleteUnit(MatchingInput);
 				Debug.PrintVerbose("Cancelled");
 				SetState(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
 			}
-			if (Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
 			{
 				Placement.Rotate();
 			}
@@ -1111,9 +1102,9 @@ public partial class Editor : Godot.Node2D
 			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
@@ -1123,7 +1114,7 @@ public partial class Editor : Godot.Node2D
 					SetState(new ESPlacingMovedUnit(m_Editor, movedUnit));
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				Debug.PrintVerbose("Cancelled move tool");
 				SetState(new ESIdle(m_Editor));
@@ -1163,16 +1154,16 @@ public partial class Editor : Godot.Node2D
 			Placement.OnProcess(dt);
 		}
 
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.RightClick, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
 			{
 				Debug.PrintVerbose("Cancelled moving.");
 				FloatingUnit.Construct(); // Where it originally was.
 				// CursorLabel.Text = nameof(ESMoveTool);
 				SetState(new ESMoveTool(m_Editor));
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
 			{
 				var mousePos = m_Editor.GetLocalMousePosition();
 				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
@@ -1192,7 +1183,7 @@ public partial class Editor : Godot.Node2D
 					}
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotate, true))
 			{
 				Placement.Rotate();
 			}
@@ -1210,9 +1201,9 @@ public partial class Editor : Godot.Node2D
 
 	private class ESRotationTool(Editor parent) : EditorState(parent)
 	{
-		public override void OnUnhandledInput(InputEvent ev)
+		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
-			if (Input.IsActionJustPressed(InputManager.Names.EdRotationToolNorm, true))
+			if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotationToolNorm, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
@@ -1229,7 +1220,7 @@ public partial class Editor : Godot.Node2D
 
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.EdRotationToolAlt, true))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotationToolAlt, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
@@ -1245,7 +1236,7 @@ public partial class Editor : Godot.Node2D
 					}
 				}
 			}
-			else if (Input.IsActionJustPressed(InputManager.Names.RightClick))
+			else if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick))
 			{
 				Debug.PrintVerbose("Cancelled rotation tool");
 				SetState(new ESIdle(m_Editor));
@@ -1263,7 +1254,7 @@ public partial class Editor : Godot.Node2D
 
 	private class ESPlay(Editor parent) : EditorState(parent), ISimulationState
 	{
-		public override void OnUnhandledInput(InputEvent ev) { }
+		public override void OnUnhandledInput(Godot.InputEvent ev) { }
 		public override void OnProcess(double dt)
 		{
 			m_Editor.Simy.DoPerFrame(dt);
@@ -1297,7 +1288,7 @@ public partial class Editor : Godot.Node2D
 
 	private class ESDebug(Editor parent) : EditorState(parent), ISimulationState
 	{
-		public override void OnUnhandledInput(InputEvent ev) { }
+		public override void OnUnhandledInput(Godot.InputEvent ev) { }
 		public override void OnProcess(double dt)
 		{
 			m_Editor.Simy.DoPerFrame(dt);
@@ -1412,8 +1403,8 @@ public partial class Editor : Godot.Node2D
 			CursorSprite.Position = snappedMousePos + 0.5f * m_Editor.World.CellWidth * (Vector2)dims;
 			var mgloc = m_Editor.World.GetMouseGridLocation();
 			CursorSprite.SelfModulate = Unit.CanFitIn(m_Editor.World, mgloc, dims, Dir)
-				? Colors.White * 0.7f
-				: Colors.Red   * 0.7f;
+				? Godot.Colors.White * 0.7f
+				: Godot.Colors.Red   * 0.7f;
 		}
 
 		private readonly void UpdateCursorLabel()
@@ -1425,10 +1416,10 @@ public partial class Editor : Godot.Node2D
 		{
 			CursorSprite.Rotation = m_Dir switch
 			{
-				Direction.North => -0.5f * Mathf.Pi,
+				Direction.North => -0.5f * MathF.PI,
 				Direction.East  => 0f,
-				Direction.South => +0.5f * Mathf.Pi,
-				Direction.West  => Mathf.Pi,
+				Direction.South => +0.5f * MathF.PI,
+				Direction.West  => MathF.PI,
 				_ => throw new NotImplementedException(),
 			};
 		}
