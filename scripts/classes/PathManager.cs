@@ -41,6 +41,13 @@ public static class PathManager
 	
 	#endregion .Sprites
 	#region .Level
+
+	/// Internal stuff will be immutable in the exported game, so only the internal levels themselves are gonna be 
+	/// stored there.
+	/// External stuff are mutable, so basically everything besides internal levels:
+	/// - Internal level progress.
+	/// - External levels.
+	/// - External level progress.
 	
 	public const string InternalSaveFolderPath = "res://save";
 	public const string ExternalSaveFolderPath = "user://save";

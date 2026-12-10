@@ -10,6 +10,7 @@ public static class InputManager
 		#region .Built-In
 		
 		public const string UICancel = "ui_cancel";
+		public const string UIUndo = "ui_undo";
 
 		#endregion .Built-In
 		#region .User-Defined

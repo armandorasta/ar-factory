@@ -8,7 +8,7 @@ public sealed partial class UNTeleOutput : Unit
 	public const UnitTypeId TypeId = UnitTypeId.Invalid;
 	public static UNTeleOutput Instantiate() => SceneManager.GetUnitScene(TypeId).Instantiate<UNTeleOutput>();
 
-	public Tile OutTile => GetTile(Vector2I.Zero);
+	public Tile OutTile => GetTileNonNull(Vector2I.Zero);
 	public int Delay { get; private set; }
 
 	// This can be removed because it's entirely managed by the other side.

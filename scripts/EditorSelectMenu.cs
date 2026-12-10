@@ -79,7 +79,7 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void LoadFromDisk()
 	{
-		foreach (var lv in SaveManager.GetIter())
+		foreach (var lv in SaveManager.GetDevHeadersIter())
 		{
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);

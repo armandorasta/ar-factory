@@ -3,7 +3,6 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -13,17 +12,18 @@ public static class SaveManager
 {
 	public static readonly int CurrentVersion = 1;
 
-	private static Dictionary<string, DevHeader> ms_InternalLevelRegistry = null!;
+	private static Dictionary<string, EditHeader> ms_InternalEditHeaders = null!;
+	// private static Dictionary<string, PlayHeader> ms_PlayHeaders = null!;
 
 	public static bool IsInternalLevel(string lvName)
 	{
-		return ms_InternalLevelRegistry.ContainsKey(lvName);
+		return ms_InternalEditHeaders.ContainsKey(lvName);
 	}
 
 	public static bool IsInternalLevelVerified(string lvName)
 	{
 		Debug.Assert(IsInternalLevel(lvName));
-		return ms_InternalLevelRegistry[lvName].IsVerified;
+		return ms_InternalEditHeaders[lvName].IsVerified;
 	}
 
 	public static void RegisterInternalLevel(string lvName)
@@ -123,7 +123,7 @@ public static class SaveManager
 	/// </summary>
 	public static bool LoadRegistryFromDisk()
 	{
-		if (ms_InternalLevelRegistry is not null)
+		if (ms_InternalEditHeaders is not null)
 		{
 			return false;
 		}
@@ -137,19 +137,19 @@ public static class SaveManager
 		else
 		{
 			Debug.PrintWarning("Tried to load save file, but there wasn't any; starting fresh");
-			ms_InternalLevelRegistry = [];
+			ms_InternalEditHeaders = [];
 		}
 
 		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
 		var bNeedToSave = CheckAndAddManuallyAddedLevels(dir);
-		Debug.PrintVerbose($"Main level registry has a total of {ms_InternalLevelRegistry!.Count} levels");
+		Debug.PrintVerbose($"Main level registry has a total of {ms_InternalEditHeaders!.Count} levels");
 		return bNeedToSave;
 	}
 
-	public static IEnumerable<DevHeader> GetIter()
+	public static IEnumerable<EditHeader> GetDevHeadersIter()
 	{
-		return ms_InternalLevelRegistry.Values;
+		return ms_InternalEditHeaders.Values;
 	}
 
 	/// <summary>
@@ -157,7 +157,7 @@ public static class SaveManager
 	/// </summary>
 	private static void Write(string lvName, bool bVerified)
 	{
-		ms_InternalLevelRegistry[lvName] = new DevHeader { Name = lvName, IsVerified = bVerified };
+		ms_InternalEditHeaders[lvName] = new EditHeader { Name = lvName, IsVerified = bVerified };
 	}
 
 	/// <summary>
@@ -165,13 +165,13 @@ public static class SaveManager
 	/// </summary>
 	private static bool TryWrite(string lvName, bool bVerified)
 	{
-		return ms_InternalLevelRegistry.TryAdd(lvName, new() { Name = lvName, IsVerified = bVerified });
+		return ms_InternalEditHeaders.TryAdd(lvName, new() { Name = lvName, IsVerified = bVerified });
 	}
 
 	private static void Delete(string lvName)
 	{
 		Debug.Assert(IsInternalLevel(lvName));
-		ms_InternalLevelRegistry.Remove(lvName);
+		ms_InternalEditHeaders.Remove(lvName);
 	}
 
 	/// <summary>
@@ -192,7 +192,7 @@ public static class SaveManager
 				bDirty = true;
 			}
 		}
-		foreach (var regLvName in ms_InternalLevelRegistry.Keys.ToArray())
+		foreach (var regLvName in ms_InternalEditHeaders.Keys.ToArray())
 		{
 			if (!diskLvNames.Contains(regLvName))
 			{
@@ -210,7 +210,7 @@ public static class SaveManager
 	{
 		return Serializer.SerializeToElement(new InternalLevelRegistrySerializationData
 		{
-			Headers = [.. ms_InternalLevelRegistry.Values],
+			Headers = [.. ms_InternalEditHeaders.Values],
 		});
 	}
 
@@ -219,7 +219,7 @@ public static class SaveManager
 		var data = Serializer.Deserialize<InternalLevelRegistrySerializationData>(elem);
 		foreach (var header in data.Headers)
 		{
-			ms_InternalLevelRegistry.Add(header.Name, header);
+			ms_InternalEditHeaders.Add(header.Name, header);
 		}
 	}
 	
@@ -235,8 +235,8 @@ public static class SaveManager
 
 	private static void Deserialize(string infoStr)
 	{
-		ms_InternalLevelRegistry ??= [];
-		ms_InternalLevelRegistry.Clear();
+		ms_InternalEditHeaders ??= [];
+		ms_InternalEditHeaders.Clear();
 		var data = Serializer.Deserialize<SaveFileSerializationData>(infoStr);
 		DerserializeInternalLevelRegistry(data.InternalLevelRegistryElem);
 	}
@@ -244,15 +244,21 @@ public static class SaveManager
 	#endregion .Serialization
 	#region .Inner Classes
 
-	public struct InternalLevelRegistrySerializationData
+	private struct InternalLevelRegistrySerializationData
 	{
-		[JsonInclude] public required DevHeader[] Headers;		
+		[JsonInclude] public required EditHeader[] Headers;
 	}
-	
-	public record struct DevHeader
+
+	public record struct EditHeader
 	{
 		public required string Name;
 		public required bool IsVerified;
+	}
+
+	public record struct PlayHeader
+	{
+		public required string Name;
+		public required bool IsDone;
 	}
 
 	private struct SaveFileSerializationData

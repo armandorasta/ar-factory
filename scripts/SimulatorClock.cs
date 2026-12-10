@@ -201,16 +201,11 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	private void BeginTick()
 	{
 		Debug.Assert(m_CurrState is State.Play or State.Debug);
-		switch (m_CurrState) {
-		case State.Play:
-			TickOnce();
-			break;
-
-		case State.Debug:
-			break;
-
-		default:
-			throw new InvalidProgramException("New PlayMode?");
+		switch (m_CurrState)
+		{
+			case State.Play: TickOnce(); break;
+			case State.Debug: break;
+			default: throw new InvalidProgramException("New PlayMode?");
 		}
 	}
 

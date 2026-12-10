@@ -7,6 +7,7 @@
     <RootNamespace>ArFactory</RootNamespace>
     <Nullable>enable</Nullable>
     <WarningsAsErrors>CS8509</WarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <PropertyGroup>

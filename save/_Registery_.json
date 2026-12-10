@@ -1,0 +1,19 @@
+{
+  "Version": 1,
+  "InternalLevelRegistryElem": {
+    "Headers": [
+      {
+        "Name": "Level 3",
+        "IsVerified": true
+      },
+      {
+        "Name": "Some Other",
+        "IsVerified": false
+      },
+      {
+        "Name": "Some",
+        "IsVerified": false
+      }
+    ]
+  }
+}

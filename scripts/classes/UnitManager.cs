@@ -45,7 +45,7 @@ public class UnitManager : IDestroyable
 	}
 
 	public static UnitTypeId MakeTypeId<TUnit>() where TUnit : Unit => MakeTypeId(typeof(TUnit));
-	public static UnitTypeId MakeTypeId(Unit u) => MakeTypeId(u.GetType());
+	public static UnitTypeId TypeIdOf(Unit u) => MakeTypeId(u.GetType());
 
 	public static Godot.Texture2D GetUnitTex(UnitTypeId id) => GetUnitInfo(id).Tex;
 	public static Godot.PackedScene GetUnitScene(UnitTypeId id) => GetUnitInfo(id).Scene;

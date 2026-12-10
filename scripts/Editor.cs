@@ -105,11 +105,135 @@ public partial class Editor : Godot.Node2D
 	private bool m_bPlayTesting;
 	private bool m_bVerified;
 
+
+	
+	private Stack<EditorOperation> m_OpStack = [];
+	private void PushAndExecuteOperation(EditorOperation newOp)
+	{
+		m_OpStack.Push(newOp);
+		newOp.Do();
+	}
+	private void Undo()
+	{
+		if (m_OpStack.TryPop(out var op))
+		{
+			op.Undo();
+		}
+	}
+
+	private abstract class EditorOperation(Editor parentEditor)
+	{
+		protected Editor m_Editor = parentEditor;
+
+		/// <summary>
+		/// Called once and before <see cref="Undo"/>.
+		/// </summary>
+		public abstract void Do();
+
+		/// <summary>
+		/// The operation is discarded after one call of this after <see cref="Do"/>.
+		/// </summary>
+		public abstract void Undo();
+	}
+
+	private class EOUnitPlacement(Editor parentEditor, UnitTypeId utid, Direction dir) : EditorOperation(parentEditor)
+	{
+		public UniPlacement Placement = new(parentEditor, utid) { Dir = dir };
+		public Vector2I GL = new(-1, -1);
+		public Direction Dir = dir;
+
+		public override void Do()
+		{
+			Debug.Assert(GL == new Vector2I(-1, -1)); // Must be called no more than once.
+			var mgloc = m_Editor.World.GetMouseGridLocation();
+			Debug.Assert(Unit.CanFitIn(m_Editor.World, mgloc, Placement.Dims, Placement.Dir));
+			Placement.Butt.Place(m_Editor.UniMan, mgloc, Placement.Dir);
+			GL = mgloc;
+		}
+
+		public override void Undo()
+		{
+			Debug.Assert(GL != new Vector2I(-1, -1)); // Must be called AFTER `Do`.
+			var tgtUnit = m_Editor.UniMan.GetUnit(GL);
+			Debug.AssertNotNull(tgtUnit);
+			m_Editor.UniMan.DeleteUnit(tgtUnit!);
+		}
+	}
+
+	private class EOUnitDeletion(Editor parentEditor, Vector2I gloc) : EditorOperation(parentEditor)
+	{
+		public Vector2I GL = gloc;
+		public UnitTypeId UTId = UnitTypeId.Invalid;
+		public Direction Dir;
+
+		public override void Do()
+		{
+			Debug.Assert(UTId == UnitTypeId.Invalid); // Must be called no more than once
+			var tgtUnit = m_Editor.UniMan.GetUnit(GL);
+			Debug.AssertNotNull(tgtUnit);
+
+			m_Editor.UniMan.DeleteUnit(tgtUnit!);
+			UTId = UnitManager.TypeIdOf(tgtUnit!);
+			Dir = tgtUnit!.Dir;
+		}
+
+		public override void Undo()
+		{
+			Debug.Assert(GL != new Vector2I(-1, -1)); // Must be AFTER `Do`.
+			var info = Editor.GetUnitInfoForEditor(UTId);
+			Debug.Assert(Unit.CanFitIn(m_Editor.World, GL, info.Dims, Dir));
+			info.PlacementFunc.Invoke(m_Editor.UniMan, GL, Dir);
+		}
+	}
+
+	/// <summary>
+	/// Moves a unit from a tile to another, or to the same tile it's in.
+	/// </summary>
+	private class EOUnitMove(Editor parentEditor, Vector2I gfrom, Vector2I gto) : EditorOperation(parentEditor)
+	{
+		public Vector2I SrcGL = gfrom;
+		public Vector2I DestGL = gto;
+
+		public override void Do() => Move(SrcGL, DestGL);
+		public override void Undo() => Move(DestGL, SrcGL);
+
+		private void Move(Vector2I from, Vector2I to)
+		{
+			var tgtUnit = m_Editor.UniMan.GetUnit(from);
+			Debug.AssertNotNull(tgtUnit);
+			tgtUnit!.Deconstruct();
+			tgtUnit.SetGLocation(to);
+			tgtUnit.Construct();
+		}
+	}
+
+	private class EOUnitRotation(Editor parentEditor, Vector2I gloc, Direction fromDir, Direction toDir) 
+		: EditorOperation(parentEditor)
+	{
+		public Vector2I GL = gloc;
+		public Direction SrcDir = fromDir;
+		public Direction DestDir = toDir;
+
+		public override void Do() => Rotate(SrcDir, DestDir);
+		public override void Undo() => Rotate(DestDir, SrcDir);
+
+		private void Rotate(Direction from, Direction to)
+		{
+			var tgtUnit = m_Editor.UniMan.GetUnit(GL);
+			Debug.AssertNotNull(tgtUnit);
+			// Debug.Assert(Unit.CanFitIn(m_Editor.World, GL, tgtUnit!.Dimensions, to));
+			tgtUnit!.SetDirection(to);
+		}
+	}
+
+
 	#endregion .Non-Static Fields
 
 
 
 	#region .Editor Specific Info
+
+
 
 	private static UnitInfoForEditor GetUnitInfoForEditor(UnitTypeId id)
 	{
@@ -322,34 +446,32 @@ public partial class Editor : Godot.Node2D
 	private Godot.PopupMenu MakeDimPopup()
 	{
 		var res = new Godot.PopupMenu();
-		res.AddItem("15x10", 1);
-		res.AddItem("30x20", 2);
-		res.AddItem("60x40", 3);
-		res.IdPressed += id =>
+		var dims = new Vector2I[] {new(10, 7), new(15, 10), new(30, 20)};
+		foreach (var (i, d) in dims.Index())
 		{
-			switch (id)
-			{
-				case 1: World.SetDimensions(new Vector2I(15, 10)); break;
-				case 2: World.SetDimensions(new Vector2I(30, 20)); break;
-				case 3: World.SetDimensions(new Vector2I(60, 40)); break;
-				default: throw new NotImplementedException();
-			}
-		};
+			res.AddItem($"{d.X}x{d.Y}", i);
+			res.SetItemMetadata(i, d);			
+		}
+		res.IdPressed += index => World.SetDimensions(res.GetItemMetadata((int)index).As<Vector2I>());
 		return res;
 	}
 
 	private void InitAvailableUnitsPopup()
 	{
 		Debug.Assert(UnitPickerGrid.GetChildCount() > 0, "Available units menu must be initialized after the unit picker");
-		foreach (var (i, butt) in UnitPickerGrid.GetChildrenOfType<UnitPickerButt>().Index())
+		
+		foreach (var (i, butt) in UnitPickerGrid
+			.GetChildrenOfType<UnitPickerButt>()
+			.Where(butt => butt.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander)
+			.Index())
 		{
 			AvailableUnitsMenu.AddCheckItem(butt.Text);
 			AvailableUnitsMenu.SetItemMetadata(i, (int)butt.UTId);
 		}
 
-		AvailableUnitsMenu.IdPressed += id =>
+		AvailableUnitsMenu.IndexPressed += retardedIndex =>
 		{
-			var index = AvailableUnitsMenu.GetItemIndex((int)id);
+			var index = (int)retardedIndex;
 			AvailableUnitsMenu.ToggleItemChecked(index);
 
 			// TODO: fix this hack...; it relies on the last loop.
@@ -519,6 +641,11 @@ public partial class Editor : Godot.Node2D
 
 	public override void _UnhandledInput(Godot.InputEvent ev)
 	{
+		if (m_CurrState.CanDoCtrlZ() && ev.IsActionPressed(InputManager.Names.UIUndo))
+		{
+			Undo();
+		}
+
 		m_CurrState.OnUnhandledInput(ev);
 	}
 
@@ -626,7 +753,7 @@ public partial class Editor : Godot.Node2D
 			b.ButtonPressed = false;
 		}
 
-		SetState(new ESPlacingUnit(this, butt.UTId));
+		SetState(new ESPlacingUnit(this, butt.UTId), bForce: m_CurrState is ESPlacingUnit);
 	}
 
 	private void OnToolbox_Pressed(Godot.BaseButton baseButt)
@@ -716,6 +843,7 @@ public partial class Editor : Godot.Node2D
 
 		public virtual void OnProcess(double dt) { }
 
+		public virtual bool CanDoCtrlZ() => false;
 		protected void SetState(EditorState newState)
 		{
 			m_Editor.SetState(newState);
@@ -749,6 +877,7 @@ public partial class Editor : Godot.Node2D
 
 	private class ESIdle(Editor parent) : EditorState(parent), ISimulationState
 	{
+		public override bool CanDoCtrlZ() => true;
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (Godot.Input.IsActionJustPressed(InputManager.Names.RightClick, true))
@@ -811,7 +940,7 @@ public partial class Editor : Godot.Node2D
 
 								case 1: // Connector
 									Debug.PrintVerbose("Connecting...");
-									SetState(new ESConnectorUEConnector(m_Editor, slid));
+									SetState(new ESConnectingUEConnector(m_Editor, slid));
 									break;
 
 								case 2: // Toggle
@@ -863,7 +992,7 @@ public partial class Editor : Godot.Node2D
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
-					m_Editor.UniMan.DeleteUnit(u);
+					m_Editor.PushAndExecuteOperation(new EOUnitDeletion(m_Editor, m_Editor.World.GetMouseGridLocation()));
 				}
 			}
 			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdUnitPick))
@@ -947,11 +1076,10 @@ public partial class Editor : Godot.Node2D
 				var mousePos = m_Editor.GetLocalMousePosition();
 				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
 				{
-					var info = Editor.GetUnitInfoForEditor(Placement.Butt.UTId);
 					Vector2I mgloc = m_Editor.World.GetMouseGridLocation();
-					if (Unit.CanFitIn(m_Editor.World, mgloc, info.Dims, Placement.Dir))
+					if (Unit.CanFitIn(m_Editor.World, mgloc, Placement.Dims, Placement.Dir))
 					{
-						Placement.Butt.Place(m_Editor.UniMan, mgloc, Placement.Dir);
+						m_Editor.PushAndExecuteOperation(new EOUnitPlacement(m_Editor, Placement.Butt.UTId, Placement.Dir));
 					}
 				}
 			}
@@ -975,12 +1103,12 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	private class ESConnectorUEConnector : EditorState
+	private class ESConnectingUEConnector : EditorState
 	{
 		public readonly Unit ConnectorUnit;
 		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 
-		public ESConnectorUEConnector(Editor parent, Unit connectorUnit) : base(parent)
+		public ESConnectingUEConnector(Editor parent, Unit connectorUnit) : base(parent)
 		{
 			ConnectorUnit = connectorUnit;
 			CursorLabel.Text = "Connecting...";
@@ -1102,6 +1230,7 @@ public partial class Editor : Godot.Node2D
 			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
 		}
 
+		public override bool CanDoCtrlZ() => true;
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (Godot.Input.IsActionJustPressed(InputManager.Names.LeftClick, true))
@@ -1141,7 +1270,7 @@ public partial class Editor : Godot.Node2D
 		public ESPlacingMovedUnit(Editor parent, Unit movedUnit) : base(parent)
 		{
 			FloatingUnit = movedUnit;
-			Placement = new(parent, UnitManager.MakeTypeId(movedUnit))
+			Placement = new(parent, UnitManager.TypeIdOf(movedUnit))
 			{
 				// Prefix = $"Moving a {FloatingUnit.GetType().Name} (",
 				// Postfix = ")",
@@ -1172,9 +1301,8 @@ public partial class Editor : Godot.Node2D
 					if (Unit.CanFitIn(m_Editor.World, mgloc, FloatingUnit))
 					{
 						Debug.PrintVerbose($"Moved a {FloatingUnit.GetType().Name} from {FloatingUnit.GLocation} to {mgloc}");
-						FloatingUnit.SetGLocation(mgloc);
-						FloatingUnit.SetDirection(Placement.Dir);
-						FloatingUnit.Construct();
+						FloatingUnit.Construct(); // Where it originally was, the operation requires it constructed.
+						m_Editor.PushAndExecuteOperation(new EOUnitMove(m_Editor, FloatingUnit.GLocation, mgloc));
 						SetState(new ESMoveTool(m_Editor));
 					}
 					else
@@ -1201,38 +1329,38 @@ public partial class Editor : Godot.Node2D
 
 	private class ESRotationTool(Editor parent) : EditorState(parent)
 	{
+		public override bool CanDoCtrlZ() => true;
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotationToolNorm, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
-					if (u.CanFaceDir(Direction.North) is false)
+					if (GetUnitInfoForEditor(UnitManager.TypeIdOf(u)).CanFaceAllDirs)
 					{
-						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
-						u.Rotate180();
+						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by 90 degrees");
+						m_Editor.PushAndExecuteOperation(new EOUnitRotation(m_Editor, u.GLocation, u.Dir, u.Dir.Rotate90()));
 					}
 					else
 					{
-						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by 90 degrees");
-						u.Rotate90();
+						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
+						m_Editor.PushAndExecuteOperation(new EOUnitRotation(m_Editor, u.GLocation, u.Dir, u.Dir.Invert()));
 					}
-
 				}
 			}
 			else if (Godot.Input.IsActionJustPressed(InputManager.Names.EdRotationToolAlt, true))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
 				{
-					if (u.CanFaceDir(Direction.North) is false)
+					if (GetUnitInfoForEditor(UnitManager.TypeIdOf(u)).CanFaceAllDirs)
 					{
-						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
-						u.Rotate180();
+						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by -90 degrees");
+						m_Editor.PushAndExecuteOperation(new EOUnitRotation(m_Editor, u.GLocation, u.Dir, u.Dir.Rotate270()));
 					}
 					else
 					{
-						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by -90 degrees");
-						u.Rotate270();
+						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
+						m_Editor.PushAndExecuteOperation(new EOUnitRotation(m_Editor, u.GLocation, u.Dir, u.Dir.Invert()));
 					}
 				}
 			}
@@ -1366,8 +1494,10 @@ public partial class Editor : Godot.Node2D
 			}
 		}
 
-		public readonly UnitTypeId UTId;
+		public readonly bool CanFaceAllDirs => m_Info.CanFaceAllDirs;
+		public readonly Vector2I Dims => m_Info.Dims;
 
+		private readonly UnitInfoForEditor m_Info;
 		private readonly Editor m_Editor;
 		private string m_Prefix;
 		private string m_Postfix;
@@ -1378,7 +1508,7 @@ public partial class Editor : Godot.Node2D
 			m_Prefix = string.Empty;
 			m_Postfix = string.Empty;
 			m_Editor = parentEditor;
-			UTId = utid;
+			m_Info = Editor.GetUnitInfoForEditor(utid);
 
 			CursorSprite.Texture = UnitManager.GetUnitTex(utid);
 
@@ -1388,8 +1518,7 @@ public partial class Editor : Godot.Node2D
 
 		public void Rotate()
 		{
-			var info = Editor.GetUnitInfoForEditor(UTId);
-			Dir = info.CanFaceAllDirs ? Dir.Rotate90() : Dir is Direction.East ? Direction.West : Direction.East;
+			Dir = m_Info.CanFaceAllDirs ? Dir.Rotate90() : Dir is Direction.East ? Direction.West : Direction.East;
 			UpdateCursorLabel();
 			UpdateCursorSprite();
 		}
@@ -1397,12 +1526,10 @@ public partial class Editor : Godot.Node2D
 		public readonly void OnProcess(double dt)
 		{
 			CursorLabel.Position = m_Editor.GetLocalMousePosition() + Vector2.One * 50;
-
-			var dims = Editor.GetUnitInfoForEditor(UTId).Dims;
 			var snappedMousePos = m_Editor.World.GetMouseSnappedPosition();
-			CursorSprite.Position = snappedMousePos + 0.5f * m_Editor.World.CellWidth * (Vector2)dims;
+			CursorSprite.Position = snappedMousePos + 0.5f * m_Editor.World.CellWidth * (Vector2)m_Info.Dims;
 			var mgloc = m_Editor.World.GetMouseGridLocation();
-			CursorSprite.SelfModulate = Unit.CanFitIn(m_Editor.World, mgloc, dims, Dir)
+			CursorSprite.SelfModulate = Unit.CanFitIn(m_Editor.World, mgloc, m_Info.Dims, Dir)
 				? Godot.Colors.White * 0.7f
 				: Godot.Colors.Red   * 0.7f;
 		}

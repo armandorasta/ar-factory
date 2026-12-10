@@ -27,7 +27,9 @@ public partial class TestHandler : Godot.Node
 	public bool IsPrintOrphanNodes { get; set; } = false;
 	public bool IsStopOnFirstFail { get; set; } = false;
 
+#if TEST
 	private Task? m_WholeProgramTask;
+#endif
 	private int m_OrphanCount = 0;
 
 
@@ -53,10 +55,12 @@ public partial class TestHandler : Godot.Node
 
 	public override void _Process(double dt)
 	{
+#if TEST
 		if (m_WholeProgramTask!.IsCompleted)
 		{
 			GetTree().Quit();
 		}
+#endif
 	}
 
 	private async Task RunTestsImpl()

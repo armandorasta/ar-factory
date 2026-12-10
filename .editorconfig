@@ -5,3 +5,4 @@ charset = utf-8
 
 [*.cs]
 dotnet_diagnostic.IDE0001.severity = none
+dotnet_diagnostic.IDE0010.severity = warning

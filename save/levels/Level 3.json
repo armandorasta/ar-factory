@@ -2,11 +2,14 @@
   "Version": 1,
   "Name": "Level 3",
   "IsVerified": true,
-  "AvailableUnits": [],
+  "AvailableUnits": [
+    9,
+    7
+  ],
   "WorldElem": {
     "Dimensions": {
-      "X": 15,
-      "Y": 10
+      "X": 10,
+      "Y": 7
     }
   },
   "UniManElem": {
