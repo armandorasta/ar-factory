@@ -266,7 +266,7 @@ public readonly struct CommandRunner() : IDestroyable
 		public void Pend(IEnumerable<IEnumerable<Command>> newSequence, int startIndex = 0)
 		{
 			Debug.Assert(0 <= startIndex && startIndex <= Groups.Count);
-			Debug.AssertNotNull(PenderUnit);
+			Debug.Assert(PenderUnit is not null);
 
 			var i = startIndex;
 			foreach (var ng in newSequence)

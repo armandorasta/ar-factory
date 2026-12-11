@@ -238,7 +238,7 @@ public class UnitManager : IDestroyable
 	public void OnExtensionParent_Destoryed(UnitExtension ext)
 	{
 		// Debug.Assert(m_Extensions.ContainsKey(ext.Parent));
-		// Debug.AssertRefEq(m_Extensions[ext.Parent], ext);
+		// Debug.Assert(object.ReferenceEquals(m_Extensions[ext.Parent], ext));
 		m_Extensions.Remove(ext.Parent);
 		World.QueueRedraw();
 	}
@@ -370,9 +370,8 @@ public class UnitManager : IDestroyable
 
 	public void Deserialize(JsonElement elem)
 	{
-		var data = Serializer.Deserialize<UnitManagerSerializationData>(elem);
-		Debug.AssertNotNull(data);
-		foreach (var su in data!.Units)
+		var data = Debug.AsNonNull(Serializer.Deserialize<UnitManagerSerializationData>(elem));
+		foreach (var su in data.Units)
 		{
 			Serializer.DeserializeUnit(su.TypeName, su.Elem, this);
 		}
@@ -571,7 +570,7 @@ public class UnitManager : IDestroyable
 
 		public override void OnDraw()
 		{
-			Debug.AssertNotNull(m_Partner);
+			Debug.Assert(m_Partner is not null);
 			// if (m_Partner.TryGetTarget(out var ptner) )
 			if (m_Partner.TryGetTarget(out var ptner) 
 				&& GodotObject.IsInstanceValid(ptner) 
@@ -597,7 +596,7 @@ public class UnitManager : IDestroyable
 		// We are gonna assume this is a valid link always...		
 		public override JsonElement SerializeToElement()
 		{
-			Debug.AssertNotNull(m_Partner);
+			Debug.Assert(m_Partner is not null);
 			var res = m_Partner.TryGetTarget(out var ptner);
 			Debug.Assert(res);
 			Debug.Assert(GodotObject.IsInstanceValid(ptner) && !ptner.IsQueuedForDeletion());
@@ -628,7 +627,7 @@ public class UnitManager : IDestroyable
 
 		public override void OnDraw()
 		{
-			Debug.AssertNotNull(m_OutputRef);
+			Debug.Assert(m_OutputRef is not null);
 			if (m_OutputRef.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
 			{
 				var cellSize = Parent.World.GetCellSize();
@@ -642,7 +641,7 @@ public class UnitManager : IDestroyable
 
 		public override void OnCommandsPended(Simulator.PendProxy pender)
 		{
-			Debug.AssertNotNull(m_OutputRef);
+			Debug.Assert(m_OutputRef is not null);
 			var res = m_OutputRef.TryGetTarget(out var output);
 			// We are gonna assume there will always be an output.
 			// This kinda defeats the purpose of making it a weak ref tho xd.
@@ -665,7 +664,7 @@ public class UnitManager : IDestroyable
 
 		public override JsonElement SerializeToElement()
 		{
-			Debug.AssertNotNull(m_OutputRef);
+			Debug.Assert(m_OutputRef is not null);
 			var res = m_OutputRef.TryGetTarget(out var output);
 			Debug.Assert(res);
 			Debug.Assert(GodotObject.IsInstanceValid(output));

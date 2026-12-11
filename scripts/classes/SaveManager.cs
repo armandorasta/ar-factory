@@ -141,7 +141,7 @@ public static class SaveManager
 		}
 
 		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-		Debug.AssertNotNull(dir, Godot.DirAccess.GetOpenError().ToString());
+		Debug.Assert(dir is not null, Godot.DirAccess.GetOpenError().ToString());
 		var bNeedToSave = CheckAndAddManuallyAddedLevels(dir);
 		Debug.PrintVerbose($"Main level registry has a total of {ms_InternalEditHeaders!.Count} levels");
 		return bNeedToSave;

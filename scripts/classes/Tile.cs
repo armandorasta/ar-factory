@@ -28,7 +28,7 @@ public class Tile : IDestroyable
 	{
 		get
 		{
-			Debug.AssertNotNull(m_Item);
+			Debug.Assert(m_Item is not null);
 			return m_Item!;
 		}	
 	}
@@ -41,7 +41,7 @@ public class Tile : IDestroyable
 	{ 
 		get 
 		{
-			Debug.AssertNotNull(m_Owner);
+			Debug.Assert(m_Owner is not null);
 			return m_Owner!;
 		}
 		set
@@ -246,7 +246,7 @@ public class Tile : IDestroyable
 	/// </summary>
 	public void _SetItemUnsafe(Item newItem, bool bOverride = false)
 	{
-		Debug.AssertEq(newItem.GetParent(), null, "Use 'WorldPanel.SpawnItem' or 'WorldPanel.InstallItem'");
+		Debug.Assert(newItem.GetParent() is null, "Use 'WorldPanel.SpawnItem' or 'WorldPanel.InstallItem'");
 		Debug.Assert(!ReferenceEquals(newItem.ParentTile, this), 
 			"For now SetItemUnsafe will crash when called twice on the same tile");
 		Debug.Assert(bOverride || !HasItem());

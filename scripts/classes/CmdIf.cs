@@ -57,7 +57,7 @@ public sealed class CmdIf : Command
 		: base(1)
 	{
 		Debug.Assert(Item.IsValueWithinRange(cmpVal));
-		Debug.AssertNotNull(trueBranch);
+		Debug.Assert(trueBranch is not null);
 
 		GLocation = gloc;
 		Check = check;

@@ -178,7 +178,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// <returns>The installed tile, or null when it fails</returns>
 	public Tile InstallTile(Tile tl, Vector2I gloc, bool bOverride = false)
 	{
-		Debug.AssertNotNull(tl);
+		Debug.Assert(tl is not null);
 		Debug.Assert(IsWithin(gloc));
 		Debug.Assert(bOverride || !HasTileOn(gloc));
 		DeleteTile(gloc, true);
@@ -320,7 +320,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// </summary>
 	public Item? SpawnItem(Vector2I gloc, int value)
 	{
-		Debug.AssertNotNull(GetTileOrNull(gloc));
+		Debug.Assert(GetTileOrNull(gloc) is not null);
 		Debug.Assert(!GetTile(gloc)!.IsReserved());
 		
 		var tl = GetTile(gloc);
@@ -368,7 +368,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// </summary>
 	public Item? InstallItem(Item it, Vector2I gloc)
 	{
-		Debug.AssertNotNull(it); // No installing nulls!
+		Debug.Assert(it is not null); // No installing nulls!
 		Debug.Assert(it.GetParent() is null); // No associated world.
 		Debug.Assert(it.ParentTile is null);
 		Debug.Assert(HasTileOn(gloc));
@@ -590,7 +590,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	public void DeserializeAfterReady(JsonElement elem)
 	{
 		var data = Serializer.Deserialize<WorldPanelSerializationData>(elem);
-		Debug.AssertNotNull(data);
+		Debug.Assert(data is not null);
 		SetDimensions(data!.Dimensions);
 	}
 

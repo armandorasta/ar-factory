@@ -44,7 +44,7 @@ public sealed class CmdSlide : Command
 	/// </summary>
 	public bool TryMovingByOverlap(WorldPanel world)
 	{
-		Debug.AssertEq(m_StateFunc, HandleDefault);
+		Debug.Assert(m_StateFunc == HandleDefault);
 		Debug.Assert(TrackedItemRef is null); // Set in PrepTrackedItemForSlidingAnim.
 		Debug.Assert(world.HasTileOn(GetGridTo()));
 

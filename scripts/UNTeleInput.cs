@@ -57,7 +57,8 @@ public sealed partial class UNTeleInput : Unit
 		base._Draw();
 		if (m_MatchingOutRef is not null)
 		{
-			Debug.Assert(m_MatchingOutRef.TryGetTarget(out var tgt));
+			UNTeleOutput? tgt = null;
+			Debug.Assert(m_MatchingOutRef.TryGetTarget(out tgt));
 			DrawLine(0.5f*World.GetCellSize(), tgt.Position - Position + 0.5f*World.GetCellSize(), Godot.Colors.Cyan);
 		}
 	}

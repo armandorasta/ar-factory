@@ -11,14 +11,16 @@ public class Key(UNSlider tgt)
 
 	public void OnItemLeave(UNSlider parent)
 	{
-		Debug.Assert(m_Target!.TryGetTarget(out var tgt));
+		UNSlider? tgt = null;
+		Debug.Assert(m_Target!.TryGetTarget(out tgt));
 		tgt.Unlock();
 	}
 
 	public void DebugDraw(UNSlider parent)
 	{
-		Debug.AssertNotNull(m_Target);
-		Debug.Assert(m_Target!.TryGetTarget(out var tgt));
+		Debug.Assert(m_Target is not null);
+		UNSlider? tgt = null;
+		Debug.Assert(m_Target!.TryGetTarget(out tgt));
 		var world = parent.World;
 		var cellSize = world.GetCellSize();
 

@@ -53,7 +53,7 @@ public class Serializer
 		case nameof(UNBin):
 		{
 			var data = Deserialize<UNBinSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceBin(data!.GL);
 			u.DeserializeAfterReady(data);
 			break;
@@ -61,7 +61,7 @@ public class Serializer
 		case nameof(UNCloner):
 		{
 			var data = Deserialize<UNClonerSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceCloner(data!.GL, data.Dir, data.Rate);
 			u.DeserializeAfterReady(data);
 			break;
@@ -69,7 +69,7 @@ public class Serializer
 		case nameof(UNSlider):
 		{
 			var data = Deserialize<UNSliderSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceSlider(data!.GL, data.Dir, data.Rate);
 			u.DeserializeAfterReady(data);
 			break;
@@ -77,7 +77,7 @@ public class Serializer
 		case nameof(UNUpdater):
 		{
 			var data = Deserialize<UNUpdaterSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceUpdater(data!.GL, data.Dir, data.Rate, data.UpType);
 			u.DeserializeAfterReady(data);
 			break;
@@ -85,7 +85,7 @@ public class Serializer
 		case nameof(UNSupplier):
 		{
 			var data = Deserialize<UNSupplierSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceSupplier(data!.GL, data.Dir, data.Rate, data.Sequence!);
 			u.DeserializeAfterReady(data);
 			break;
@@ -93,7 +93,7 @@ public class Serializer
 		case nameof(UNDemander):
 		{
 			var data = Deserialize<UNDemanderSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceDemander(data!.GL, data.Dir, data.Sequence!);
 			u.DeserializeAfterReady(data);
 			break;
@@ -101,7 +101,7 @@ public class Serializer
 		case nameof(UNBranch):
 		{
 			var data = Deserialize<UNBranchSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceBranch(data!.GL, data.Dir, data.Rate, data.Check, data.CmpValue);
 			u.DeserializeAfterReady(data);
 			break;
@@ -109,7 +109,7 @@ public class Serializer
 		case nameof(UNCombiner):
 		{
 			var data = Deserialize<UNCombinerSerializationData>(elem);
-			Debug.AssertNotNull(data);
+			Debug.Assert(data is not null);
 			var u = uniMan.PlaceCombiner(data!.GL, data.Dir, data.Rate, data.Operation);
 			u.DeserializeAfterReady(data);
 			break;
@@ -139,7 +139,7 @@ public class Serializer
 		{
 			var (data, parent) = DeserializeUnitExtensionBase<UEConnectorSerializationData>(elem, uniMan);
 			var partnerUnit = uniMan.GetUnit(data!.PartnerGL);
-			Debug.AssertNotNull(parent);
+			Debug.Assert(parent is not null);
 			uniMan.AttachExtension(new UnitManager.UEConnector(parent!, partnerUnit!));
 			break;
 		}
@@ -147,8 +147,8 @@ public class Serializer
 		{
 			var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
 			var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
-			Debug.AssertNotNull(parent);
-			uniMan.AttachExtension(new UnitManager.UETeleporter((parent as UNSlider)!, partnerUnit!, data.Delay));
+			Debug.Assert(parent is not null);
+			uniMan.AttachExtension(new UnitManager.UETeleporter(Debug.Cast<UNSlider>(parent), partnerUnit!, data.Delay));
 			break;
 		}
 		default:
@@ -160,9 +160,9 @@ public class Serializer
 		where TData : UnitExtensionSerializationData
 	{
 		var data = Deserialize<TData>(elem);
-		Debug.AssertNotNull(data);
+		Debug.Assert(data is not null);
 		var parent = uniMan.GetUnit(data!.ParentGL);
-		Debug.AssertNotNull(parent);
+		Debug.Assert(parent is not null);
 		return (data!, parent!);
 	}
 

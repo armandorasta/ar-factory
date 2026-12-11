@@ -22,6 +22,7 @@ public static class InputManager
 		// Editor
 		public const string EdRotate = "ed_rotate";
 		public const string EdDelete = "ed_delete";
+		public const string EdSelect = "ed_select";
 		public const string EdRotationToolNorm = "ed_rotation_tool_norm";
 		public const string EdRotationToolAlt = "ed_rotation_tool_alt";
 		public const string EdUnitPick = "ed_unit_pick";
@@ -34,4 +35,11 @@ public static class InputManager
 		
 		#endregion .User-Defined
 	}
+
+	public static bool IsAction(Godot.InputEvent ev, string name) 
+		=> ev.IsAction(name, exactMatch: true);
+	public static bool IsActionPressed(Godot.InputEvent ev, string name) 
+		=> ev.IsActionPressed(name, exactMatch: true);
+	public static bool IsActionReleased(Godot.InputEvent ev, string name) 
+		=> ev.IsActionReleased(name, exactMatch: true);
 }

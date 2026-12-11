@@ -31,7 +31,7 @@ public partial class Item : Node2D, IDestroyable
 	{
 		get
 		{
-			Debug.AssertNotNull(m_ParentTile);
+			Debug.Assert(m_ParentTile is not null);
 			return m_ParentTile!.GLocation;
 		}
 	}
@@ -89,8 +89,8 @@ public partial class Item : Node2D, IDestroyable
 	/// </summary>
 	public void _SetParentTileUnsafe(Tile newParent)
 	{
-		Debug.AssertEq(GetParent(), null, "Use 'WorldPanel.SpawnItem' or 'WorldPanel.InstallItem'");
-		Debug.AssertRefEq(newParent.Item, this);
+		Debug.Assert(GetParent() is null, "Use 'WorldPanel.SpawnItem' or 'WorldPanel.InstallItem'");
+		Debug.Assert(object.ReferenceEquals(newParent.Item, this));
 		m_ParentTile = newParent;
 	}
 
@@ -99,10 +99,10 @@ public partial class Item : Node2D, IDestroyable
 	/// </summary>
 	internal void _OnExtractItem()
 	{
-		Debug.AssertNotNull(m_ParentTile);
+		Debug.Assert(m_ParentTile is not null);
 		Debug.Assert(m_ParentTile!.HasItem());
-		Debug.AssertRefEq(m_ParentTile.Item, this);
-		Debug.AssertNotNull(GetParent());
+		Debug.Assert(object.ReferenceEquals(m_ParentTile.Item, this));
+		Debug.Assert(GetParent() is not null);
 		GetParent().RemoveChild(this);
 		m_ParentTile = null;
 	}
@@ -114,7 +114,7 @@ public partial class Item : Node2D, IDestroyable
 	/// </summary>
 	public void SyncPosWithGrid(WorldPanel world)
 	{
-		Debug.AssertNotNull(m_ParentTile);
+		Debug.Assert(m_ParentTile is not null);
 		Position = world.GridToPos(m_ParentTile!.GLocation);
 	}
 

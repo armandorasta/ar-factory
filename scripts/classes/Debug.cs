@@ -4,6 +4,8 @@ using System.IO;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using ArTest;
 
 namespace ArFactory;
 
@@ -63,92 +65,64 @@ internal static class Debug
 	public static bool IsInitialized() => ms_TreePtr is not null;
 
 	#region .Assertions
-	
-	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty]
-	[StackTraceHidden] 
-	public static void Assert([DoesNotReturnIf(false)] bool cond, string? msg = null)
-	{
-		AssertImpl(cond, $"Assertion Failed!", msg);
-	}
-
-	/// <summary>
-	/// Asserts: <paramref name="subject"/> is an instance of <paramref name="expectedType"/>.
-	/// </summary>
-	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty] 
-	[StackTraceHidden] 
-	public static void AssertIs(object? subject, Type expectedType, string? msg = null)
-	{
-		AssertImpl(expectedType.IsInstanceOfType(subject), 
-			$"AssertIs: expected '{subject.GetType()}' but got '{expectedType}'.", 
-			msg);
-	}
-
-	/// <summary>
-	/// Asserts the <paramref name="testValue"/> is equal to <paramref name="target"/> using the
-	/// equality operator. Use <seealso cref="AssertRefEq"/> for reference comparison.
-	/// </summary>
-	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty] 
-	[StackTraceHidden] 
-	public static void AssertEq<T>(T? testValue, T? target, string? msg = null)
-	{
-		AssertImpl(EqualityComparer<T>.Default.Equals(testValue, target),
-			$"AssertEq: expected '{target}' but got '{testValue}'.", 
-			msg);
-	}
-
-	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty] 
-	[StackTraceHidden] 
-	public static void AssertRefEq<T>(T? testValue, T? target, string? msg = null)
-	{
-		AssertImpl(object.ReferenceEquals(testValue, target),
-			$"AssertEq: expected '{target}' but got '{testValue}'.", 
-			msg);
-	}
-
-	[Conditional("ASSERTIONS")]
-	[DebugAssertionDebuggerVisibilty]
-	[StackTraceHidden] 
-	public static void AssertNotNull(object? testValue, string? msg = null)
-	{
-		AssertImpl(testValue is not null, "AssertNotNull: Expected non-null.", msg);
-	}
 
 	[Conditional("ASSERTIONS")]
 	[DebuggerHidden]
 	[StackTraceHidden] 
-	private static void AssertImpl([DoesNotReturnIf(false)] bool bMustBe, string specialMsg, string? userMsg)
+	public static void Assert(
+		[DoesNotReturnIf(false)] bool bMustBe, 
+		string? userMsg = null,
+		[CallerArgumentExpression(nameof(bMustBe))] string? expr = null)
 	{
 		if (!bMustBe)
 		{
 #if TEST
-			throw new InvalidOperationException($"Debug assertion failed: {specialMsg}");
+			throw new InvalidOperationException($"Debug assertion failed: {expr}");
 #else
-			GD.PrintErr($"\n{specialMsg}");
+			GD.PrintErr($"{AnsiColors.Red}ASSERTION FAILED: {expr}");
 			if (!string.IsNullOrEmpty(userMsg))
 			{
 				GD.PrintErr($"Message: {userMsg}");
 			}
 
-
-			PrintStackTrace(3);
-			// GD.PushError($"Assertion Failed! {msg}");
+			PrintStackTrace(2);
+			GD.PrintErr(AnsiColors.Reset);
 			ms_TreePtr?.Quit();
 #endif
 		}
 	}
 
 	#endregion .Assertions
+	#region .Other Assertions
+	
+	/// <summary>
+	/// Crashes the program in debug if the value is null, does nothing in release.
+	/// </summary>
+	[StackTraceHidden] 
+	public static T AsNonNull<T>([NotNull] T? testValue)
+	{
+		Assert(testValue is not null);
+		return testValue!;
+	}
+
+	/// <summary>
+	/// Crashes the program in debug if the cast fails, but returns null in release.
+	/// </summary>
+	[StackTraceHidden] 
+	public static T Cast<T>(object? testValue)
+	{
+		Assert(testValue is T);
+		return ((T)testValue)!;
+	}
+
+	#endregion .Other Assertions
 	#region .Printing
 
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Error"/> or higher.<br/>
 	/// Unlike the others, this calls <see cref="GD.PrintErr"/>.
 	/// </summary>
-	[Conditional("ASSERTIONS")]
+	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
 	public static void PrintError(string what)
 	{
@@ -158,7 +132,7 @@ internal static class Debug
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Warning"/> or higher.
 	/// </summary>
-	[Conditional("ASSERTIONS")]
+	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
 	public static void PrintWarning(string what)
 	{
@@ -168,7 +142,7 @@ internal static class Debug
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Info"/> or higher.
 	/// </summary>
-	[Conditional("ASSERTIONS")]
+	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
 	public static void PrintInfo(string what)
 	{
@@ -178,7 +152,7 @@ internal static class Debug
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Verbose"/>.
 	/// </summary>
-	[Conditional("ASSERTIONS")]
+	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
 	public static void PrintVerbose(string what)
 	{
@@ -188,7 +162,6 @@ internal static class Debug
 	#endregion .Printing
 	#region .Other
 
-	[Conditional("ASSERTIONS")]
 	[StackTraceHidden]
 	private static void PrintStackTrace(int nSkippedFrames = 1, bool includeGodotShit = false)
 	{
@@ -215,7 +188,7 @@ internal static class Debug
 			var line = frame.GetFileLineNumber();
 			var col = frame.GetFileColumnNumber();
 
-			GD.PrintErr($"[{i + 1}] (class {clazz}) {meth} ({file}:{line}:{col})");
+			GD.PrintErr($"{AnsiColors.Red}[{i + 1}] (class {clazz}) {meth} ({file}:{line}:{col})");
 		}
 	}
 	
