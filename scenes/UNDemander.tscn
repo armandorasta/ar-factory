@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bphindl43xahl"]
 
-[ext_resource type="Script" uid="uid://c0ibucqoxbqwk" path="res://scripts/UNDemander.cs" id="1_yyc2y"]
+[ext_resource type="Script" uid="uid://c0ibucqoxbqwk" path="res://scenes/UNDemander.cs" id="1_yyc2y"]
 [ext_resource type="Texture2D" uid="uid://cx16bnx8m4co" path="res://resources/demander.png" id="2_kj6yb"]
 
 [node name="Demander" type="Node2D" unique_id=2081016730]

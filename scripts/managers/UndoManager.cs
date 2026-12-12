@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 
 namespace ArFactory;
 using Vector2I = Godot.Vector2I;
@@ -34,8 +35,8 @@ public class UndoManager(Editor parentEditor)
 		else Debug.Assert(false);
 	}
 
-	public void PushToLastGroupExec(EditorOperation newOp) => PushToLastExec([newOp]);
-	public void PushToLastExec(IEnumerable<EditorOperation> newGroup)
+	public void PushToLastGroupExec(EditorOperation newOp) => PushToLastGroupExec([newOp]);
+	public void PushToLastGroupExec(IEnumerable<EditorOperation> newGroup)
 	{
 		PushToLast(newGroup);
 		foreach (var op in newGroup) 
@@ -144,21 +145,39 @@ public class EOUnitDeletion(Vector2I gloc) : EditorOperation
 /// <summary>
 /// Moves a unit from a tile to another, or to the same tile it's in.
 /// </summary>
-public class EOUnitMove(Vector2I gfrom, Vector2I gto) : EditorOperation
+public class EOUnitMove(Rect2I rect, Vector2I offset) : EditorOperation
 {
-	public Vector2I SrcGL = gfrom;
-	public Vector2I DestGL = gto;
-
-	public override void Do(Editor editor) => Move(editor, SrcGL, DestGL);
-	public override void Undo(Editor editor) => Move(editor, DestGL, SrcGL);
-
-	private void Move(Editor editor, Vector2I from, Vector2I to)
+	public static EOUnitMove MakeSingle(Vector2I gfrom, Vector2I gto)
 	{
-		var tgtUnit = editor.UniMan.GetUnit(from);
-		Debug.Assert(tgtUnit is not null);
-		tgtUnit!.Deconstruct();
-		tgtUnit.SetGLocation(to);
-		tgtUnit.Construct();
+		return new(new Rect2I(gfrom, Vector2I.One), gto - gfrom);
+	}
+
+	public Rect2I Rect = rect;
+	public Vector2I Offset = offset;
+
+	public override void Do(Editor editor) => Move(editor, Rect.Position, Offset);
+	public override void Undo(Editor editor) => Move(editor, Rect.Position + Offset, -Offset);
+
+	private void Move(Editor editor, Vector2I from, Vector2I offset)
+	{
+		var allUnits = new List<Unit>();
+		for (var y = from.Y; y < from.Y + Rect.Size.Y; ++y)
+		{
+			for (var x = from.X; x < from.X + Rect.Size.X; ++x)
+			{
+				if (editor.UniMan.GetUnit(new Vector2I(x, y)) is { } tgtUnit)
+				{
+					tgtUnit.Deconstruct();
+					allUnits.Add(tgtUnit);
+				}
+			}
+		}
+
+		foreach (var u in allUnits)
+		{
+			u.SetGLocation(u.GLocation + offset);
+			u.Construct();
+		}
 	}
 }
 

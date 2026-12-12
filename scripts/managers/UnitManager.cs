@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArFactory.Serialization;
@@ -141,14 +142,7 @@ public class UnitManager : IDestroyable
 	/// </summary>
 	public Unit? GetUnit(Vector2I gloc)
 	{
-		foreach (var u in m_Units)
-		{
-			if (u.IsWithin(gloc))
-			{
-				return u;
-			}
-		}
-		return null;
+		return m_Units.FirstOrDefault(u => u.IsWithin(gloc));
 	}
 
 	public TUnit? GetUnit<TUnit>(Vector2I gloc) where TUnit : Unit => GetUnit(gloc) as TUnit;

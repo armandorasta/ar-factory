@@ -38,30 +38,14 @@ public class Tile : IDestroyable
 	/// behaviour is not desired.
 	/// </summary>
 	public ITileOwner Owner
-	{ 
-		get 
+	{
+		private set => m_Owner = value;
+		get
 		{
 			Debug.Assert(m_Owner is not null);
 			return m_Owner!;
 		}
-		set
-		{
-			if (m_Owner is not null)
-			{
-				if (m_Owner.TakeAwayTile(this) is false)
-				{
-					Debug.Assert(false);
-				}
-			}
-
-			m_Owner = value;
-			if (value.RecieveTile(this) is false)
-			{
-				Debug.Assert(false);
-			}
-		}
 	}
-
 
 	// Privates
 	public ITileOwner? m_Owner;
@@ -134,12 +118,23 @@ public class Tile : IDestroyable
 	{
 		if (m_Owner is not null)
 		{ 
-			if (!m_Owner.TakeAwayTile(this))
-			{
-				Debug.Assert(false);
-			}
+			var bTakeWayTileSuccess = m_Owner.TakeAwayTile(this);
+			Debug.Assert(bTakeWayTileSuccess);
 			m_Owner = null;
 		}
+	}
+
+	public void TranferOwnership(ITileOwner newOwner)
+	{
+		if (m_Owner is not null)
+		{
+			var bTakeWayTileSuccess = m_Owner.TakeAwayTile(this);
+			Debug.Assert(bTakeWayTileSuccess);
+		}
+
+		m_Owner = newOwner;
+		var bRecieveTileSuccess = newOwner.RecieveTile(this);
+		Debug.Assert(bRecieveTileSuccess);
 	}
 
 	/// <summary>

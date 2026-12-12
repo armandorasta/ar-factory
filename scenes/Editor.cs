@@ -20,6 +20,9 @@ public partial class Editor : Godot.Node2D
 	[NodePath("WorldPanel")]
 	public WorldPanel World = null!;
 
+	[NodePath("%SelectionPanel")]
+	public SelectionPanel SelePanel = null!;
+
 	#region .Top Panel
 
 	[NodePath("HUDLayer/TopPanel/HBox/MenuBar")]
@@ -107,14 +110,7 @@ public partial class Editor : Godot.Node2D
 	private bool m_bPlayTesting;
 	private bool m_bVerified;
 
-
-	private Vector2I m_SelectionTL = new(-1, -1);
-
-
 	#endregion .Non-Static Fields
-
-
-
 	#region .Editor Specific Info
 
 	public static UnitInfoForEditor GetUnitInfoForEditor(UnitTypeId id)
@@ -183,6 +179,7 @@ public partial class Editor : Godot.Node2D
 	{
 		this.BindNodesUsingReflection();
 		InitState();
+		InitSelePanel();
 		InitUniMan();
 		InitSimy();
 		InitWorldCam();
@@ -215,6 +212,13 @@ public partial class Editor : Godot.Node2D
 		WorldCam.Position = (Vector2)GetWindow().Size * 0.5f;
 		WorldCam.MaxZoom = 1.0f;
 		WorldCam.MinZoom = 0.3f;
+	}
+
+	private void InitSelePanel()
+	{
+		// TODO: Deal with this!!!
+		SelePanel.SetupAfterReady(World);
+		SelePanel.Hide();
 	}
 
 	private void InitUniMan()
@@ -707,6 +711,7 @@ public partial class Editor : Godot.Node2D
 	{
 		if (bForce || newState.GetType() != m_CurrState.GetType())
 		{
+			m_CurrState.SwitchAwayTo(newState);
 			m_CurrState = newState;
 			m_CurrState.SyncButtStates();
 		}
@@ -730,6 +735,7 @@ public partial class Editor : Godot.Node2D
 	#region .Inner Classes
 	#region .States
 
+	// TODO: Add transistion functions.
 	private abstract class EditorState(Editor parent)
 	{
 		protected readonly Editor m_Editor = parent;
@@ -738,12 +744,8 @@ public partial class Editor : Godot.Node2D
 		public abstract void OnUnhandledInput(Godot.InputEvent ev);
 
 		public virtual void OnProcess(double dt) { }
-
+		public virtual void SwitchAwayTo(EditorState newState) { }
 		public virtual bool CanDoCtrlZ() => false;
-		protected void SetState(EditorState newState)
-		{
-			m_Editor.SetState(newState);
-		}
 
 		protected void HideEverythingForButtSync()
 		{
@@ -759,6 +761,11 @@ public partial class Editor : Godot.Node2D
 			m_Editor.CursorSprite?.Hide();
 			m_Editor.UnitPlacerPanel.Hide();
 		}
+		
+		protected void SetState(EditorState newState)
+		{
+			m_Editor.SetState(newState);
+		}
 	}
 
 	/// <summary>
@@ -773,14 +780,15 @@ public partial class Editor : Godot.Node2D
 
 	private class ESIdle(Editor parent) : EditorState(parent), ISimulationState
 	{
+		public SelectionPanel SelePanel => m_Editor.SelePanel;
+
+		// TODO: change this into a state machine.
+		// idk what I am gonna do exactly, either another state just like ESIdle, or a sub state-machine.
+
 		/// <summary>
 		/// Used to group deletions on the stack.
 		/// </summary>
 		private bool m_bDeleting = false;
-		private bool m_bSelecting = false;
-		private Vector2I m_SelectionStart = new(-1, -1);
-		private Vector2I m_SelectionTL = new(-1, -1);
-		private Vector2I m_SelectionBR = new(-1, -1);
 
 		public override bool CanDoCtrlZ() => !m_bDeleting;
 
@@ -892,18 +900,6 @@ public partial class Editor : Godot.Node2D
 					break;
 				}
 			}
-			else if (InputManager.IsAction(ev, InputManager.Names.EdDelete))
-			{
-				if (ev.IsPressed())
-				{
-					m_bDeleting = true;
-					m_Editor.UndoMan.BeginNewGroup();
-				}
-				else if (ev.IsReleased())
-				{
-					m_bDeleting = false;	
-				}
-			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdUnitPick))
 			{
 				if (m_Editor.UniMan.GetUnit(m_Editor.World.GetMouseGridLocation()) is { } u)
@@ -919,16 +915,21 @@ public partial class Editor : Godot.Node2D
 					}
 				}
 			}
+			else if (InputManager.IsAction(ev, InputManager.Names.EdDelete))
+			{
+				if (ev.IsPressed())
+				{
+					m_bDeleting = true;
+					m_Editor.UndoMan.BeginNewGroup();
+				}
+				else if (ev.IsReleased())
+				{
+					m_bDeleting = false;	
+				}
+			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdSelect))
 			{
-				m_SelectionTL = m_SelectionBR = m_SelectionStart = m_Editor.World.GetMouseGridLocation();
-				Debug.PrintVerbose($"Selecting from {m_SelectionTL}");
-				m_bSelecting = true;
-			}
-			else if (InputManager.IsActionReleased(ev, InputManager.Names.EdSelect))
-			{
-				Debug.PrintVerbose($"Selected area between {m_SelectionTL} and {m_SelectionBR}");
-				m_bSelecting = false;
+				SetState(new ESSelectingRegion(m_Editor));
 			}
 		}
 
@@ -941,12 +942,6 @@ public partial class Editor : Godot.Node2D
 				{
 					m_Editor.UndoMan.PushToLastGroupExec(new EOUnitDeletion(mgloc));
 				}
-			}
-			else if (m_bSelecting)
-			{
-				var mgloc = m_Editor.World.GetMouseGridLocation();
-				m_SelectionTL = m_SelectionStart.Min(mgloc);
-				m_SelectionBR = m_SelectionStart.Max(mgloc);
 			}
 		}
 
@@ -991,6 +986,190 @@ public partial class Editor : Godot.Node2D
 			m_Editor.AddChild(men);
 			men.Position = (Vector2I)m_Editor.GetViewport().GetMousePosition();
 			men.Popup();
+		}
+	}
+
+	private class ESSelectingRegion : EditorState
+	{
+		public SelectionPanel SelePanel => m_Editor.SelePanel;
+
+		private Vector2I m_SelectionStart;
+		private Vector2I m_SelectionTL;
+		private Vector2I m_SelectionBR;
+
+		public ESSelectingRegion(Editor parent) : base(parent)
+		{
+			var mgloc = m_Editor.World.GetMouseGridLocation();
+			m_SelectionStart =
+			m_SelectionTL =
+			m_SelectionBR = mgloc;
+			SelePanel.Show();
+			Debug.PrintVerbose($"Selecting from {m_SelectionTL}");
+		}
+
+
+		public override void OnUnhandledInput(InputEvent ev)
+		{
+			if (InputManager.IsActionReleased(ev, InputManager.Names.EdSelect))
+			{
+				Debug.PrintVerbose($"Selected area between {m_SelectionTL} and {m_SelectionBR}");
+				SetState(new ESSelectionMode(m_Editor));
+			}
+		}
+
+		public override void SyncButtStates()
+		{
+			// Inherits what's in ESIdle
+		}
+
+		public override void OnProcess(double dt)
+		{
+			var mgloc = m_Editor.World.GetMouseGridLocation();
+			m_SelectionTL = m_SelectionStart.Min(mgloc);
+			m_SelectionBR = m_SelectionStart.Max(mgloc);
+
+			SelePanel.Position = m_Editor.World.GridToPos(m_SelectionTL);
+			SelePanel.Size = m_Editor.World.GridToPos(m_SelectionBR - m_SelectionTL + Vector2I.One);
+		}
+	}
+
+	private class ESSelectionMode : EditorState
+	{
+		public SelectionPanel SelePanel => m_Editor.SelePanel;
+
+		private bool m_dDragging = false;
+		private bool m_bValidPlacement = false; // Units can move here.
+		
+		/// <summary>
+		/// <c>Panel gloc - Mouse gloc</c> when dragging started.
+		/// </summary>
+		private Vector2I m_DragOffset;
+		
+		/// <summary>
+		/// The panel's gloc when the mouse started dragging. Has to be stored sparately because the mouse desyncs
+		/// with the panel when it goes out of bounds since the selection is clamped to the world.
+		/// </summary>
+		private Vector2I m_DragBeginGL;
+
+		private readonly List<Unit> m_DraggedUnits = [];
+
+		public ESSelectionMode(Editor parent) : base(parent)
+		{
+			var tl = SelePanel.GL;
+			var bl = tl + SelePanel.Dimesions;
+			for (var y = tl.Y; y < bl.Y; ++y)
+			{
+				for (var x = tl.X; x < bl.X; ++x)
+				{
+					if (m_Editor.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
+					{
+						m_DraggedUnits.Add(u);
+					}
+				}
+			}
+		}
+
+		public override void SwitchAwayTo(EditorState newState)
+		{
+			SelePanel.Hide();
+		}
+
+		public override void OnUnhandledInput(InputEvent ev)
+		{
+			if (InputManager.IsActionPressed(ev, InputManager.Names.EdCancelSelection))
+			{
+				SetState(new ESIdle(m_Editor));
+				Debug.PrintVerbose("Cancelled selection");
+			}
+			else if (InputManager.IsAction(ev, InputManager.Names.LeftClick))
+			{
+				if (ev.IsPressed())
+				{
+					if (SelePanel.GetRect().HasPoint(m_Editor.GetLocalMousePosition()))
+					{
+						m_dDragging = true;
+						var mgloc = m_Editor.World.GetMouseGridLocation();
+						m_DragBeginGL = SelePanel.GL;
+						m_DragOffset = m_DragBeginGL - mgloc;
+						Debug.PrintVerbose($"Started dragging at {mgloc}");
+					}
+				}
+				else if (ev.IsReleased())
+				{
+					if (m_dDragging)
+					{
+						m_dDragging = false;
+						Debug.PrintVerbose("Stopped dragging");
+						if (m_bValidPlacement)
+						{
+							m_Editor.UndoMan.BeginNewGroup();
+							m_Editor.UndoMan.PushToLastGroupExec(new EOUnitMove(
+								new Rect2I(m_DragBeginGL, SelePanel.Dimesions), SelePanel.GL - m_DragBeginGL));
+						}
+						else
+						{
+							SelePanel.GL = m_DragBeginGL;
+							SetValidPlacement(true);
+						}
+					}
+				}
+			}
+		}
+
+		public override void OnProcess(double dt)
+		{
+			if (m_dDragging)
+			{
+				var umclampedGL = m_Editor.World.GetMouseGridLocation() + m_DragOffset;
+				var potGL = umclampedGL.Clamp(Vector2I.Zero, m_Editor.World.Dimensions);
+				if (potGL != m_Editor.World.PosToGrid(SelePanel.Position))
+				{
+					ValidatePlacement(potGL);
+					SelePanel.GL = potGL;
+				}
+			}
+		}
+
+		private void ValidatePlacement(Vector2I potGL)
+		{
+			var beginRect = new Rect2I(m_DragBeginGL, SelePanel.Dimesions);
+			var offset = potGL - beginRect.Position;
+			var bValid = true;
+			for (var y = beginRect.Position.Y; y < beginRect.Position.Y + beginRect.Size.Y; ++y)
+			{
+				for (var x = beginRect.Position.X; x < beginRect.Position.X + beginRect.Size.X; ++x)
+				{
+					var vec = new Vector2I(x, y);
+					if (beginRect.HasPoint(vec + offset))
+					{
+						continue; // Don't compare moving units against themselves!
+					}
+					if (m_Editor.UniMan.GetUnit(new Vector2I(x, y)) is { } u 
+						&& !u.CanFitIn(u.GLocation + offset))
+					{
+						bValid = false;
+						break;
+					}
+				}
+			}
+
+			SetValidPlacement(bValid);
+		}
+
+		private void SetValidPlacement(bool bValid, bool bForce = false)
+		{
+			if (bForce || bValid != m_bValidPlacement)
+			{
+				m_bValidPlacement = bValid;
+				(SelePanel.GetThemeStylebox("panel") as StyleBoxFlat)!.BgColor = bValid
+					? SelePanel.NormalColor
+					: SelePanel.ErrorColor;
+			}
+		}
+
+		public override void SyncButtStates()
+		{
+			// Inherits what's in ESIdle
 		}
 	}
 
@@ -1250,11 +1429,11 @@ public partial class Editor : Godot.Node2D
 				if (m_Editor.World.GetWorldRect().HasPoint(mousePos))
 				{
 					var mgloc = m_Editor.World.GetMouseGridLocation();
-					if (Unit.CanFitIn(m_Editor.World, mgloc, FloatingUnit))
+					if (FloatingUnit.CanFitIn(mgloc))
 					{
 						Debug.PrintVerbose($"Moved a {FloatingUnit.GetType().Name} from {FloatingUnit.GLocation} to {mgloc}");
 						FloatingUnit.Construct(); // Where it originally was, the operation requires it constructed.
-						m_Editor.UndoMan.PushNewGroupExec([new EOUnitMove(FloatingUnit.GLocation, mgloc)]);
+						m_Editor.UndoMan.PushNewGroupExec([EOUnitMove.MakeSingle(FloatingUnit.GLocation, mgloc)]);
 						SetState(new ESMoveTool(m_Editor));
 					}
 					else

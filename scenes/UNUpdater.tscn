@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cuiklwu3pepi8"]
 
-[ext_resource type="Script" uid="uid://t5mrhx8bx0pi" path="res://scripts/UNUpdater.cs" id="1_fyyjp"]
+[ext_resource type="Script" uid="uid://t5mrhx8bx0pi" path="res://scenes/UNUpdater.cs" id="1_fyyjp"]
 [ext_resource type="Texture2D" uid="uid://c8uuervigh84k" path="res://resources/updater.png" id="2_838he"]
 
 [node name="Updater" type="Node2D" unique_id=2081016730]

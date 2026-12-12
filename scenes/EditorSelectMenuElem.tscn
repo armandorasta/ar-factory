@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cqgaahd23eygu"]
 
-[ext_resource type="Script" uid="uid://d18e65gv5qad5" path="res://scripts/EditorSelectMenuElem.cs" id="1_bs05q"]
+[ext_resource type="Script" uid="uid://d18e65gv5qad5" path="res://scenes/EditorSelectMenuElem.cs" id="1_bs05q"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j6dse"]
 

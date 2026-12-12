@@ -101,11 +101,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 		return true;
 	}
 
-	public static bool CanFitIn(WorldPanel world, Vector2I gloc, Unit u)
-	{
-		return CanFitIn(world, gloc, u.Dimensions, u.Dir);
-	}
-
 	public static Vector2I GetDirAdjustedDims(Vector2I dims, Direction dir)
 	{
 		return dir is Direction.East or Direction.West ? dims : new(dims.Y, dims.X);
@@ -248,6 +243,8 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	/// </summary>
 	public Godot.Rect2 GetWorldRect() => new(GLocation, (Vector2)Dimensions * World.CellWidth);
 
+	public bool CanFitIn(Vector2I gloc) => Unit.CanFitIn(World, gloc, Dimensions, Dir);
+
 	/// <summary>
 	/// Returns true if the machine is expected to operate during this tick, <see cref="m_Rate"/> determines how often
 	/// this function returns true, ex. when <see cref="m_Rate"/> is 1, it returns true every single tick.
@@ -350,6 +347,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 		Sprite.Show();
 		Sprite.Rotation = 0f;
+		m_bFloating = false; /// Has to be done before <see cref="BuildTilesAsIfFacingEast"/>
 
 		for (var y = 0; y < Dimensions.Y; ++y)
 		{
@@ -370,7 +368,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 		var dir = Dir;
 		m_Dir = Direction.East;
-		m_bFloating = false;
 		SetDirection(dir);
 		World.QueueRedraw();
 	}
@@ -414,8 +411,10 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 	/// <summary>
 	/// Checks if <paramref name="gloc"/> is within the world in grid-space.
+	/// Always returns <see langword="false"/> for floating units.
 	/// </summary>
-	public bool IsWithin(Vector2I gloc) => GetRect2I().HasPoint(gloc);
+	public bool IsWithin(Vector2I gloc, bool bIgnoreFloat = false) 
+		=> (bIgnoreFloat || !IsFloating()) && GetRect2I().HasPoint(gloc);
 
 
 	#region .Serialization
@@ -453,7 +452,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	public Tile GetTileNonNull(Vector2I gloc) => World.GetTileNonNull(m_GL + gloc);
 	public bool RecieveTile(Tile tl) // Called whenever Deconstruct is called.
 	{
-		return IsWithin(tl.GLocation);
+		return IsWithin(tl.GLocation, bIgnoreFloat: true);
 	}
 	public bool TakeAwayTile(Tile tl) => true; // Called whenever Deconstruct is called.
 	public IEnumerable<Tile> GetTilesIter()

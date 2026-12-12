@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://11uh28tktvc1"]
 
-[ext_resource type="Script" uid="uid://bykeffcnh8tdg" path="res://scripts/UNCombiner.cs" id="1_i1oxf"]
+[ext_resource type="Script" uid="uid://bykeffcnh8tdg" path="res://scenes/UNCombiner.cs" id="1_i1oxf"]
 [ext_resource type="Texture2D" uid="uid://qxafac5nyuxe" path="res://resources/combiner.png" id="2_pbyff"]
 
 [node name="Combiner" type="Node2D" unique_id=2081016730]

@@ -23,6 +23,7 @@ public static class InputManager
 		public const string EdRotate = "ed_rotate";
 		public const string EdDelete = "ed_delete";
 		public const string EdSelect = "ed_select";
+		public const string EdCancelSelection = "ed_cancel_selection";
 		public const string EdRotationToolNorm = "ed_rotation_tool_norm";
 		public const string EdRotationToolAlt = "ed_rotation_tool_alt";
 		public const string EdUnitPick = "ed_unit_pick";

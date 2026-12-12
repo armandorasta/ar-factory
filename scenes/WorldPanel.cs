@@ -90,10 +90,14 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// This function does not bounds checking whatsoever.
 	/// </summary>
 	public Vector2I IndexToGrid(int index) => new(index % m_Dims.X, index / m_Dims.X);
+	
+	public Vector2 SnapToGrid(Vector2 pos) => GridToPos(PosToGrid(pos));
+	
+	public Vector2I Clamp(Vector2I gloc) => gloc.Clamp(Vector2I.Zero, Dimensions);
 
 	public Vector2I GetMouseGridLocation() => PosToGrid(GetLocalMousePosition());
 	
-	public Vector2 GetMouseSnappedPosition() => GridToPos(GetMouseGridLocation());
+	public Vector2 GetMouseSnappedPosition() => SnapToGrid(GetLocalMousePosition());
 
 
 	#endregion // Essential Functions
@@ -165,7 +169,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		var tl = InstallTile(Tile.CreateEmpty(), gloc, bOverride);
 		if (owner is not null)
 		{
-			tl.Owner = owner;
+			tl.TranferOwnership(owner);
 		}
 		return tl;
 	}
@@ -186,7 +190,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		tl._SetGLUnsafe(gloc);
 		if (!tl.IsOwned())
 		{
-			tl.Owner = this;
+			tl.TranferOwnership(this);
 		}
 		return tl;
 	}

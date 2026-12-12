@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dmn4mwly6oqh5"]
 
-[ext_resource type="Script" uid="uid://c2vtp8npeco6l" path="res://scripts/UNSupplier.cs" id="1_wl2w4"]
+[ext_resource type="Script" uid="uid://c2vtp8npeco6l" path="res://scenes/UNSupplier.cs" id="1_wl2w4"]
 [ext_resource type="Texture2D" uid="uid://bo8wn87npegaj" path="res://resources/supplier.png" id="2_gjulw"]
 
 [node name="Supplier" type="Node2D" unique_id=2081016730]

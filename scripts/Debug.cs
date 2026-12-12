@@ -25,6 +25,9 @@ using DebugPrintDebuggerVisibiltyAttribute = DebuggerHiddenAttribute;
 
 internal static class Debug
 {
+	public const string AssertionsDef = "ASSERTIONS";
+	public const string DebugPrintsDef = "DEBUG_PRINTS";
+
 	public enum DebugLevel // Higher == more debug messages
 	{
 		None    = 0, // No debug messages
@@ -66,7 +69,7 @@ internal static class Debug
 
 	#region .Assertions
 
-	[Conditional("ASSERTIONS")]
+	[Conditional(AssertionsDef)]
 	[DebuggerHidden]
 	[StackTraceHidden] 
 	public static void Assert(
@@ -124,39 +127,37 @@ internal static class Debug
 	/// </summary>
 	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
-	public static void PrintError(string what)
-	{
-		if (Level >= DebugLevel.Error) { GD.PrintErr($"Error: {what}"); }
-	}
+	public static void PrintError(string what) => PrintImpl(what, DebugLevel.Error, AnsiColors.Red);
 
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Warning"/> or higher.
 	/// </summary>
 	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
-	public static void PrintWarning(string what)
-	{
-		if (Level >= DebugLevel.Warning) { GD.Print($"Warning: {what}"); }
-	}
-	
+	public static void PrintWarning(string what) => PrintImpl(what, DebugLevel.Warning, AnsiColors.Yellow);
+
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Info"/> or higher.
 	/// </summary>
 	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
-	public static void PrintInfo(string what)
-	{
-		if (Level >= DebugLevel.Info) { GD.Print($"Info: {what}"); }
-	}
+	public static void PrintInfo(string what) => PrintImpl(what, DebugLevel.Info, AnsiColors.White);
 
 	/// <summary>
 	/// Prints only when the debug level is <see cref="DebugLevel.Verbose"/>.
 	/// </summary>
 	[Conditional("DEBUG_PRINTS")]
 	[DebugPrintDebuggerVisibilty]
-	public static void PrintVerbose(string what)
+	public static void PrintVerbose(string what) => PrintImpl(what, DebugLevel.Verbose, AnsiColors.Blue);
+
+	[Conditional("DEBUG_PRINTS")]
+	[DebugPrintDebuggerVisibilty]
+	private static void PrintImpl(string what, DebugLevel dbglv, string color)
 	{
-		if (Level >= DebugLevel.Verbose) { GD.Print($"Verbose: {what}"); }
+		if (Level >= dbglv) 
+		{ 
+			GD.Print($"{color}[{dbglv}] {what}");
+		}
 	}
 
 	#endregion .Printing
@@ -183,7 +184,7 @@ internal static class Debug
 			}
 
 			var clazz = Path.GetFileNameWithoutExtension(frame.GetFileName());
-			var file = frame.GetFileName();
+			var file = ProjectSettings.LocalizePath(frame.GetFileName()).Replace("res://", "./");
 			var meth = frame.GetMethod();
 			var line = frame.GetFileLineNumber();
 			var col = frame.GetFileColumnNumber();

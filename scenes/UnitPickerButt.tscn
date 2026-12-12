@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dl2fwj48pssj6"]
 
 [ext_resource type="Texture2D" uid="uid://cx16bnx8m4co" path="res://resources/demander.png" id="1_jxfgd"]
-[ext_resource type="Script" uid="uid://c5a7mb2k4h3fe" path="res://scripts/UnitPickerButt.cs" id="2_i6kjf"]
+[ext_resource type="Script" uid="uid://c5a7mb2k4h3fe" path="res://scenes/UnitPickerButt.cs" id="2_i6kjf"]
 
 [node name="UnitPickerButt" type="Button" unique_id=782094310]
 custom_minimum_size = Vector2(0, 90)
