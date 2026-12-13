@@ -140,9 +140,14 @@ public class UnitManager : IDestroyable
 	/// <summary>
 	/// Returns the whichever unit that <paramref name="gloc"/> lands on. Disgards floating status.
 	/// </summary>
-	public Unit? GetUnit(Vector2I gloc)
+	public Unit? GetUnit(Vector2I gloc, bool bIgnoreFloat = false)
 	{
-		return m_Units.FirstOrDefault(u => u.IsWithin(gloc));
+		return m_Units.FirstOrDefault(u => u.IsWithin(gloc, bIgnoreFloat));
+	}
+
+	public Unit? GetFloatingUnit(Vector2I gloc)
+	{
+		return m_Units.FirstOrDefault(u => u.IsFloating() && u.IsWithin(gloc, true));
 	}
 
 	public TUnit? GetUnit<TUnit>(Vector2I gloc) where TUnit : Unit => GetUnit(gloc) as TUnit;
@@ -433,7 +438,7 @@ public class UnitManager : IDestroyable
 
 		public override void OnDraw()
 		{
-			var cellSize = Parent.World.GetCellSize();
+			var cellSize = Parent.World.CellSize;
 			Parent.DrawRect(new Rect2(cellSize*0.4f, 0.2f*cellSize), Godot.Colors.Pink);
 		}
 
@@ -487,7 +492,7 @@ public class UnitManager : IDestroyable
 
 		public override void OnDraw()
 		{
-			var cellSize = Parent.World.GetCellSize();
+			var cellSize = Parent.World.CellSize;
 			var dirVec = m_TT switch
 			{
 				Kind.CounterClockwise => m_bIsToggled ? Parent.Dir.Rotate90().ToGrid() : Parent.Dir.Rotate270().ToGrid(),
@@ -570,7 +575,7 @@ public class UnitManager : IDestroyable
 				&& GodotObject.IsInstanceValid(ptner) 
 				&& !ptner.IsQueuedForDeletion())
 			{
-				var cellSize = Parent.World.GetCellSize();
+				var cellSize = Parent.World.CellSize;
 				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Pink);
 			}
 		}
@@ -624,7 +629,7 @@ public class UnitManager : IDestroyable
 			Debug.Assert(m_OutputRef is not null);
 			if (m_OutputRef.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
 			{
-				var cellSize = Parent.World.GetCellSize();
+				var cellSize = Parent.World.CellSize;
 				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Cyan);
 			}
 		}

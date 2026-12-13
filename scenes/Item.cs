@@ -115,7 +115,7 @@ public partial class Item : Node2D, IDestroyable
 	public void SyncPosWithGrid(WorldPanel world)
 	{
 		Debug.Assert(m_ParentTile is not null);
-		Position = world.GridToPos(m_ParentTile!.GLocation);
+		Position = world.GridToWorld(m_ParentTile!.GLocation);
 	}
 
 	/// <summary>

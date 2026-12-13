@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://0k2hqs0jlujs"]
 
-[ext_resource type="Script" uid="uid://cbp2b28muy62p" path="res://scenes/SelectionPanel.cs" id="1_dnine"]
+[ext_resource type="Script" uid="uid://cbp2b28muy62p" path="res://scripts/managers/SelectionManager.cs" id="1_dnine"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_py6oy"]
 bg_color = Color(0, 0.24533333, 0.46, 1)

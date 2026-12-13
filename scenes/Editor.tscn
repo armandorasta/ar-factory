@@ -4,9 +4,11 @@
 [ext_resource type="Script" uid="uid://b32qsjvwapht7" path="res://scenes/WorldPanel.cs" id="2_kl8ac"]
 [ext_resource type="Script" uid="uid://dli18m8xc1m77" path="res://scenes/WorldCamera.cs" id="3_qifjx"]
 [ext_resource type="Texture2D" uid="uid://dlsjd6ono1tev" path="res://resources/10x10_checkboard_100px_per_sq.png" id="4_j6dse"]
-[ext_resource type="PackedScene" uid="uid://0k2hqs0jlujs" path="res://scenes/SelectionPanel.tscn" id="5_j6dse"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wmxca"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_py6oy"]
+bg_color = Color(0, 0.24533333, 0.46, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0wfyh"]
 bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
@@ -71,6 +73,18 @@ texture = ExtResource("4_j6dse")
 centered = false
 region_rect = Rect2(0, 0, 200, 200)
 region_filter_clip_enabled = true
+
+[node name="SelectionPanel" type="Panel" parent="WorldPanel" unique_id=1004074326]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.47843137)
+top_level = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 76.0
+offset_right = 1001.0
+offset_bottom = 626.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_py6oy")
 
 [node name="HUDLayer" type="CanvasLayer" parent="." unique_id=1773833209]
 
@@ -275,13 +289,3 @@ theme_override_styles/separator = SubResource("StyleBoxEmpty_h4qsp")
 unique_name_in_owner = true
 layout_mode = 2
 text = "✅❌"
-
-[node name="SelectionPanel" parent="." unique_id=1789299448 instance=ExtResource("5_j6dse")]
-unique_name_in_owner = true
-visible = false
-modulate = Color(1, 1, 1, 0.3019608)
-top_level = true
-offset_left = 295.0
-offset_top = 194.0
-offset_right = 795.0
-offset_bottom = 494.0

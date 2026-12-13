@@ -285,7 +285,7 @@ public class Tile : IDestroyable
 	{
 		Debug.Assert(world.DebugDrawEnabled);
 
-		var myPos = world.GridToPos(GLocation);
+		var myPos = world.GridToWorld(GLocation);
 		var col = Godot.Colors.DarkGray;
 
 		// I know I can make the following checks faster with some bit arithmatic, but I just don't

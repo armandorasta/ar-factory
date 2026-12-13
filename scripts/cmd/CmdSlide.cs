@@ -69,8 +69,8 @@ public sealed class CmdSlide : Command
 			Debug.Assert(TrackedItemRef != null);
 			if (TrackedItemRef.TryGetTarget(out var trackedIt))
 			{
-				var srcLoc = ticker.World.GridToPos(GridFrom);
-				var destLoc = ticker.World.GridToPos(GetGridTo());
+				var srcLoc = ticker.World.GridToWorld(GridFrom);
+				var destLoc = ticker.World.GridToWorld(GetGridTo());
 				trackedIt.Position = srcLoc.Lerp(destLoc, (float)ticker.TickElapsedPercent);
 			}
 		}

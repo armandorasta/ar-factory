@@ -59,7 +59,7 @@ public sealed partial class UNTeleInput : Unit
 		{
 			UNTeleOutput? tgt = null;
 			Debug.Assert(m_MatchingOutRef.TryGetTarget(out tgt));
-			DrawLine(0.5f*World.GetCellSize(), tgt.Position - Position + 0.5f*World.GetCellSize(), Godot.Colors.Cyan);
+			DrawLine(0.5f*World.CellSize, tgt.Position - Position + 0.5f*World.CellSize, Godot.Colors.Cyan);
 		}
 	}
 

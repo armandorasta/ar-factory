@@ -25,8 +25,8 @@ public class UndoManager(Editor parentEditor)
 		m_OpStack.Push([]);
 	}
 
-	public void PushToLast(EditorOperation newOp) => PushToLast([newOp]);
-	public void PushToLast(IEnumerable<EditorOperation> newOp)
+	public void Push(EditorOperation newOp) => Push([newOp]);
+	public void Push(IEnumerable<EditorOperation> newOp)
 	{
 		if (m_OpStack.TryPeek(out var opGroup))
 		{
@@ -35,26 +35,14 @@ public class UndoManager(Editor parentEditor)
 		else Debug.Assert(false);
 	}
 
-	public void PushToLastGroupExec(EditorOperation newOp) => PushToLastGroupExec([newOp]);
-	public void PushToLastGroupExec(IEnumerable<EditorOperation> newGroup)
+	public void PushExec(EditorOperation newOp) => PushExec([newOp]);
+	public void PushExec(IEnumerable<EditorOperation> newGroup)
 	{
-		PushToLast(newGroup);
+		Push(newGroup);
 		foreach (var op in newGroup) 
 		{
 			op.Do(m_Editor);
 		}
-	}
-
-	public void PushNewGroup(IEnumerable<EditorOperation> newOp)
-	{
-		BeginNewGroup();
-		PushToLast(newOp);
-	}
-
-	public void PushNewGroupExec(IEnumerable<EditorOperation> newGroup)
-	{
-		PushNewGroup(newGroup);
-		ExecuteLastGroup();
 	}
 
 	public void ExecuteLastGroup()
@@ -145,37 +133,41 @@ public class EOUnitDeletion(Vector2I gloc) : EditorOperation
 /// <summary>
 /// Moves a unit from a tile to another, or to the same tile it's in.
 /// </summary>
-public class EOUnitMove(Rect2I rect, Vector2I offset) : EditorOperation
+public class EOUnitMove(IEnumerable<(Vector2I, Vector2I)> glPairs) : EditorOperation
 {
-	public static EOUnitMove MakeSingle(Vector2I gfrom, Vector2I gto)
-	{
-		return new(new Rect2I(gfrom, Vector2I.One), gto - gfrom);
-	}
+	private record struct GLPair(Vector2I SrcGl, Vector2I DestGL);
 
-	public Rect2I Rect = rect;
-	public Vector2I Offset = offset;
+	private readonly GLPair[] m_Pairs = [.. glPairs.Select(pair => new GLPair(pair.Item1, pair.Item2))];
 
-	public override void Do(Editor editor) => Move(editor, Rect.Position, Offset);
-	public override void Undo(Editor editor) => Move(editor, Rect.Position + Offset, -Offset);
-
-	private void Move(Editor editor, Vector2I from, Vector2I offset)
+	public override void Do(Editor editor)
 	{
 		var allUnits = new List<Unit>();
-		for (var y = from.Y; y < from.Y + Rect.Size.Y; ++y)
+		foreach (var (srcgloc, _) in m_Pairs)
 		{
-			for (var x = from.X; x < from.X + Rect.Size.X; ++x)
-			{
-				if (editor.UniMan.GetUnit(new Vector2I(x, y)) is { } tgtUnit)
-				{
-					tgtUnit.Deconstruct();
-					allUnits.Add(tgtUnit);
-				}
-			}
+			var u = Debug.AsNonNull(editor.UniMan.GetUnit(srcgloc));
+			u.Deconstruct();
+			allUnits.Add(u);
 		}
 
-		foreach (var u in allUnits)
+		foreach (var ((_, destgloc), u) in m_Pairs.Zip(allUnits))
 		{
-			u.SetGLocation(u.GLocation + offset);
+			u.SetGLocation(destgloc);
+			u.Construct();
+		}
+	}
+	public override void Undo(Editor editor)
+	{
+		var allUnits = new List<Unit>();
+		foreach (var (_, destgloc) in m_Pairs)
+		{
+			var u = Debug.AsNonNull(editor.UniMan.GetUnit(destgloc));
+			u.Deconstruct();
+			allUnits.Add(u);
+		}
+
+		foreach (var ((srcgloc, _), u) in m_Pairs.Zip(allUnits))
+		{
+			u.SetGLocation(srcgloc);
 			u.Construct();
 		}
 	}

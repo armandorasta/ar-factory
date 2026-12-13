@@ -70,7 +70,7 @@ public sealed partial class UNTeleOutput : Unit
 		base._Draw();
 		if (m_MatchingIn is not null)
 		{
-			DrawRect(new Rect2(World.GetCellSize()*0.4f, 0.2f*World.GetCellSize()), Godot.Colors.Cyan);
+			DrawRect(new Rect2(World.CellSize*0.4f, 0.2f*World.CellSize), Godot.Colors.Cyan);
 		}
 	}
 

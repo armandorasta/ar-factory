@@ -33,6 +33,8 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 
 	// Public interface
 	public Vector2I Dimensions => m_Dims;
+	public Vector2 CellSize => new(CellWidth, CellWidth);
+
 	public readonly float CellWidth = 100.0f;
 	public Tile? this[int x, int y] => GetTileOrNull(new(x, y));
 	public bool DebugDrawEnabled { get; set; } = false;
@@ -64,20 +66,33 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// Returns enclosing Rect2 in world-space.
 	/// </summary>
 	public Godot.Rect2 GetWorldRect() => new(Vector2I.Zero, CellWidth * (Vector2)m_Dims);
-
-	public Vector2 GetCellSize() => new(CellWidth, CellWidth);
 	
 	/// <summary>
-	/// Converts from grid-space to world-space. 
-	/// This function does not bounds checking whatsoever.
+	/// Converts from grid-space positions to world-space. 
+	/// This function does not bounds checking whatsoever.<br/>
+	/// <b>Use <see cref="GridSizeToPixel"/> for dimesions instead.</b>
 	/// </summary>
-	public Vector2 GridToPos(Vector2I gloc) => CellWidth * (Vector2)gloc; 
+	public Vector2 GridToWorld(Vector2I gloc) => CellWidth * (Vector2)gloc; 
+	
+	/// <summary>
+	/// Converts a size in grid cell count to what it would be in world pixels.<br/>
+	/// Ex. (2, 4) with cell size 50 -> (100, 200).
+	/// </summary>
+	public Vector2 GridSizeToPixel(Vector2I sizeInGridCellCount) => GridToWorld(sizeInGridCellCount); 
 	
 	/// <summary>
 	/// Converts from world-space to grid-space.
 	/// This function does not bounds checking whatsoever.
+	/// <b>Use <see cref="PixelSizeToGrid"/> for dimesions instead.</b>
 	/// </summary>
-	public Vector2I PosToGrid(Vector2 pos) => new((int)(pos.X / CellWidth), (int)(pos.Y / CellWidth));
+	public Vector2I WorldToGrid(Vector2 worldPos)
+		=> new((int)(worldPos.X / CellWidth), (int)(worldPos.Y / CellWidth));
+	
+	/// <summary>
+	/// Converts a size in pixels to what it would be in grid cells <b>rounding down</b>.<br/>
+	/// Ex. (150, 250) with cell size 50 -> (2, 4).
+	/// </summary>
+	public Vector2I PixelSizeToGrid(Vector2 sizeInPixels) => WorldToGrid(sizeInPixels);
 	
 	/// <summary>
 	/// Converts a vector in grid-space to an index into an array.
@@ -91,11 +106,11 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// </summary>
 	public Vector2I IndexToGrid(int index) => new(index % m_Dims.X, index / m_Dims.X);
 	
-	public Vector2 SnapToGrid(Vector2 pos) => GridToPos(PosToGrid(pos));
+	public Vector2 SnapToGrid(Vector2 pos) => GridToWorld(WorldToGrid(pos));
 	
 	public Vector2I Clamp(Vector2I gloc) => gloc.Clamp(Vector2I.Zero, Dimensions);
 
-	public Vector2I GetMouseGridLocation() => PosToGrid(GetLocalMousePosition());
+	public Vector2I GetMouseGridLocation() => WorldToGrid(GetLocalMousePosition());
 	
 	public Vector2 GetMouseSnappedPosition() => SnapToGrid(GetLocalMousePosition());
 

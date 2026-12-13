@@ -67,7 +67,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 	private bool m_bLocked = false;
 	private bool m_bCanBeLocked = false;
-	private bool m_bFloating = false;
+	private bool m_bFloating = true;
 
 	/// <summary>
 	/// Keeps track of <see cref="Rate"/> every tick.
@@ -124,15 +124,16 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 		this.m_bCanBeLocked = bCanBeLocked;
 
 		World.Redrawing += OnWorldRedrawing;
-		Position = world.GridToPos(gloc);
+		Position = world.GridToWorld(gloc);
 		InitSprite();
 		m_Dir = dir;
+		m_bFloating = true; // So the assert passes
 		Construct();
 	}
 
 	private void InitSprite()
 	{
-		Sprite.ApplyScale(World.CellWidth / 128.0f * Vector2.One);
+		Sprite.ApplyScale(World.CellSize / 128.0f);
 		Sprite.Translate(0.5f * World.CellWidth * (Vector2)Dimensions);
 		// Sprite.Centered = false;
 		Sprite.Hide();
@@ -334,7 +335,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	public void SyncPosWithGrid()
 	{
 		Debug.Assert(IsFloating());
-		Position = World.GridToPos(GLocation);
+		Position = World.GridToWorld(GLocation);
 	}
 
 	/// <summary>
@@ -342,6 +343,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	/// </summary>
 	public virtual void Construct()
 	{
+		Debug.Assert(IsFloating());
 		Debug.Assert(Unit.CanFitIn(World, GLocation, Dimensions, Dir));
 		Debug.Assert(!Sprite.Visible);
 
