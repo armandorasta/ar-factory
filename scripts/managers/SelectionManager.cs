@@ -29,6 +29,8 @@ public class SelectionManager
 
 	public void Show() => m_Pan.Show();
 	public void Hide() => m_Pan.Hide();
+	public void ShowSprites() { foreach (var sp in m_Sprites) { sp.Show(); } }
+	public void HideSprites() { foreach (var sp in m_Sprites) { sp.Hide(); } }
 	public Rect2I GetGridRect() => new(GL, Dimesions);
 	public Rect2 GetWorldRect() => new(GridToWorld(GL), World.GridSizeToPixel(Dimesions));
 
@@ -53,7 +55,7 @@ public class SelectionManager
 
 	public void SetDimensions(Vector2I newDims)
 	{
-		Debug.Assert(m_Sprites.Count is 0 || !m_Sprites[0].Visible);
+		Debug.Assert(m_Sprites.Count is 0 || m_Sprites[0].Texture is null);
 		var potDims = newDims.Clamp(Vector2I.Zero, World.Dimensions);
 		if (potDims == Dimesions)
 		{
@@ -66,7 +68,7 @@ public class SelectionManager
 		m_Pan.Size = World.GridSizeToPixel(Dimesions);
 		for (var i = m_Sprites.Count; i < capacity; ++i)
 		{
-			var newSp = new Godot.Sprite2D { Visible = false };
+			var newSp = new Godot.Sprite2D();
 			m_Pan.AddChild(newSp);
 			m_Sprites.Add(newSp);
 		}
@@ -78,14 +80,10 @@ public class SelectionManager
 		styleBox.BgColor = bValid ? NormalColor : ErrorColor;
 	}
 
-	public void ClearTextures()
+	public void ClearSprites()
 	{
-		foreach (var sp in m_Sprites)
-		{
-			sp.Hide();
-		}
+		foreach (var sp in m_Sprites) { sp.Texture = null; }
 	}
-
 
 	public void AddSprite(Vector2I relGL, Sprite2D usp)
 	{
@@ -93,8 +91,7 @@ public class SelectionManager
 		sp.Texture = usp.Texture;
 		sp.Scale = usp.Scale;
 		sp.Rotation = usp.Rotation;
-		sp.Position = GridToWorld(relGL - GL) + 0.5f*World.CellSize;
-		sp.Show();
+		sp.Position = GridToWorld(relGL - GL) + 0.5f * World.CellSize;
 	}
 
 	private StyleBoxFlat GetStyleBox() => (m_Pan.GetThemeStylebox("panel") as StyleBoxFlat)!;

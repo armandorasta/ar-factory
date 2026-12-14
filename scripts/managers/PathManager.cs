@@ -12,6 +12,7 @@ public static class PathManager
 	public const string EditorScenePath = "uid://klsj0xfb4qp2";
 	public const string MainMenuScenePath = "uid://dhhto25kxu7ou";
 	public const string EditorSelectMenuScenePath = "uid://k52jlmlygu0k";
+	public const string PlaySelectMenuScenePath = "uid://bqy6i0q3by1qo";
 	public const string TestHandlerScenePath = "uid://c0ui7qr3tkv1i";
 
 	public const string UNBinScenePath = "uid://cd2tfygwms3sj";
@@ -25,7 +26,8 @@ public static class PathManager
 	public const string UNUpdaterScenePath = "uid://cuiklwu3pepi8";
 
 	public const string EditorSelectMenuElemScenePath = "uid://cqgaahd23eygu";
-	
+	public const string PlaySelectMenuElemScenePath = "uid://c4deptbm8lhb5";
+
 	#endregion .Scenes
 	#region .Sprites
 
@@ -54,19 +56,20 @@ public static class PathManager
 	public const string InternalLevelsFolderPath = $"{InternalSaveFolderPath}/levels";
 	public const string UserLevelsFolderPath = $"{ExternalSaveFolderPath}/user levels";
 	public const string LevelFileExtension = ".json";
+	public const string LevelProgressFileExtension = ".json";
 
-	public const string InternalRegisteryPath = $"{InternalSaveFolderPath}/_Registery_.json";
-	public const string ExternalRegisteryPath = $"{ExternalSaveFolderPath}/_Registery_.json";
+	public const string StaticSaveFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
+	public const string DynamicSaveFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";
+	public const string ProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
 
 	public static string InternalLevelNameToPath(string lvName)
-	{
-		return $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
-	}
+		=> $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
 
 	public static string UserLevelNameToPath(string lvName)
-	{
-		return $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
-	}
+		=> $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
+
+	public static string LevelNameToProgressFilePath(string lvName)
+		=> $"{ProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
 
 	#endregion .Level
 }

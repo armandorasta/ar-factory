@@ -7,13 +7,13 @@ public partial class MainMenu : Godot.Control
 {
 	#region .Nodes
 	
-	[NodePath("HBoxContainer/MarginContainer/Panel/CenterContainer/VBoxContainer/EditButt")]
+	[NodePath("%EditButt")]
 	public Godot.Button EditButt = null!;
 	
-	[NodePath("HBoxContainer/MarginContainer/Panel/CenterContainer/VBoxContainer/PlayButt")]
+	[NodePath("%PlayButt")]
 	public Godot.Button PlayButt = null!;
 
-	[NodePath("HBoxContainer/MarginContainer/Panel/CenterContainer/VBoxContainer/QuitButt")]
+	[NodePath("%QuitButt")]
 	public Godot.Button QuitButt = null!;
 	
 	#endregion .Nodes
@@ -34,28 +34,13 @@ public partial class MainMenu : Godot.Control
 
 	public override void _Ready()
 	{
-		if (SaveManager.LoadRegistryFromDisk())
+		if (SaveManager.LoadEverythingFromDisk())
 		{
 			SaveManager.SaveRegistryToDisk();
 		}
 
-		EditButt.Pressed += OnEditButt_Pressed;
-		PlayButt.Pressed += OnPlayButt_Pressed;
-		QuitButt.Pressed += OnQuitButt_Pressed;
-	}
-
-	private void OnEditButt_Pressed()
-	{
-		SceneManager.MoveToEditorSelectMenu(GetTree());
-	}
-
-	private void OnPlayButt_Pressed()
-	{
-		Debug.Assert(false, "No play yet");
-	}
-
-	private void OnQuitButt_Pressed()
-	{
-		SceneManager.QuitGame(GetTree());
+		EditButt.Pressed += () => SceneManager.MoveToEditorSelectMenu(GetTree());
+		PlayButt.Pressed += () => SceneManager.MoveToPlaySelectMenu(GetTree());
+		QuitButt.Pressed += () => SceneManager.QuitGame(GetTree());
 	}
 }

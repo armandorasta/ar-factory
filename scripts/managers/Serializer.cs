@@ -260,9 +260,11 @@ public record LevelSerializationData
 /// </summary>
 public record LevelProgressSerializationData
 {
+	[JsonInclude] public required int Version;
 	[JsonInclude] public required string Name;
+	[JsonInclude] public required bool IsPassed;
 	[JsonInclude] public required JsonElement WorldElem;
-	[JsonInclude] public required JsonElement UnitManagerElem;
+	[JsonInclude] public required JsonElement UniManElem;
 }
 
 #endregion

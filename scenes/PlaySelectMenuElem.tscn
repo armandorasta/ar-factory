@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://c4deptbm8lhb5"]
+
+[ext_resource type="Script" uid="uid://bfumra0t2lj5o" path="res://scenes/PlaySelectMenuElem.cs" id="1_f0f6r"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j6dse"]
+
+[node name="PlaySelectMenuElem" type="Button" unique_id=726754955]
+custom_minimum_size = Vector2(300, 50)
+offset_right = 300.0
+offset_bottom = 65.0
+script = ExtResource("1_f0f6r")
+
+[node name="MarCon" type="MarginContainer" parent="." unique_id=1822990359]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="TopHBox" type="HBoxContainer" parent="MarCon" unique_id=497427442]
+layout_mode = 2
+
+[node name="TitleMarCon" type="MarginContainer" parent="MarCon/TopHBox" unique_id=465900674]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="TitleLabel" type="Label" parent="MarCon/TopHBox/TitleMarCon" unique_id=464027549]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TITLE HERE"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="MarCon/TopHBox" unique_id=773431234]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxEmpty_j6dse")
+
+[node name="PassedLabel" type="Label" parent="MarCon/TopHBox" unique_id=1207118944]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8813782, 1, 0.6106771, 1)
+text = "✅"

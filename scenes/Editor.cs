@@ -89,6 +89,7 @@ public partial class Editor : Godot.Node2D
 
 	// Publics
 	public string LevelFilePath => PathManager.InternalLevelNameToPath(LevelName);
+	public string ProgressFilePath => PathManager.LevelNameToProgressFilePath(LevelName);
 
 	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
@@ -103,7 +104,10 @@ public partial class Editor : Godot.Node2D
 	// Dev specific
 	private List<Unit> m_RemovableUnits = [];
 	private List<UnitTypeId> m_AvailableUnits = [];
+	
+	// TODO: Convert to state-machine!
 	private bool m_bPlayTesting;
+	private bool m_bSolving;
 	private bool m_bVerified;
 
 	#endregion .Non-Static Fields
@@ -168,7 +172,11 @@ public partial class Editor : Godot.Node2D
 	public void SetupAfterReady(string lvName, bool bDev)
 	{
 		LevelName = lvName;
-		Debug.Assert(bDev, "User mode is not implemented yet");
+		m_bSolving = !bDev;
+		if (!bDev)
+		{
+			SwitchToPlayInterface();
+		}
 	}
 
 	public override void _Ready()
@@ -352,11 +360,11 @@ public partial class Editor : Godot.Node2D
 	private void InitAvailableUnitsPopup()
 	{
 		Debug.Assert(UnitPickerGrid.GetChildCount() > 0, "Available units menu must be initialized after the unit picker");
-		
+
 		foreach (var (i, butt) in UnitPickerGrid
 			.GetChildrenOfType<UnitPickerButt>()
-			.Where(butt => butt.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander)
-			.Index())
+			.Index()
+			.Where(pair => pair.Item.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander))
 		{
 			AvailableUnitsMenu.AddCheckItem(butt.Text);
 			AvailableUnitsMenu.SetItemMetadata(i, (int)butt.UTId);
@@ -386,7 +394,12 @@ public partial class Editor : Godot.Node2D
 	#endregion // Init
 	#region .Dev Specific
 
-	public bool IsPlayTesting() => m_bPlayTesting;
+	/// <summary>
+	/// If we are creating a new level and testing it, 
+	/// NOT testing your solution while playing a verified level.
+	/// </summary>
+	public bool IsTesting() => m_bPlayTesting;
+	public bool IsSolving() => m_bSolving;
 
 	public void SetLevelName(string newName)
 	{
@@ -395,7 +408,7 @@ public partial class Editor : Godot.Node2D
 
 	public void SwitchToDevUnitPicker(bool bForce = false)
 	{
-		if (bForce || IsPlayTesting())
+		if (bForce || IsTesting())
 		{
 			foreach (var ch in UnitPickerGrid.GetChildren())
 			{
@@ -407,9 +420,9 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	public void SwitchToPlayUnitPicker(bool bForce = false)
+	public void SwitchToTestUnitPicker(bool bForce = false)
 	{
-		if (bForce || !IsPlayTesting())
+		if (bForce || !IsTesting())
 		{
 			foreach (var ch in UnitPickerGrid.GetChildren())
 			{
@@ -421,43 +434,47 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
+	public void SwitchToPlayUnitPicker(bool bForce = false) => SwitchToTestUnitPicker(bForce);
+
 	public void SwitchToDevInterface(bool bForce = false)
 	{
-		if (bForce || IsPlayTesting())
+		if (bForce || IsTesting())
 		{
 			SwitchToDevUnitPicker(bForce);
 			PlayControlsPan.Hide();
 			PlayTestButt.Show();
 			BackToEdittingButt.Hide();
-			TopMenuBar.SetMenuHidden(1, false);
+			SetEditMenuVisibility(false);
 			m_bPlayTesting = false;
+			SetState(new ESIdle(this));
+		}
+	}
+
+	public void SwitchToTestInterface(bool bForce = false)
+	{
+		if (bForce || !IsTesting())
+		{
+			SwitchToTestUnitPicker(bForce: bForce);
+			PlayControlsPan.Show();
+			BackToEdittingButt.Show();
+			PlayTestButt.Hide();
+			SetEditMenuVisibility(true);
+			m_bPlayTesting = true;
 			SetState(new ESIdle(this));
 		}
 	}
 
 	public void SwitchToPlayInterface(bool bForce = false)
 	{
-		if (bForce || !IsPlayTesting())
+		if (bForce || !IsTesting())
 		{
 			SwitchToPlayUnitPicker(bForce: bForce);
 			PlayControlsPan.Show();
-			BackToEdittingButt.Show();
+			BackToEdittingButt.Hide();
 			PlayTestButt.Hide();
-			TopMenuBar.SetMenuHidden(1, true);
-			m_bPlayTesting = true;
+			SetEditMenuVisibility(true);
+			m_bPlayTesting = false;
 			SetState(new ESIdle(this));
-		}
-	}
-
-	public void ToggleDevAndPlayInterface()
-	{
-		if (IsPlayTesting())
-		{
-			SwitchToDevInterface();
-		}
-		else
-		{
-			SwitchToPlayInterface();
 		}
 	}
 
@@ -503,19 +520,54 @@ public partial class Editor : Godot.Node2D
 		});
 	}
 
-	public void Deserialize(string infoStr)
+	public void Deserialize(string lvInfoStr, string? progressInfoStr)
 	{
-		var data = Serializer.Deserialize<LevelSerializationData>(infoStr);
+		var data = Serializer.Deserialize<LevelSerializationData>(lvInfoStr);
 		Debug.Assert(data is not null);
 
-		Serializer.DeserializeWorldPanel(data!.WorldElem, World);
-		Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
+		if (progressInfoStr is null) // No progress? load the initial state of the level.
+		{
+			Serializer.DeserializeWorldPanel(data.WorldElem, World);
+			Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
+			m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
+		}
+		else // Has progress? load it instead!
+		{
+			// No deserialization for removable units here.
+			DeserializeProgress(progressInfoStr);
+		}
 
-		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
 		Debug.Assert(m_RemovableUnits.All(u => u is not null));
 		DeserializeAvailableUnits(data);
 		SetVerified(data.IsVerified);
 		SetLevelName(data.Name);
+	}
+
+	public JsonElement SerializeProgressToElement()
+	{
+		return Serializer.SerializeToElement(new LevelProgressSerializationData
+		{
+			Version = SaveManager.CurrentVersion,
+			Name = LevelName,
+			IsPassed = IsVerified(),
+			WorldElem = Serializer.SerializeWorldPanel(World),
+			UniManElem = Serializer.SerializeUnitManager(UniMan),
+		});
+	}
+
+	/// <summary>
+	/// Used to load progress independently, otherwise <see cref="Deserialize"/> takes care.
+	/// </summary>
+	public void DeserializeProgress(string progressInfoStr)
+	{
+		var progress = Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr);
+		Debug.Assert(progress is not null);
+		Serializer.DeserializeWorldPanel(progress.WorldElem, World);
+		Serializer.DeserializeUnitManager(progress.UniManElem, UniMan);
+
+		SetVerified(progress.IsPassed);
+		// Not needed.
+		// SetLevelName(progress.Name);
 	}
 
 	private void DeserializeAvailableUnits(LevelSerializationData data)
@@ -555,7 +607,7 @@ public partial class Editor : Godot.Node2D
 	private void OnSave()
 	{
 		var path = LevelFilePath;
-		if (SaveManager.SaveInternalLevelToDisk(this))
+		if (SaveManager.SaveInternalLevelToDisk(this, LevelFilePath))
 		{
 			Debug.PrintInfo($"Auto saved to '{path}'");
 		}
@@ -580,7 +632,7 @@ public partial class Editor : Godot.Node2D
 			{
 				path += PathManager.LevelFileExtension;
 			}
-			if (SaveManager.SaveInternalLevelToDisk(this))
+			if (SaveManager.SaveInternalLevelToDisk(this, path))
 			{
 				Debug.PrintInfo("Saved");
 			}
@@ -618,14 +670,14 @@ public partial class Editor : Godot.Node2D
 
 	private void OnPlayTestButt_Pressed()
 	{
-		Debug.Assert(!IsPlayTesting());
-		SwitchToPlayInterface();
-		Debug.Assert(SaveManager.SaveInternalLevelToDisk(this));
+		Debug.Assert(!IsTesting());
+		SwitchToTestInterface();
+		Debug.Assert(SaveManager.SaveInternalLevelToDisk(this, LevelFilePath));
 	}
 	
 	private void OnBackToEdittingButt_Pressed()
 	{
-		Debug.Assert(IsPlayTesting());
+		Debug.Assert(IsTesting());
 		SwitchToDevInterface();
 		Debug.Assert(SaveManager.LoadInternalLevelFromDisk(this));
 	}
@@ -686,10 +738,19 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(m_CurrState is ISimulationState);
 		SetVerified(bWin);
-		if (bWin && IsPlayTesting())
+		if (bWin && IsTesting())
 		{
-			// Save new info (the fact that the level is verified)
-			Debug.Assert(SaveManager.SaveInternalLevelToDisk(this));
+			// Save new info (the fact that the level is verified or passed)
+			if (m_bPlayTesting)
+			{
+				var res = SaveManager.SaveInternalLevelToDisk(this, LevelFilePath);
+				Debug.Assert(res, "SaveManager.SaveInternalLevelToDisk failed");
+			}
+			else if (m_bSolving)
+			{
+				var res = SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath);
+				Debug.Assert(res, "SaveManager.SaveLevelProgressToDisk");
+			}
 		}
 		SetState(new ESIdle(this));
 	}
@@ -725,6 +786,11 @@ public partial class Editor : Godot.Node2D
 		VerifiedIndicatorLabel.Text = IsVerified() ? "✅" : "❌";
 	}
 
+	private void SetEditMenuVisibility(bool bVisible)
+	{
+		TopMenuBar.SetMenuHidden(1, bVisible);
+	}
+
 	#endregion .Misc
 	#region .Inner Classes
 	#region .States
@@ -757,7 +823,7 @@ public partial class Editor : Godot.Node2D
 			m_Editor.UnitPlacerPanel.Hide();
 		}
 		
-		protected void SetState(EditorState newState)
+		protected void SwitchTo(EditorState newState)
 		{
 			m_Editor.SetState(newState);
 		}
@@ -777,122 +843,115 @@ public partial class Editor : Godot.Node2D
 	{
 		public SelectionManager SelePanel => m_Editor.SeleMan;
 
-		// TODO: change this into a state machine.
-		// idk what I am gonna do exactly, either another state just like ESIdle, or a sub state-machine.
-
-		/// <summary>
-		/// Used to group deletions on the stack.
-		/// </summary>
-		private bool m_bDeleting = false;
-
-		public override bool CanDoCtrlZ() => !m_bDeleting;
+		public override bool CanDoCtrlZ() => true;
 
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
 			{
-				switch (m_Editor.UniMan.GetUnit(World.GetMouseGridLocation())) {
-				case UNUpdater updater:
-					MakePopup([("2x", 0), ("x+1", 1), ("x-1", 2), ("-x", 3)], id =>
-					{
-						updater.SetUpdateType(id switch
+				switch (m_Editor.UniMan.GetUnit(World.GetMouseGridLocation()))
+				{
+					case UNUpdater updater:
+						MakePopup([("2x", 0), ("x+1", 1), ("x-1", 2), ("-x", 3)], id =>
 						{
-							0 => UNUpdater.UpdateType.Double,
-							1 => UNUpdater.UpdateType.Increment,
-							2 => UNUpdater.UpdateType.Decrement,
-							3 => UNUpdater.UpdateType.Negate,
-							_ => throw new NotImplementedException(),
-						});
-					});
-					break;
-
-				case UNCombiner combi:
-					MakePopup([
-						(combi.Operation is BinaryOperation.Add ? null : "x + x + ...", 0),
-						(combi.Operation is BinaryOperation.Mul ? null : "x * x * x...", 1)],
-						id =>
-						{
-							combi.SetOperation(id switch
+							updater.SetUpdateType(id switch
 							{
-								0 => BinaryOperation.Add,
-								1 => BinaryOperation.Mul,
+								0 => UNUpdater.UpdateType.Double,
+								1 => UNUpdater.UpdateType.Increment,
+								2 => UNUpdater.UpdateType.Decrement,
+								3 => UNUpdater.UpdateType.Negate,
 								_ => throw new NotImplementedException(),
 							});
-						}
-					);
-					break;
+						});
+						break;
 
-				case UNSlider slid:
-					MakePopup([
-						(slid.IsLocked() ? "Unlock" : "Lock", 0),
+					case UNCombiner combi:
+						MakePopup([
+							(combi.Operation is BinaryOperation.Add ? null : "x + x + ...", 0),
+						(combi.Operation is BinaryOperation.Mul ? null : "x * x * x...", 1)],
+							id =>
+							{
+								combi.SetOperation(id switch
+								{
+									0 => BinaryOperation.Add,
+									1 => BinaryOperation.Mul,
+									_ => throw new NotImplementedException(),
+								});
+							}
+						);
+						break;
+
+					case UNSlider slid:
+						MakePopup([
+							(slid.IsLocked() ? "Unlock" : "Lock", 0),
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEConnector ? "Connect" : null, 1),
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UEDirectionToggle ? "Make toggle" : null, 2),
 						(m_Editor.UniMan.GetExtension(slid) is not UnitManager.UERuntimeLock ? "Make lock" : null, 3),
 						(m_Editor.UniMan.GetExtension(slid) is { } ext ? $"Detach {ext.GetType().Name}" : null, 4),
 						],
-						id =>
-						{
-							switch (id)
+							id =>
 							{
-								case 0: // Lock
-									if (slid.IsLocked())
-									{
-										slid.Unlock();
-									}
-									else
-									{
-										slid.Lock();
-									}
-									break;
+								switch (id)
+								{
+									case 0: // Lock
+										if (slid.IsLocked())
+										{
+											slid.Unlock();
+										}
+										else
+										{
+											slid.Lock();
+										}
+										break;
 
-								case 1: // Connector
-									Debug.PrintVerbose("Connecting...");
-									SetState(new ESConnectingUEConnector(m_Editor, slid));
-									break;
+									case 1: // Connector
+										Debug.PrintVerbose("Connecting...");
+										SwitchTo(new ESConnectingUEConnector(m_Editor, slid));
+										break;
 
-								case 2: // Toggle
-									m_Editor.UniMan.DetachExtensionFrom(slid);
-									m_Editor.UniMan.AttachExtension(
-										new UnitManager.UEDirectionToggle(slid, UnitManager.UEDirectionToggle.Kind.CounterClockwise));
-									break;
+									case 2: // Toggle
+										m_Editor.UniMan.DetachExtensionFrom(slid);
+										m_Editor.UniMan.AttachExtension(
+											new UnitManager.UEDirectionToggle(slid, UnitManager.UEDirectionToggle.Kind.CounterClockwise));
+										break;
 
-								case 3: // RuntimeLock
-									m_Editor.UniMan.DetachExtensionFrom(slid);
-									m_Editor.UniMan.AttachExtension(new UnitManager.UERuntimeLock(slid));
-									break;
+									case 3: // RuntimeLock
+										m_Editor.UniMan.DetachExtensionFrom(slid);
+										m_Editor.UniMan.AttachExtension(new UnitManager.UERuntimeLock(slid));
+										break;
 
-								case 4: // Detaching
-									m_Editor.UniMan.DetachExtensionFrom(slid);
-									break;
+									case 4: // Detaching
+										m_Editor.UniMan.DetachExtensionFrom(slid);
+										break;
 
-								default:
-									throw new NotImplementedException();
+									default:
+										throw new NotImplementedException();
+								}
 							}
-						}
-					);
-					break;
+						);
+						break;
 
-				case UNBranch branch:
-					MakePopup([
-						(branch.Check is CmdIf.CheckType.Equal   ? null : "==", 0),
+					case UNBranch branch:
+						MakePopup([
+							(branch.Check is CmdIf.CheckType.Equal   ? null : "==", 0),
 						(branch.Check is CmdIf.CheckType.Greater ? null :  ">", 1),
 						(branch.Check is CmdIf.CheckType.Less    ? null :  "<", 2),
 						],
-						id =>
-						{
-							branch.SetCheck(id switch
+							id =>
 							{
-								0 => CmdIf.CheckType.Equal,
-								1 => CmdIf.CheckType.Greater,
-								2 => CmdIf.CheckType.Less,
-								_ => throw new NotImplementedException(),
-							});
-						}
-					);
-					break;
+								branch.SetCheck(id switch
+								{
+									0 => CmdIf.CheckType.Equal,
+									1 => CmdIf.CheckType.Greater,
+									2 => CmdIf.CheckType.Less,
+									_ => throw new NotImplementedException(),
+								});
+							}
+						);
+						break;
 
-				default:
-					break;
+					default:
+						break;
 				}
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdUnitPick))
@@ -910,37 +969,17 @@ public partial class Editor : Godot.Node2D
 					}
 				}
 			}
-			else if (InputManager.IsAction(ev, InputManager.Names.EdDelete))
+			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdDelete))
 			{
-				if (ev.IsPressed())
-				{
-					m_bDeleting = true;
-					m_Editor.UndoMan.BeginNewGroup();
-				}
-				else if (ev.IsReleased())
-				{
-					m_bDeleting = false;	
-				}
+				SwitchTo(new ESDeleting(m_Editor));
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdSelect))
 			{
-				SetState(new ESSelectingRegion(m_Editor));
+				SwitchTo(new ESSelectingRegion(m_Editor));
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdIndivSelect))
 			{
-				SetState(new ESSelectingInvidisualUnits(m_Editor));
-			}
-		}
-
-		public override void OnProcess(double dt)
-		{
-			if (m_bDeleting)
-			{
-				var mgloc = World.GetMouseGridLocation();
-				if (m_Editor.UniMan.GetUnit(mgloc) is not null)
-				{
-					m_Editor.UndoMan.PushExec(new EOUnitDeletion(mgloc));
-				}
+				SwitchTo(new ESSelectingInvidisualUnits(m_Editor));
 			}
 		}
 
@@ -956,7 +995,7 @@ public partial class Editor : Godot.Node2D
 		public void OnDebugButtPressed()
 		{
 			m_Editor.Simy.StartAndPause();
-			SetState(new ESDebug(m_Editor));
+			SwitchTo(new ESDebug(m_Editor));
 		}
 
 		public void OnHaltButtPressed()
@@ -972,9 +1011,12 @@ public partial class Editor : Godot.Node2D
 		private void MakePopup(IEnumerable<(string? Name, int id)> items, Action<int> pressFunc)
 		{ // TODO: Reuse the same instance!
 			var men = new Godot.PopupMenu();
-			foreach (var (name, id) in items.Where(it => !string.IsNullOrEmpty(it.Name)))
+			foreach (var (name, id) in items)
 			{
-				men.AddItem(name, id);
+				if (!string.IsNullOrEmpty(name))
+				{
+					men.AddItem(name, id);
+				}
 			}
 			men.IdPressed += id => pressFunc.Invoke((int)id);
 			men.PopupHide += () =>
@@ -988,6 +1030,36 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
+	private class ESDeleting : EditorState
+	{
+		public ESDeleting(Editor parent) : base(parent)
+		{
+			m_Editor.UndoMan.BeginNewGroup();
+		}
+
+		public override void OnUnhandledInput(InputEvent ev)
+		{
+			if (InputManager.IsActionReleased(ev, InputManager.Names.EdDelete))
+			{
+				SwitchTo(new ESIdle(m_Editor));
+			}
+		}
+
+		public override void OnProcess(double dt)
+		{
+			var mgloc = World.GetMouseGridLocation();
+			if (m_Editor.UniMan.GetUnit(mgloc) is not null)
+			{
+				m_Editor.UndoMan.PushExec(new EOUnitDeletion(mgloc));
+			}
+		}
+
+		public override void SyncButtStates()
+		{
+			/// Inherits what's in <see cref="ESIdle.SyncButtStates"/>.
+		}
+	}
+
 	private class ESSelectingRegion : EditorState
 	{
 		public SelectionManager SeleMan => m_Editor.SeleMan;
@@ -998,7 +1070,7 @@ public partial class Editor : Godot.Node2D
 		{
 			var mgloc = World.GetMouseGridLocation();
 			m_SelectBeginGL = mgloc;
-			SeleMan.ClearTextures();
+			SeleMan.ClearSprites();
 			SeleMan.SetGL(mgloc);
 			SeleMan.SetDimensions(Vector2I.One);
 			SeleMan.Show();
@@ -1011,7 +1083,7 @@ public partial class Editor : Godot.Node2D
 			if (InputManager.IsActionReleased(ev, InputManager.Names.EdSelect))
 			{
 				Debug.PrintVerbose($"Selected area between {SeleMan.GL} and {SeleMan.GL + SeleMan.Dimesions}");
-				SetState(new ESSelectionMode(m_Editor));
+				SwitchTo(new ESSelectionMode(m_Editor));
 			}
 		}
 
@@ -1030,18 +1102,20 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
+	// TODO: finish this some day
 	private class ESSelectingInvidisualUnits : EditorState
 	{
 		public SelectionManager SeleMan => m_Editor.SeleMan;
 		private readonly List<Unit> m_SelectedUnits = [];
-		
+
 		public ESSelectingInvidisualUnits(Editor parent) : base(parent)
 		{
+			SwitchTo(new ESIdle(m_Editor));
+			return;
+
 			var mgloc = World.GetMouseGridLocation();
-			SeleMan.ClearTextures();
-			SeleMan.SetGL(mgloc);
-			SeleMan.SetDimensions(Vector2I.One);
-			SeleMan.Show();			
+			SeleMan.ClearSprites();
+			SeleMan.Show();
 			AddUnit(mgloc);
 
 			Debug.PrintVerbose($"Selecting from {mgloc}");
@@ -1051,7 +1125,7 @@ public partial class Editor : Godot.Node2D
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.EdCancelSelection))
 			{
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 				Debug.PrintVerbose("Cancelled selection");
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdIndivSelect))
@@ -1074,9 +1148,17 @@ public partial class Editor : Godot.Node2D
 		{
 			var u = Debug.AsNonNull(m_Editor.UniMan.GetUnit(ugloc));
 			m_SelectedUnits.Add(u);
-			SeleMan.AddSprite(u.GLocation - SeleMan.GL, u.Sprite);
 			SeleMan.SetGL(u.GLocation.Min(SeleMan.GL));
+
+
+
 			SeleMan.SetDimensions(SeleMan.Dimesions.Max(u.GLocation - SeleMan.GL));
+			SeleMan.AddSprite(u.GLocation - SeleMan.GL, u.Sprite); // Must be after changing dimesions!
+		}
+
+		private void HighlightUnit()
+		{
+
 		}
 	}
 
@@ -1133,13 +1215,14 @@ public partial class Editor : Godot.Node2D
 				// 	u.SetGLocation(u.GLocation + offset);
 				// 	u.Construct();
 				// }
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 				Debug.PrintVerbose("Cancelled selection");
 			}
 			else if (InputManager.IsAction(ev, InputManager.Names.LeftClick))
 			{
 				if (ev.IsPressed())
 				{
+					SeleMan.ShowSprites();
 					var mgloc = World.GetMouseGridLocation();
 					if (SeleMan.GetGridRect().HasPoint(mgloc))
 					{
@@ -1158,11 +1241,9 @@ public partial class Editor : Godot.Node2D
 					if (m_dDragging)
 					{
 						m_dDragging = false;
+						SeleMan.HideSprites();
 						Debug.PrintVerbose("Stopped dragging");
-						foreach (var u in m_DraggedUnits)
-						{
-							u.Construct();
-						}
+						foreach (var u in m_DraggedUnits) { u.Construct(); }
 						if (m_bValidPlacement)
 						{
 							m_Editor.UndoMan.BeginNewGroup();
@@ -1232,7 +1313,7 @@ public partial class Editor : Godot.Node2D
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
 			{
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 				UnitPickerButt.ButtGroup.GetPressedButton().ButtonPressed = false;
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.LeftClick))
@@ -1307,19 +1388,19 @@ public partial class Editor : Godot.Node2D
 						m_Editor.UniMan.DetachExtensionFrom(connSlid);
 						m_Editor.UniMan.AttachExtension(new UnitManager.UEConnector(connSlid, tgtSlid));
 						Debug.PrintVerbose($"Connected slider on {connSlid!.GLocation} to the one on {tgtSlid.GLocation}");
-						SetState(new ESIdle(m_Editor));
+						SwitchTo(new ESIdle(m_Editor));
 					}
 				}
 				else
 				{
 					Debug.PrintVerbose("Hit nothing and cancelled anyway");
-					SetState(new ESIdle(m_Editor));
+					SwitchTo(new ESIdle(m_Editor));
 				}
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
 			{
 				Debug.PrintVerbose("Lock cancelled");
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 			}
 		}
 
@@ -1355,7 +1436,7 @@ public partial class Editor : Godot.Node2D
 				{
 					var teleOut = m_Editor.UniMan.PlaceSlider(mgloc, Placement.Dir, 1);
 					m_Editor.UniMan.AttachExtension(new UnitManager.UETeleporter(MatchingInput, teleOut, 2));
-					SetState(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
+					SwitchTo(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
 				}
 				else
 				{
@@ -1366,7 +1447,7 @@ public partial class Editor : Godot.Node2D
 			{
 				m_Editor.UniMan.DeleteUnit(MatchingInput);
 				Debug.PrintVerbose("Cancelled");
-				SetState(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
+				SwitchTo(new ESPlacingUnit(m_Editor, UnitTypeId.Slider));
 			}
 			if (InputManager.IsActionPressed(ev, InputManager.Names.EdRotate))
 			{
@@ -1413,13 +1494,13 @@ public partial class Editor : Godot.Node2D
 					var movedUnit = u;
 					movedUnit.Deconstruct();
 					Debug.PrintVerbose($"Picked up a {u.GetType().Name}");
-					SetState(new ESPlacingMovedUnit(m_Editor, movedUnit));
+					SwitchTo(new ESPlacingMovedUnit(m_Editor, movedUnit));
 				}
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
 			{
 				Debug.PrintVerbose("Cancelled move tool");
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 				m_Editor.ToolboxButtGroup.GetPressedButton().ButtonPressed = false;
 			}
 		}
@@ -1463,7 +1544,7 @@ public partial class Editor : Godot.Node2D
 				Debug.PrintVerbose("Cancelled moving.");
 				FloatingUnit.Construct(); // Where it originally was.
 				// CursorLabel.Text = nameof(ESMoveTool);
-				SetState(new ESMoveTool(m_Editor));
+				SwitchTo(new ESMoveTool(m_Editor));
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.LeftClick))
 			{
@@ -1477,7 +1558,7 @@ public partial class Editor : Godot.Node2D
 						FloatingUnit.Construct(); // Where it originally was, the operation requires it constructed.
 						m_Editor.UndoMan.BeginNewGroup();
 						m_Editor.UndoMan.PushExec(new EOUnitMove([(FloatingUnit.GLocation, mgloc)]));
-						SetState(new ESMoveTool(m_Editor));
+						SwitchTo(new ESMoveTool(m_Editor));
 					}
 					else
 					{
@@ -1545,7 +1626,7 @@ public partial class Editor : Godot.Node2D
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
 			{
 				Debug.PrintVerbose("Cancelled rotation tool");
-				SetState(new ESIdle(m_Editor));
+				SwitchTo(new ESIdle(m_Editor));
 				m_Editor.ToolboxButtGroup.GetPressedButton().ButtonPressed = false;
 			}
 		}
@@ -1577,13 +1658,13 @@ public partial class Editor : Godot.Node2D
 		public void OnDebugButtPressed()
 		{
 			m_Editor.Simy.Pause();
-			SetState(new ESDebug(m_Editor));
+			SwitchTo(new ESDebug(m_Editor));
 		}
 
 		public void OnHaltButtPressed()
 		{
 			m_Editor.Simy.Halt();
-			SetState(new ESIdle(m_Editor));
+			SwitchTo(new ESIdle(m_Editor));
 		}
 
 		public void OnPlayButtPressed()
@@ -1622,13 +1703,13 @@ public partial class Editor : Godot.Node2D
 		public void OnHaltButtPressed()
 		{
 			m_Editor.Simy.Halt();
-			SetState(new ESIdle(m_Editor));
+			SwitchTo(new ESIdle(m_Editor));
 		}
 
 		public void OnPlayButtPressed()
 		{
 			m_Editor.Simy.Resume();
-			SetState(new ESPlay(m_Editor));
+			SwitchTo(new ESPlay(m_Editor));
 		}
 	}
 

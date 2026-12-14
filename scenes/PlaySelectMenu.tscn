@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://bqy6i0q3by1qo"]
+
+[ext_resource type="Script" uid="uid://bgn7fikeaw416" path="res://scenes/PlaySelectMenu.cs" id="1_hxg6p"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
+
+[node name="PlaySelectMenu" type="Control" unique_id=2126389932]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_hxg6p")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1904969391]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopPanel" type="Panel" parent="VBox" unique_id=1391493387]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+
+[node name="TopMarCon" type="MarginContainer" parent="VBox/TopPanel" unique_id=754633976]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="VBox/TopPanel/TopMarCon" unique_id=185914280]
+layout_mode = 2
+
+[node name="BackButt" type="Button" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=72440621]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+text = "BACK"
+
+[node name="HSep" type="HSeparator" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=1984485064]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/separator = SubResource("StyleBoxEmpty_owyon")
+
+[node name="Label" type="Label" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=230388823]
+layout_mode = 2
+text = "Play Select Menu"
+
+[node name="HBox" type="HBoxContainer" parent="VBox" unique_id=1830484863]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LvPanel" type="Panel" parent="VBox/HBox" unique_id=638708523]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+
+[node name="ScrollCon" type="ScrollContainer" parent="VBox/HBox/LvPanel" unique_id=1221894338]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LvVBox" type="VBoxContainer" parent="VBox/HBox/LvPanel/ScrollCon" unique_id=1925736981]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetPanel" type="Panel" parent="VBox/HBox" unique_id=1284899278]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DialPanel" type="Panel" parent="." unique_id=1700721778]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenCon" type="CenterContainer" parent="DialPanel" unique_id=1618634325]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

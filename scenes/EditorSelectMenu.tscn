@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://cqgaahd23eygu" path="res://scenes/EditorSelectMenuElem.tscn" id="2_owyon"]
 [ext_resource type="PackedScene" uid="uid://bq4phm6pbl5r7" path="res://scenes/NewLevelFileDialog.tscn" id="2_pofck"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
+
 [node name="EditorSelectMenu" type="Control" unique_id=2126389932]
 layout_mode = 3
 anchors_preset = 15
@@ -49,6 +51,15 @@ text = "BACK"
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
 text = "NEW LEVEL"
+
+[node name="HSep" type="HSeparator" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=1984485064]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/separator = SubResource("StyleBoxEmpty_owyon")
+
+[node name="Label" type="Label" parent="VBox/TopPanel/TopMarCon/HBox" unique_id=230388823]
+layout_mode = 2
+text = "Editor Select Menu"
 
 [node name="HBox" type="HBoxContainer" parent="VBox" unique_id=1830484863]
 layout_mode = 2

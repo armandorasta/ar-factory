@@ -1,16 +1,15 @@
 {
   "Version": 1,
-  "Name": "Some",
+  "Name": "Level 0",
   "IsVerified": true,
   "AvailableUnits": [
-    7,
-    4,
-    3
+    9,
+    7
   ],
   "WorldElem": {
     "Dimensions": {
-      "X": 30,
-      "Y": 20
+      "X": 15,
+      "Y": 10
     }
   },
   "UniManElem": {
@@ -27,28 +26,8 @@
             6
           ],
           "GL": {
-            "X": 4,
-            "Y": 9
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSupplier",
-        "Elem": {
-          "Sequence": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6
-          ],
-          "GL": {
-            "X": 4,
-            "Y": 11
+            "X": 2,
+            "Y": 4
           },
           "Dir": 1,
           "Rate": 1,
@@ -67,56 +46,11 @@
             12
           ],
           "GL": {
-            "X": 12,
-            "Y": 9
-          },
-          "Dir": 3,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNDemander",
-        "Elem": {
-          "Sequence": [
-            2,
-            4,
-            6,
-            8,
-            10,
-            12
-          ],
-          "GL": {
-            "X": 12,
-            "Y": 11
-          },
-          "Dir": 3,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNCombiner",
-        "Elem": {
-          "Operation": 0,
-          "GL": {
-            "X": 7,
-            "Y": 9
+            "X": 2,
+            "Y": 1
           },
           "Dir": 1,
-          "Rate": 2,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNCloner",
-        "Elem": {
-          "GL": {
-            "X": 8,
-            "Y": 9
-          },
-          "Dir": 1,
-          "Rate": 2,
+          "Rate": 1,
           "IsLocked": false
         }
       },
@@ -124,8 +58,8 @@
         "TypeName": "UNSlider",
         "Elem": {
           "GL": {
-            "X": 5,
-            "Y": 9
+            "X": 3,
+            "Y": 4
           },
           "Dir": 1,
           "Rate": 1,
@@ -137,31 +71,7 @@
         "Elem": {
           "GL": {
             "X": 6,
-            "Y": 9
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 5,
-            "Y": 11
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 6,
-            "Y": 11
+            "Y": 4
           },
           "Dir": 0,
           "Rate": 1,
@@ -173,7 +83,68 @@
         "Elem": {
           "GL": {
             "X": 6,
-            "Y": 10
+            "Y": 3
+          },
+          "Dir": 0,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 6,
+            "Y": 2
+          },
+          "Dir": 0,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 6,
+            "Y": 1
+          },
+          "Dir": 3,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 3,
+            "Y": 1
+          },
+          "Dir": 3,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 4,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 4
           },
           "Dir": 1,
           "Rate": 1,
@@ -184,10 +155,10 @@
         "TypeName": "UNSlider",
         "Elem": {
           "GL": {
-            "X": 9,
-            "Y": 9
+            "X": 5,
+            "Y": 1
           },
-          "Dir": 1,
+          "Dir": 3,
           "Rate": 1,
           "IsLocked": false
         }
@@ -196,70 +167,10 @@
         "TypeName": "UNSlider",
         "Elem": {
           "GL": {
-            "X": 10,
-            "Y": 9
+            "X": 4,
+            "Y": 1
           },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 11,
-            "Y": 9
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 9,
-            "Y": 10
-          },
-          "Dir": 2,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 9,
-            "Y": 11
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 10,
-            "Y": 11
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 11,
-            "Y": 11
-          },
-          "Dir": 1,
+          "Dir": 3,
           "Rate": 1,
           "IsLocked": false
         }
