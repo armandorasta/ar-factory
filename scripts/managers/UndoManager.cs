@@ -28,6 +28,7 @@ public class UndoManager(Editor parentEditor)
 	public void Push(EditorOperation newOp) => Push([newOp]);
 	public void Push(IEnumerable<EditorOperation> newOp)
 	{
+		m_Editor.SetVerified(false);
 		if (m_OpStack.TryPeek(out var opGroup))
 		{
 			opGroup.AddRange([.. newOp]);
@@ -45,11 +46,15 @@ public class UndoManager(Editor parentEditor)
 		}
 	}
 
-	public void ExecuteLastGroup()
+	/// <summary>
+	/// Executes the group on top of the stack. Crashes in debug if the stack is empty.
+	/// </summary>
+	public void ExecLast()
 	{
+		m_Editor.SetVerified(false);
 		if (m_OpStack.TryPeek(out var opGroup))
 		{
-			foreach (var op in opGroup) 
+			foreach (var op in opGroup)
 			{
 				op.Do(m_Editor);
 			}
@@ -57,14 +62,12 @@ public class UndoManager(Editor parentEditor)
 		else Debug.Assert(false);
 	}
 	
-	public void Undo()
+	public void PopExec()
 	{
+		m_Editor.SetVerified(false);
 		if (m_OpStack.TryPop(out var opGroup))
 		{
-			foreach (var op in opGroup) 
-			{
-				op.Undo(m_Editor);
-			}
+			foreach (var op in opGroup) { op.Undo(m_Editor); }
 		}
 	}
 }

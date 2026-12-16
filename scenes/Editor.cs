@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Reflection.Metadata.Ecma335;
@@ -361,22 +362,23 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(UnitPickerGrid.GetChildCount() > 0, "Available units menu must be initialized after the unit picker");
 
-		foreach (var (i, butt) in UnitPickerGrid
-			.GetChildrenOfType<UnitPickerButt>()
-			.Index()
-			.Where(pair => pair.Item.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander))
+		foreach (var (i, ch) in UnitPickerGrid.GetChildren().Index())
 		{
-			AvailableUnitsMenu.AddCheckItem(butt.Text);
-			AvailableUnitsMenu.SetItemMetadata(i, (int)butt.UTId);
+			if (ch is UnitPickerButt butt && butt.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander)
+			{
+				AvailableUnitsMenu.AddCheckItem(butt.Text, i);
+				AvailableUnitsMenu.SetItemMetadata(AvailableUnitsMenu.GetItemIndex(i), (int)butt.UTId);
+			}
 		}
 
-		AvailableUnitsMenu.IndexPressed += retardedIndex =>
+		AvailableUnitsMenu.IdPressed += retardedId =>
 		{
-			var index = (int)retardedIndex;
+			var index = AvailableUnitsMenu.GetItemIndex((int)retardedId);
 			AvailableUnitsMenu.ToggleItemChecked(index);
 
-			// TODO: fix this hack...; it relies on the last loop.
-			var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChild(index));
+			// var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChild(index));
+			var utid = AvailableUnitsMenu.GetItemMetadata(index).As<UnitTypeId>();
+			var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChildren().First(ch => ch is UnitPickerButt butt && butt.UTId == utid));
 			Debug.Assert(butt.Text == AvailableUnitsMenu.GetItemText(index));
 			if (AvailableUnitsMenu.IsItemChecked(index))
 			{
@@ -446,6 +448,7 @@ public partial class Editor : Godot.Node2D
 			BackToEdittingButt.Hide();
 			SetEditMenuVisibility(false);
 			m_bPlayTesting = false;
+			VerifiedIndicatorLabel.Show();
 			SetState(new ESIdle(this));
 		}
 	}
@@ -460,6 +463,7 @@ public partial class Editor : Godot.Node2D
 			PlayTestButt.Hide();
 			SetEditMenuVisibility(true);
 			m_bPlayTesting = true;
+			VerifiedIndicatorLabel.Show();
 			SetState(new ESIdle(this));
 		}
 	}
@@ -474,6 +478,7 @@ public partial class Editor : Godot.Node2D
 			PlayTestButt.Hide();
 			SetEditMenuVisibility(true);
 			m_bPlayTesting = false;
+			VerifiedIndicatorLabel.Hide();
 			SetState(new ESIdle(this));
 		}
 	}
@@ -520,21 +525,30 @@ public partial class Editor : Godot.Node2D
 		});
 	}
 
+	/// <summary>
+	/// If there's progress, <see cref="m_RemovableUnits"/> are not gonna be loaded!
+	/// </summary>
 	public void Deserialize(string lvInfoStr, string? progressInfoStr)
 	{
 		var data = Serializer.Deserialize<LevelSerializationData>(lvInfoStr);
 		Debug.Assert(data is not null);
 
-		if (progressInfoStr is null) // No progress? load the initial state of the level.
+		var bProgress = progressInfoStr is not null;
+		if (progressInfoStr is not null)
+		{
+			// No deserialization for removable units here.
+			if (!TryDeserializeProgress(progressInfoStr))
+			{
+				Debug.PrintWarning($"Something happaned while loading progress, starting fresh.");
+				bProgress = false; // Had info, but it was currupt, so we start fresh anyway.
+			}
+		}
+
+		if (bProgress is false) // No progress? load the initial state of the level.
 		{
 			Serializer.DeserializeWorldPanel(data.WorldElem, World);
 			Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
 			m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
-		}
-		else // Has progress? load it instead!
-		{
-			// No deserialization for removable units here.
-			DeserializeProgress(progressInfoStr);
 		}
 
 		Debug.Assert(m_RemovableUnits.All(u => u is not null));
@@ -556,18 +570,21 @@ public partial class Editor : Godot.Node2D
 	}
 
 	/// <summary>
-	/// Used to load progress independently, otherwise <see cref="Deserialize"/> takes care.
+	/// Used to load progress independently, otherwise <see cref="Deserialize"/> takes care.<br/>
 	/// </summary>
-	public void DeserializeProgress(string progressInfoStr)
+	public bool TryDeserializeProgress(string progressInfoStr)
 	{
-		var progress = Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr);
-		Debug.Assert(progress is not null);
-		Serializer.DeserializeWorldPanel(progress.WorldElem, World);
-		Serializer.DeserializeUnitManager(progress.UniManElem, UniMan);
-
-		SetVerified(progress.IsPassed);
-		// Not needed.
-		// SetLevelName(progress.Name);
+		if (Serializer.TryDeserialize<LevelProgressSerializationData>(progressInfoStr, out var progress))
+		{
+			if (progress is null) { return false; }
+			Serializer.DeserializeWorldPanel(progress.WorldElem, World);
+			Serializer.DeserializeUnitManager(progress.UniManElem, UniMan);
+			SetVerified(progress.IsPassed);
+			// Not needed.
+			// SetLevelName(progress.Name);
+			return true;
+		}
+		else return false;
 	}
 
 	private void DeserializeAvailableUnits(LevelSerializationData data)
@@ -590,7 +607,7 @@ public partial class Editor : Godot.Node2D
 	{
 		if (GetState().CanDoCtrlZ() && ev.IsActionPressed(InputManager.Names.UIUndo))
 		{
-			UndoMan.Undo();
+			UndoMan.PopExec();
 		}
 
 		GetState().OnUnhandledInput(ev);
@@ -672,14 +689,20 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(!IsTesting());
 		SwitchToTestInterface();
-		Debug.Assert(SaveManager.SaveInternalLevelToDisk(this, LevelFilePath));
+		if (!SaveManager.SaveInternalLevelToDisk(this, LevelFilePath))
+		{
+			throw new CriticalException("SaveManager.SaveInternalLevelToDisk failed");
+		}
 	}
 	
 	private void OnBackToEdittingButt_Pressed()
 	{
 		Debug.Assert(IsTesting());
 		SwitchToDevInterface();
-		Debug.Assert(SaveManager.LoadInternalLevelFromDisk(this));
+		if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
+		{
+			throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
+		}
 	}
 
 	private void OnSpeedSlider_ValueChanged(double newVal)
@@ -737,21 +760,41 @@ public partial class Editor : Godot.Node2D
 	private void OnSimulationEnd(bool bWin)
 	{
 		Debug.Assert(m_CurrState is ISimulationState);
-		SetVerified(bWin);
-		if (bWin && IsTesting())
+		if (m_bPlayTesting)
 		{
-			// Save new info (the fact that the level is verified or passed)
-			if (m_bPlayTesting)
+			if (bWin)
 			{
-				var res = SaveManager.SaveInternalLevelToDisk(this, LevelFilePath);
-				Debug.Assert(res, "SaveManager.SaveInternalLevelToDisk failed");
-			}
-			else if (m_bSolving)
-			{
-				var res = SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath);
-				Debug.Assert(res, "SaveManager.SaveLevelProgressToDisk");
+				// Load the actual level first
+				if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
+				{
+					throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
+				}
+
+				// Update
+				SetVerified(true);
+
+				// Save the new info.
+				if (!SaveManager.SaveInternalLevelToDisk(this))
+				{
+					throw new CriticalException("SaveManager.SaveInternalLevelToDisk");
+				}
+
+				SwitchToDevInterface();
 			}
 		}
+		else if (m_bSolving)
+		{
+			SetVerified(bWin);
+			if (bWin)
+			{
+				// Save new info (the fact that the level is passed)
+				if (!SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath))
+				{
+					Debug.PrintError($"Tried to save to '{ProgressFilePath}' but failed!");
+				}
+			}
+		}
+
 		SetState(new ESIdle(this));
 	}
 

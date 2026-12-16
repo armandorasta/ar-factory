@@ -34,7 +34,7 @@ public partial class MainMenu : Godot.Control
 
 	public override void _Ready()
 	{
-		if (SaveManager.LoadEverythingFromDisk())
+		if (!SaveManager.LoadEverythingFromDisk(out var bNeedToSave) || bNeedToSave)
 		{
 			SaveManager.SaveRegistryToDisk();
 		}

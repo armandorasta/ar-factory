@@ -597,7 +597,7 @@ public class UnitManager : IDestroyable
 		{
 			Debug.Assert(m_Partner is not null);
 			var res = m_Partner.TryGetTarget(out var ptner);
-			Debug.Assert(res);
+			Debug.Assert(res, "m_Partner.TryGetTarget failed");
 			Debug.Assert(GodotObject.IsInstanceValid(ptner) && !ptner.IsQueuedForDeletion());
 
 			var data = SerializeBaseInto<UEConnectorSerializationData>();
@@ -644,7 +644,7 @@ public class UnitManager : IDestroyable
 			var res = m_OutputRef.TryGetTarget(out var output);
 			// We are gonna assume there will always be an output.
 			// This kinda defeats the purpose of making it a weak ref tho xd.
-			Debug.Assert(res);
+			Debug.Assert(res, "m_OutputRef.TryGetTarget failed");
 			Debug.Assert(GodotObject.IsInstanceValid(output));
 
 			Parent.CancelPendingCmds();
@@ -665,7 +665,7 @@ public class UnitManager : IDestroyable
 		{
 			Debug.Assert(m_OutputRef is not null);
 			var res = m_OutputRef.TryGetTarget(out var output);
-			Debug.Assert(res);
+			Debug.Assert(res, "m_OutputRef.TryGetTarget failed");
 			Debug.Assert(GodotObject.IsInstanceValid(output));
 
 			var data = SerializeBaseInto<UETeleporterInputSerializationData>();

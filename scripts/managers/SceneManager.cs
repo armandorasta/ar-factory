@@ -61,50 +61,66 @@ public static class SceneManager
 
 	public static bool MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
 	{
-		var editor = Editor.Instantiate();
-		tree.Root.AddChild(editor);
-		editor.SetupAfterReady(lvName, true);
-		if (SaveManager.LoadInternalLevelFromDisk(editor))
+		var editor = TrySwitchingToEditor(tree, lvName);
+		if (editor is null) { return false; }
+
+		if (editor.IsVerified() != SaveManager.IsInternalLevelVerified(lvName))
 		{
-			if (editor.IsVerified() != SaveManager.IsInternalLevelVerified(lvName))
-			{
-				// For levels added manually, we don't know wether the level is verified or not until we load the damn 
-				// thing.
-				// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
-				//       the level is verified or not.
-				SaveManager.SetInternalLevelVerified(lvName, editor.IsVerified());
-				SaveManager.SaveRegistryToDisk();
-			}
-		
-			tree.Root.RemoveChild(editor);
-			tree.ChangeSceneToNode(editor);
-			return true;
+			// For levels added manually, we don't know wether the level is verified or not until we load the damn 
+			// thing.
+			// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
+			//       the level is verified or not.
+			SaveManager.SetInternalLevelVerified(lvName, editor.IsVerified());
+			SaveManager.SaveRegistryToDisk();
 		}
-		else
-		{
-			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");
-			tree.Root.RemoveChild(editor);
-			editor.QueueFree();
-			return false;
-		}
+
+		return true;
 	}
 
-	public static void MoveToPlayingLevel(Godot.SceneTree tree, string lvName)
+	public static bool MoveToPlayingLevel(Godot.SceneTree tree, string lvName)
 	{
-		var editor = Editor.Instantiate();
-		ChangeSceneToNodeImmediately(tree, editor);
-		editor.SetupAfterReady(lvName, bDev: false);
+		var editor = TrySwitchingToEditor(tree, lvName);
+		if (editor is null) { return false; }
+
+		editor.SwitchToPlayInterface();
 
 		if (SaveManager.IsProgressRegistered(lvName))
 		{
-			var res = SaveManager.LoadLevelProgressFromDisk(editor);
-			Debug.Assert(res, "SaveManager.LoadLevelProgressFromDisk failed");
+			if (!SaveManager.LoadLevelProgressFromDisk(editor))
+			{
+				Debug.PrintError($"Could find progress for {lvName}; starting fresh...");
+			}
 		}
 		else
 		{
 			SaveManager.RegisterProgress(lvName);
 			SaveManager.SaveRegistryToDisk();
 		}
+
+		return true;
+	}
+
+	/// <summary>
+	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
+	/// case there's nothing to edit...
+	/// </summary>
+	private static Editor? TrySwitchingToEditor(SceneTree tree, string lvName)
+	{
+		var editor = Editor.Instantiate();
+		tree.Root.AddChild(editor);
+		editor.SetupAfterReady(lvName, true);
+		if (!SaveManager.LoadInternalLevelForEdittingFromDisk(editor))
+		{
+			// As far as I can tell, this should be impossible now.
+			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");
+			tree.Root.RemoveChild(editor);
+			editor.QueueFree();
+			return null;
+		}
+
+		tree.Root.RemoveChild(editor);
+		ChangeSceneToNodeImmediately(tree, editor);
+		return editor;
 	}
 
 	public static void MoveToTestHandlerScene(Godot.SceneTree tree)

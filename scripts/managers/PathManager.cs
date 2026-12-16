@@ -56,7 +56,7 @@ public static class PathManager
 	public const string InternalLevelsFolderPath = $"{InternalSaveFolderPath}/levels";
 	public const string UserLevelsFolderPath = $"{ExternalSaveFolderPath}/user levels";
 	public const string LevelFileExtension = ".json";
-	public const string LevelProgressFileExtension = ".json";
+	public const string LevelProgressFileExtension = ".prog.json";
 
 	public const string StaticSaveFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
 	public const string DynamicSaveFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";

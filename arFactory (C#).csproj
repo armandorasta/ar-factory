@@ -12,7 +12,7 @@
 
   <PropertyGroup>
     <!-- We have: DEBUG, TEST, ASSERTIONS, DEBUG_PRINTS -->
-    <DefineConstants>ASSERTIONS; DEBUG_PRINTS</DefineConstants>
+    <!-- <DefineConstants>ASSERTIONS; DEBUG_PRINTS</DefineConstants> -->
     <!-- <DefineConstants>TEST; ASSERTIONS</DefineConstants> -->
   </PropertyGroup>
 

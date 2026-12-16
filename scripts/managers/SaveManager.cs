@@ -99,14 +99,46 @@ public static class SaveManager
 	{
 		filePath ??= editor.ProgressFilePath;
 		Debug.Assert(IsProgressRegistered(filePath));
-		throw new NotImplementedException();
+		Debug.PrintInfo($"Saving progress to: '{filePath}'...");
+		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
+		if (file is null)
+		{
+			Debug.PrintError($"Saving progress failed, couldn't open save file for reading.");
+			return false;
+		}
+
+		if (!file.StoreString(Serializer.Serialize(editor.SerializeProgressToElement())))
+		{
+			Debug.PrintError($"StoreString failed with error: {file.GetError()}");
+			return false;
+		}
+
+		SetLevelPassed(editor.LevelName, editor.IsVerified());
+		return SaveRegistryToDisk();
 	}
 
 	public static bool LoadLevelProgressFromDisk(Editor editor, string? filePath = null)
 	{
 		filePath ??= editor.ProgressFilePath;
 		Debug.Assert(IsProgressRegistered(filePath));
-		throw new NotImplementedException();
+		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
+		if (!Godot.FileAccess.FileExists(filePath))
+		{
+			Debug.PrintWarning($"Couldn't find progress save file...");
+			return false;
+		}
+
+		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
+		if (string.IsNullOrEmpty(fileContents))
+		{
+			Debug.PrintWarning($"Something happaned while loading the file.");
+			return false;
+		}
+
+		editor.World.Clear();
+		Debug.PrintVerbose("Cleared the world");
+
+		return editor.TryDeserializeProgress(fileContents);
 	}
 
 	private static void WritePlayHeader(string lvName, bool bVerified)
@@ -149,9 +181,21 @@ public static class SaveManager
 	}
 
 	/// <summary>
-	/// Editor must be inside the tree and fully initialized before you call this!
+	/// Editor must be inside the tree and fully initialized before you call this!<br/>
 	/// </summary>
-	public static bool LoadInternalLevelFromDisk(Editor editor, string? filePath, string? progFilePath)
+	public static bool LoadInternalLevelForEdittingFromDisk(Editor editor, string? filePath = null)
+		=> LoadInternalLevelFromDisk(editor, null, null);
+
+	/// <summary>
+	/// Editor must be inside the tree and fully initialized before you call this!<br/>
+	/// </summary>
+	public static bool LoadInternalLevelForSolvingFromDisk(Editor editor, string? filePath, string? progFilePath)
+		=> LoadInternalLevelFromDisk(editor, filePath, progFilePath);
+
+	/// <summary>
+	/// Editor must be inside the tree and fully initialized before you call this!<br/>
+	/// </summary>
+	private static bool LoadInternalLevelFromDisk(Editor editor, string? filePath, string? progFilePath)
 	{
 		filePath ??= editor.LevelFilePath;
 
@@ -174,8 +218,7 @@ public static class SaveManager
 			progFileContents = Godot.FileAccess.GetFileAsString(filePath);
 			if (string.IsNullOrEmpty(progFileContents))
 			{
-				Debug.PrintWarning($"Something happaned while loading file: {filePath}");
-				return false;
+				Debug.PrintWarning($"Something happaned while loading progress in file: {filePath}");
 			}
 		}
 
@@ -185,7 +228,7 @@ public static class SaveManager
 		try { editor.Deserialize(fileContents, progFileContents); }
 		catch (JsonException)
 		{
-			Debug.PrintError($"Could not deserialize level '{filePath}' because type seems to have been updated");
+			Debug.PrintError($"Could not deserialize level '{filePath}', has the type been updated?");
 			return false;
 		}
 
@@ -208,11 +251,17 @@ public static class SaveManager
 	/// clearly looks like a bad idea.<br/>
 	/// <b>IT THROWS WHEN SOMETHING GOES WRONG</b>
 	/// </summary>
-	public static bool LoadEverythingFromDisk()
+	public static bool LoadEverythingFromDisk(out bool bNeedToSave)
 	{
-		var res = LoadStaticSaveFromDisk();
-		LoadDynamicSaveFromDisk();
-		return res;
+		if (ms_InternalEditHeaders is not null)
+		{
+			bNeedToSave = false;
+			return true;
+		} 
+
+		if (!LoadStaticSaveFromDisk(out bNeedToSave)) { return false; }
+		if (!LoadDynamicSaveFromDisk(out bNeedToSave)) { return false; }
+		return true;
 	}
 
 	private static bool SaveStaticSaveToDisk()
@@ -228,72 +277,97 @@ public static class SaveManager
 
 	private static bool SaveDynamicSaveToDisk()
 	{
+		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
+		Debug.PrintInfo($"Saving dynamic save to: '{gloPath}'...");
+
+		MakeSureExternalSaveFolderIsThere();
+
 		using var file = Godot.FileAccess.Open(PathManager.DynamicSaveFilePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Could not open dynamic save at: {PathManager.DynamicSaveFilePath}");
+			Debug.PrintError($"Could not open dynamic save file.");
 			return false;
 		}
 		return file.StoreString(Serializer.Serialize(SerializeDynamicSaveToElement()));
 	}
 
-	private static bool LoadStaticSaveFromDisk()
+	private static bool LoadStaticSaveFromDisk(out bool bNeedToSave)
 	{
-		if (ms_InternalEditHeaders is not null)
+		Debug.Assert(ms_InternalEditHeaders is null);
+		var filePath = PathManager.StaticSaveFilePath;
+		if (!Godot.FileAccess.FileExists(PathManager.StaticSaveFilePath))
 		{
-			return false;
-		}
-
-		if (Godot.FileAccess.FileExists(PathManager.StaticSaveFilePath))
-		{
-			Debug.PrintInfo("Loading static save file...");
-			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticSaveFilePath);
-			DeserializeStaticSave(fileContents);
+			Debug.PrintWarning($"Tried to load static save file at '{filePath}', but there wasn't any; starting fresh");
+			StartFreshWithoutStaticSave();
+			bNeedToSave = true; // File doesn't exist, so undo that...
 		}
 		else
 		{
-			Debug.PrintWarning("Tried to load static save file, but there wasn't any; starting fresh");
-			ms_InternalEditHeaders = [];
+			Debug.PrintInfo($"Loading static save file '{filePath}'...");
+			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticSaveFilePath);
+			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
+			try { DeserializeStaticSave(fileContents); }
+			catch (JsonException)
+			{
+				Debug.PrintError($"Failed to deserialize static save file; starting fresh");
+				StartFreshWithoutStaticSave();
+				bNeedToSave = true; // File is currupt, so it needs to be overriden.
+				return false;
+			}
 		}
 
-		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-		Debug.Assert(dir is not null, Godot.DirAccess.GetOpenError().ToString());
-		var bNeedToSave = CheckAndAddManuallyAddedInternalLevels(dir);
+		// This function can only fail with no way of recovery, so it doesn't bother returning anything and simply
+		// crashes the whole program.
+		CheckAndAddManuallyAddedInternalLevels(out bNeedToSave);
 		Debug.PrintVerbose($"Internal level registry has a total of {ms_InternalEditHeaders!.Count} levels");
-		return bNeedToSave;
+		return true;
 	}
 
-	private static void LoadDynamicSaveFromDisk()
+	private static bool LoadDynamicSaveFromDisk(out bool bNeedToSave)
 	{
-		if (ms_PlayHeaders is not null)
-		{
-			return;
-		}
+		Debug.Assert(ms_PlayHeaders is null);
 
-		if (Godot.FileAccess.FileExists(PathManager.DynamicSaveFilePath))
+		bNeedToSave = false;
+		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
+		if (!Godot.FileAccess.FileExists(PathManager.DynamicSaveFilePath))
 		{
-			Debug.PrintInfo("Loading dynamic save file...");
-			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicSaveFilePath);
-			DeserializeDynamicSave(fileContents);
+			Debug.PrintWarning($"Tried to load dynamic save file '{gloPath}', but there wasn't any; starting fresh");
+			StartFreshWithoutDynamicSave();
+			bNeedToSave = true; // File doesn't exist, so undo that...
 		}
 		else
 		{
-			Debug.PrintWarning("Tried to load dynamic save file, but there wasn't any; starting fresh");
-			ms_PlayHeaders = [];
+			Debug.PrintInfo($"Loading dynamic save file '{gloPath}'...");
+			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicSaveFilePath);
+			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
+			try { DeserializeDynamicSave(fileContents); }
+			catch (JsonException)
+			{
+				Debug.PrintError($"Failed to dynamic static save file; starting fresh");
+				StartFreshWithoutDynamicSave();
+				bNeedToSave = true; // File is currupt, so it needs to be overriden.
+				return false;
+			}
 		}
 
 		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		Debug.Assert(dir is not null, Godot.DirAccess.GetOpenError().ToString());
 		Debug.PrintVerbose($"Dynamic registry has progress for a total of {ms_PlayHeaders!.Count} levels");
+		return true;
 	}
 
 	/// <summary>
 	/// Returns <see langword="true"/> if the registry was actually modified, 
 	/// returns <see langword="false"/> when the check achieves nothing.
 	/// </summary>
-	private static bool CheckAndAddManuallyAddedInternalLevels(DirAccess dir)
+	private static void CheckAndAddManuallyAddedInternalLevels(out bool bNeedToSave)
 	{
-		var bDirty = false;
+		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
+		// The folder HAS to be there when the game ships, 
+		// otherwise the game is just broken with no way of recovery
+		Debug.Assert(dir is not null, Godot.DirAccess.GetOpenError().ToString());
+
+		bNeedToSave = false;
 		var diskLvNames = dir.GetFiles()
 			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
 			.Select(fn => fn.GetBaseName());
@@ -302,7 +376,7 @@ public static class SaveManager
 			if (TryWriteInternalEditHeader(diskLvName, false))
 			{
 				Debug.PrintWarning($"Level '{diskLvName}' was added manually it seems");
-				bDirty = true;
+				bNeedToSave = true;
 			}
 		}
 		foreach (var regLvName in ms_InternalEditHeaders.Keys.ToArray())
@@ -311,10 +385,32 @@ public static class SaveManager
 			{
 				Debug.PrintWarning($"Level '{regLvName}' was deleted manually it seems");
 				DeleteInternalEditHeader(regLvName);
-				bDirty = true;
+				bNeedToSave = true;
 			}
 		}
-		return bDirty;
+	}
+
+	private static void StartFreshWithoutStaticSave()
+	{
+		ms_InternalEditHeaders = [];
+	}
+
+	private static void StartFreshWithoutDynamicSave()
+	{
+		ms_PlayHeaders = [];
+	}
+
+	/// <summary>
+	/// If it was delete by the user somehow, this creates it as Godot does not create folders implicitly when opening
+	/// save files.
+	/// </summary>
+	private static void MakeSureExternalSaveFolderIsThere()
+	{
+		var saveDirAbsPath = ProjectSettings.GlobalizePath(PathManager.ExternalSaveFolderPath);
+		if (!Godot.DirAccess.DirExistsAbsolute(saveDirAbsPath)) // Folder was deleted?
+		{
+			Godot.DirAccess.MakeDirAbsolute(saveDirAbsPath);
+		}
 	}
 
 	#region .Serialization

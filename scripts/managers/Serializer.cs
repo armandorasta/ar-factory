@@ -40,6 +40,20 @@ public class Serializer
 		=> JsonSerializer.Serialize<T>(obj, sc_Options);
 	public static T? Deserialize<T>(string infoStr)
 		=> JsonSerializer.Deserialize<T>(infoStr, sc_Options);
+	public static bool TryDeserialize<T>(string infoStr, out T? outVal)
+	{
+		try
+		{
+			outVal = JsonSerializer.Deserialize<T>(infoStr, sc_Options);
+			return true;
+		}
+		catch (JsonException ex)
+		{
+			outVal = default;
+			Debug.PrintWarning($"Deseriliazation of type {nameof(T)} failed, message: {ex.Message}");
+			return false;
+		}
+	}
 
 	public static JsonElement SerializeToElement<T>(T obj)
 		=> JsonSerializer.SerializeToElement<T>(obj, sc_Options);
