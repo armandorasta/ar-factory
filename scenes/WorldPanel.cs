@@ -66,20 +66,20 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// Returns enclosing Rect2 in world-space.
 	/// </summary>
 	public Godot.Rect2 GetWorldRect() => new(Vector2I.Zero, CellWidth * (Vector2)m_Dims);
-	
+
 	/// <summary>
 	/// Converts from grid-space positions to world-space. 
 	/// This function does not bounds checking whatsoever.<br/>
 	/// <b>Use <see cref="GridSizeToPixel"/> for dimesions instead.</b>
 	/// </summary>
-	public Vector2 GridToWorld(Vector2I gloc) => CellWidth * (Vector2)gloc; 
-	
+	public Vector2 GridToWorld(Vector2I gloc) => CellWidth * (Vector2)gloc;
+
 	/// <summary>
 	/// Converts a size in grid cell count to what it would be in world pixels.<br/>
 	/// Ex. (2, 4) with cell size 50 -> (100, 200).
 	/// </summary>
-	public Vector2 GridSizeToPixel(Vector2I sizeInGridCellCount) => GridToWorld(sizeInGridCellCount); 
-	
+	public Vector2 GridSizeToPixel(Vector2I sizeInGridCellCount) => GridToWorld(sizeInGridCellCount);
+
 	/// <summary>
 	/// Converts from world-space to grid-space.
 	/// This function does not bounds checking whatsoever.
@@ -87,13 +87,13 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// </summary>
 	public Vector2I WorldToGrid(Vector2 worldPos)
 		=> new((int)(worldPos.X / CellWidth), (int)(worldPos.Y / CellWidth));
-	
+
 	/// <summary>
 	/// Converts a size in pixels to what it would be in grid cells <b>rounding down</b>.<br/>
 	/// Ex. (150, 250) with cell size 50 -> (2, 4).
 	/// </summary>
 	public Vector2I PixelSizeToGrid(Vector2 sizeInPixels) => WorldToGrid(sizeInPixels);
-	
+
 	/// <summary>
 	/// Converts a vector in grid-space to an index into an array.
 	/// This function does not bounds checking whatsoever.
@@ -105,13 +105,13 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// This function does not bounds checking whatsoever.
 	/// </summary>
 	public Vector2I IndexToGrid(int index) => new(index % m_Dims.X, index / m_Dims.X);
-	
+
 	public Vector2 SnapToGrid(Vector2 pos) => GridToWorld(WorldToGrid(pos));
-	
+
 	public Vector2I Clamp(Vector2I gloc) => gloc.Clamp(Vector2I.Zero, Dimensions);
 
 	public Vector2I GetMouseGridLocation() => WorldToGrid(GetLocalMousePosition());
-	
+
 	public Vector2 GetMouseSnappedPosition() => SnapToGrid(GetLocalMousePosition());
 
 
@@ -131,17 +131,11 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	/// bounds is undefined behaviour.
 	/// </summary>
 	public Tile? GetTile(Vector2I gloc) => m_Tiles[GridToIndex(gloc)];
+
 	/// <summary>
 	/// Throws if the tile is null in debug, equivalent to <see cref="GetTile"/> in release.
 	/// </summary>
-	public Tile GetTileNonNull(Vector2I gloc)
-	{
-#if DEBUG
-		return GetTile(gloc) ?? throw new InvalidProgramException($"GetTileNonNull returns a null tile on {gloc}??");
-#else
-		return GetTile(gloc)!;
-#endif
-	}
+	public Tile GetTileNonNull(Vector2I gloc) => Debug.AsNonNull(GetTile(gloc));
 
 	public bool RecieveTile(Tile tl)
 	{
@@ -341,7 +335,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 	{
 		Debug.Assert(GetTileOrNull(gloc) is not null);
 		Debug.Assert(!GetTile(gloc)!.IsReserved());
-		
+
 		var tl = GetTile(gloc);
 		if (tl is null || tl.IsReserved())
 		{
@@ -398,7 +392,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		{
 			return null;
 		}
-		
+
 		it.GetParent()?.RemoveChild(it);
 		tl._SetItemUnsafe(it); // Must be set before adding it to the tree.
 		it.SyncPosWithGrid(this);
@@ -430,14 +424,14 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		Debug.Assert(IsWithin(gDest));
 		Debug.Assert(HasTileOn(gDest));
 		Debug.Assert(bOverride || !GetTileNonNull(gDest).HasItem());
-		
+
 		var srcTl = GetTile(gSrc);
 		var destTl = GetTile(gDest);
 		if (srcTl is null || !srcTl.HasItem() || destTl is null)
 		{
 			return null;
 		}
-		
+
 		destTl.DestroyItem(true);
 		return SpawnItem(gDest, srcTl.Item.Value)!;
 	}
@@ -467,7 +461,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		var it = TeleportItemNoSync(gSrc, gDest, bOverride);
 		if (gSrc != gDest) // Avoid marshalling for in-place teleports.
 		{
-			it?.SyncPosWithGrid(this);		
+			it?.SyncPosWithGrid(this);
 		}
 		return it;
 	}
@@ -499,7 +493,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		Debug.Assert(HasTileOn(gDest));
 		Debug.Assert(GetTileNonNull(gSrc).HasItem());
 		Debug.Assert(bOverride || gSrc == gDest || !GetTileNonNull(gDest).IsReserved());
-		
+
 		if (gSrc == gDest)
 		{
 			return GetTile(gSrc)?.GetItemMaybeNull();
@@ -541,7 +535,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		LoadNodes();
 		InitBGSprite();
 		Clear();
-		
+
 		var dims = m_Dims;
 		m_Dims = Vector2I.Zero;
 		SetDimensions(dims);
@@ -569,7 +563,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 
 	public override void _Process(double delta)
 	{
-		m_RainbowEffect.OnProcess(BGSprite, delta);	
+		m_RainbowEffect.OnProcess(BGSprite, delta);
 	}
 
 	public override void _Draw()
@@ -628,7 +622,7 @@ public partial class WorldPanel : Godot.Panel, ITileOwner, IDestroyable
 		{
 			return;
 		}
-		
+
 		// Let's let the watchers react before we scramble the tiles and stuff.
 		DimensionsChanged?.Invoke(newDims);
 

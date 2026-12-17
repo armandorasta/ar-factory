@@ -11,7 +11,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	public event Action? TickStarted;
 	public event Action? TickEnded;
 
-	public float DefaultTickMillis = 300.0f;
+	public float DefaultTickMillis = 100.0f;
 
 	private State m_CurrState;
 	private Godot.Timer m_TickTimer = new();
@@ -47,7 +47,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 		=> m_TickMillis = 1000.0f / float.Clamp(ratePerSec, MinTickRate, MaxTickRate);
 	public void SetTickMillis(float millis) => SetTickRate(1000.0f / millis);
 
-	public bool IsStopped() => m_CurrState is State.Off;
+	public bool IsStopped() => GetState() is State.Off;
 	/// <summary>
 	/// Checks if the tick timer has timed out, this almost certainly means we are in debug mode waiting for the user
 	/// to advance, but there's an extremely small chance this function returns /// <see langword="true"/> in normal
@@ -68,7 +68,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public void Resume()
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		SetState(State.Play);
 
 		if (IsPausedRightAtTickStart())
@@ -91,7 +91,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public void Stop()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		// This has to be called before switching the PlayMode for fast tick rates.
 		OnStop();
 		SetState(State.Off);
@@ -104,7 +104,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public void TickOnce()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		Debug.Assert(!m_TickTimer.Paused);
 		Debug.Assert(IsPausedRightAtTickStart());
 
@@ -119,7 +119,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public async Task EndTickAsync()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		if (m_TickTimer.TimeLeft > 0.0)
 		{
 			await ToSignal(m_TickTimer, Godot.Timer.SignalName.Timeout);
@@ -135,7 +135,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public async Task TickOnceAsync()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		await EndTickAsync();
 		TickOnce();
 	}
@@ -145,7 +145,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public async Task TickNTimesAsync(int tickCount)
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		for (var i = 0; i < tickCount; ++i)
 		{
 			await TickOnceAsync();
@@ -159,7 +159,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	public async Task WaitForNTicks(int tickCount)
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		for (var i = 0; i < tickCount; ++i)
 		{
 			await EndTickAsync();
@@ -187,7 +187,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 
 	private void OnTickTimer_TimeOut()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		TickEnded?.Invoke();
 		BeginTick();
 	}
@@ -200,14 +200,16 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	/// </summary>
 	private void BeginTick()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
-		switch (m_CurrState)
+		Debug.Assert(GetState() is State.Play or State.Debug);
+		switch (GetState())
 		{
 			case State.Play: TickOnce(); break;
 			case State.Debug: break;
 			default: throw new InvalidProgramException("New PlayMode?");
 		}
 	}
+
+	private State GetState() => m_CurrState;
 
 	private void SetState(State newPlayMode)
 	{
@@ -220,7 +222,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 
 	private void OnStop()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		m_TickTimer.Paused = true;
 		m_TickTimer.Stop();
 		m_TickCount = 0;

@@ -8,7 +8,7 @@ namespace ArFactory;
 public static class PathManager
 {
 	#region .Scenes
-	
+
 	public const string EditorScenePath = "uid://klsj0xfb4qp2";
 	public const string MainMenuScenePath = "uid://dhhto25kxu7ou";
 	public const string EditorSelectMenuScenePath = "uid://k52jlmlygu0k";
@@ -40,7 +40,7 @@ public static class PathManager
 	public const string UNSliderSpritePath = "uid://b34och1pif20w";
 	public const string UNSupplierSpritePath = "uid://bo8wn87npegaj";
 	public const string UNUpdaterSpritePath = "uid://c8uuervigh84k";
-	
+
 	#endregion .Sprites
 	#region .Level
 
@@ -50,7 +50,7 @@ public static class PathManager
 	/// - Internal level progress.
 	/// - External levels.
 	/// - External level progress.
-	
+
 	public const string InternalSaveFolderPath = "res://save";
 	public const string ExternalSaveFolderPath = "user://save";
 	public const string InternalLevelsFolderPath = $"{InternalSaveFolderPath}/levels";
@@ -60,7 +60,7 @@ public static class PathManager
 
 	public const string StaticSaveFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
 	public const string DynamicSaveFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";
-	public const string ProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
+	public const string LevelProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
 
 	public static string InternalLevelNameToPath(string lvName)
 		=> $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
@@ -69,7 +69,7 @@ public static class PathManager
 		=> $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
 
 	public static string LevelNameToProgressFilePath(string lvName)
-		=> $"{ProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
+		=> $"{LevelProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
 
 	#endregion .Level
 }

@@ -8,6 +8,7 @@ custom_minimum_size = Vector2(0, 90)
 offset_right = 121.0
 offset_bottom = 90.0
 size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
 text = ">>>"
 icon = ExtResource("1_jxfgd")
 icon_alignment = 1

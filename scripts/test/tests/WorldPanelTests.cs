@@ -2,6 +2,7 @@ using System;
 using Godot;
 
 namespace ArFactory.Tests;
+
 using static ArTest.Asserts;
 
 public class WorldPanelTests : ArTest.TestSuit
@@ -33,7 +34,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		Lvl.QueueFree();
 	}
 
-	[ArTest.Test] public void TestInstallTile_vanilla()
+	[ArTest.Test]
+	public void TestInstallTile_vanilla()
 	{
 		var world = Lvl.World;
 		AssertFalse(world.HasTileOn(Vector2I.One));
@@ -48,21 +50,24 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertTrue(world.HasTileOn(Vector2I.One));
 	}
 
-	[ArTest.Test] public void TestInstallTile_INVALID_CASE_out_of_bounds()
+	[ArTest.Test]
+	public void TestInstallTile_INVALID_CASE_out_of_bounds()
 	{
 		var world = Lvl.World;
 		// Installing out of bounds will crash the program.
 		AssertThrow(() => world.AddEmptyTile(Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestInstallTile_INVALID_CASE_overriding_without_passing_flag()
+	[ArTest.Test]
+	public void TestInstallTile_INVALID_CASE_overriding_without_passing_flag()
 	{
 		var world = Lvl.World;
 		world.AddEmptyTile(Vector2I.One);
 		AssertThrow(() => world.AddEmptyTile(Vector2I.One));
 	}
 
-	[ArTest.Test] public void TestDeleteTile_vanilla()
+	[ArTest.Test]
+	public void TestDeleteTile_vanilla()
 	{
 		// Items will not be tested here, as tile tests don't depend on item tests.
 
@@ -72,26 +77,30 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertFalse(world.HasTileOn(Vector2I.One));
 		AssertNull(world.GetTile(Vector2I.One));
 	}
-	
-	[ArTest.Test] public void TestDeleteTile_deleting_nothing_with_flag()
+
+	[ArTest.Test]
+	public void TestDeleteTile_deleting_nothing_with_flag()
 	{
 		var world = Lvl.World;
 		world.DeleteTile(Vector2I.One, true); // Should just do nothing.
 	}
 
-	[ArTest.Test] public void TestDeleteTile_INVALID_CASE_deleting_nothing_without_flag()
+	[ArTest.Test]
+	public void TestDeleteTile_INVALID_CASE_deleting_nothing_without_flag()
 	{
 		var world = Lvl.World;
 		AssertThrow(() => world.DeleteTile(Vector2I.One));
 	}
 
-	[ArTest.Test] public void TestDeleteTile_INVALID_CASE_deleting_out_of_bounds()
+	[ArTest.Test]
+	public void TestDeleteTile_INVALID_CASE_deleting_out_of_bounds()
 	{
 		var world = Lvl.World;
 		AssertThrow(() => world.DeleteTile(Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestMoveTile_vanilla()
+	[ArTest.Test]
+	public void TestMoveTile_vanilla()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -102,13 +111,15 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertEq(tl.GLocation, Vector2I.One);
 	}
 
-	[ArTest.Test] public void TestMoveTile_INVALID_CASE_from_to_out_of_bounds()
+	[ArTest.Test]
+	public void TestMoveTile_INVALID_CASE_from_to_out_of_bounds()
 	{
 		var world = Lvl.World;
 		AssertThrow(() => world.MoveTile(Vector2I.One * 1000, Vector2I.One * 1001));
 	}
 
-	[ArTest.Test] public void TestExtractTile_vanilla()
+	[ArTest.Test]
+	public void TestExtractTile_vanilla()
 	{
 		var world = Lvl.World;
 		var installedTl = world.AddEmptyTile(new Vector2I(3, 4));
@@ -117,7 +128,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertFalse(world.HasTileOn(installedTl.GLocation));
 	}
 
-	[ArTest.Test] public void TestExtractTile_floating_tile_gloc()
+	[ArTest.Test]
+	public void TestExtractTile_floating_tile_gloc()
 	{
 		var world = Lvl.World;
 		var installedTl = world.AddEmptyTile(new Vector2I(3, 4));
@@ -131,7 +143,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		world.DeleteTile(anotherTl);
 	}
 
-	[ArTest.Test] public void TestExtractTile_extracting_null_tile_with_flag()
+	[ArTest.Test]
+	public void TestExtractTile_extracting_null_tile_with_flag()
 	{
 		var world = Lvl.World;
 		AssertNull(world.ExtractTile(Vector2I.Zero, true));
@@ -141,13 +154,15 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.ExtractTile(Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestExtractTile_INVALID_CASE_extracting_null_tile_without_flag()
+	[ArTest.Test]
+	public void TestExtractTile_INVALID_CASE_extracting_null_tile_without_flag()
 	{
 		var world = Lvl.World;
 		AssertThrow(() => world.ExtractTile(Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestIsInstalled()
+	[ArTest.Test]
+	public void TestIsInstalled()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(new Vector2I(3, 1));
@@ -157,7 +172,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertFalse(world.IsInstalled(tl));
 	}
 
-	[ArTest.Test] public void TestSpawnItem_vanilla()
+	[ArTest.Test]
+	public void TestSpawnItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -170,7 +186,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertEq(tl.Item.Value, 7);
 	}
 
-	[ArTest.Test] public void TestSpawnItem_Deleting_a_tile_with_an_item_in_it()
+	[ArTest.Test]
+	public void TestSpawnItem_Deleting_a_tile_with_an_item_in_it()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -178,8 +195,9 @@ public class WorldPanelTests : ArTest.TestSuit
 		world.DeleteTile(tl);
 		AssertTrue(it.IsQueuedForDeletion());
 	}
-	
-	[ArTest.Test] public void TestSpawnItem_INVALID_CASE_on_top_of_another_item()
+
+	[ArTest.Test]
+	public void TestSpawnItem_INVALID_CASE_on_top_of_another_item()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -187,13 +205,15 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.SpawnItem(tl, 8));
 	}
 
-	[ArTest.Test] public void TestSpawnItem_INVALID_CASE_out_of_bounds()
+	[ArTest.Test]
+	public void TestSpawnItem_INVALID_CASE_out_of_bounds()
 	{
 		var world = Lvl.World;
 		AssertThrow(() => world.SpawnItem(Vector2I.One * 1000, -174));
 	}
 
-	[ArTest.Test] public void TestInstallItem_vanilla()
+	[ArTest.Test]
+	public void TestInstallItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -208,7 +228,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertFalse(tl0.HasItem());
 	}
 
-	[ArTest.Test] public void TestInstallItem_INVALID_CASE_non_existant_tile()
+	[ArTest.Test]
+	public void TestInstallItem_INVALID_CASE_non_existant_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -219,18 +240,20 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.InstallItem(it1, new Vector2I(2, 3)));
 	}
 
-	[ArTest.Test] public void TestInstallItem_INVALID_CASE_out_of_bounds()
+	[ArTest.Test]
+	public void TestInstallItem_INVALID_CASE_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var tl1 = world.AddEmptyTile(Vector2I.One);
-		
+
 		world.SpawnItem(tl1, 577);
 		var it1 = AddNode(tl1.ExtractItem()!);
 		AssertThrow(() => world.InstallItem(it1, Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestCloneItem_vanilla()
+	[ArTest.Test]
+	public void TestCloneItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -245,7 +268,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertEq(tl1.Item.Value, tl0.Item.Value);
 	}
 
-	[ArTest.Test] public void TestCloneItem_overriding_with_flag()
+	[ArTest.Test]
+	public void TestCloneItem_overriding_with_flag()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -263,7 +287,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertEq(tl1.Item.Value, 6);
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_cloning_null()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_cloning_null()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -271,7 +296,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(tl0, tl1));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_cloning_null_into_item()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_cloning_null_into_item()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -280,7 +306,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(tl0, tl1));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_from_non_existant_tile()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_from_non_existant_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -290,21 +317,24 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(Vector2I.Zero, tl1.GLocation));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_to_non_existant_tile()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_to_non_existant_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
 		AssertThrow(() => world.CloneItem(tl0.GLocation, Vector2I.Zero));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_from_out_of_bounds()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_from_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
 		AssertThrow(() => world.CloneItem(Vector2I.One * 1000, tl0.GLocation));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_to_out_of_bounds()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_to_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -312,7 +342,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(it0.GLocation, Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestCloneItem_INVALID_CASE_into_self()
+	[ArTest.Test]
+	public void TestCloneItem_INVALID_CASE_into_self()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -320,7 +351,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(tl0, tl0));
 	}
 
-	[ArTest.Test] public void TestTelportItem_vanilla()
+	[ArTest.Test]
+	public void TestTelportItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -333,7 +365,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(it0, teleIt);
 	}
 
-	[ArTest.Test] public void TestTeleportItem_overriding_with_flag()
+	[ArTest.Test]
+	public void TestTeleportItem_overriding_with_flag()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -347,7 +380,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(it0, teleIt);
 	}
 
-	[ArTest.Test] public void TestTeleportItem_into_self()
+	[ArTest.Test]
+	public void TestTeleportItem_into_self()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -357,7 +391,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(it0, tl0.Item);
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_teleporting_null()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_teleporting_null()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -365,7 +400,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.TeleportItem(tl0, tl1));
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_null_into_item()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_null_into_item()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -374,14 +410,16 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.TeleportItem(tl0, tl1));
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_from_non_existant_tile()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_from_non_existant_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
 		AssertThrow(() => world.TeleportItem(Vector2I.Zero, tl0.GLocation));
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_to_non_existant_tile()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_to_non_existant_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -389,14 +427,16 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(tl0.GLocation, Vector2I.Zero));
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_from_out_of_bounds()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_from_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
 		AssertThrow(() => world.CloneItem(Vector2I.One * 1000, tl0.GLocation));
 	}
 
-	[ArTest.Test] public void TestTeleportItem_INVALID_CASE_to_out_of_bounds()
+	[ArTest.Test]
+	public void TestTeleportItem_INVALID_CASE_to_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(1, 2));
@@ -404,13 +444,15 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertThrow(() => world.CloneItem(it0.GLocation, Vector2I.One * 1000));
 	}
 
-	[ArTest.Test] public void TestSetDimensions_empty_world()
+	[ArTest.Test]
+	public void TestSetDimensions_empty_world()
 	{
 		var world = Lvl.World;
 		AssertEq(world.Dimensions, new Vector2I(10, 10));
 	}
 
-	[ArTest.Test] public void TestSetDimensions_empty_tiles()
+	[ArTest.Test]
+	public void TestSetDimensions_empty_tiles()
 	{
 		var world = Lvl.World;
 		var tls = new Tile[]
@@ -444,12 +486,9 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(tls[3], world[2, 0]);
 	}
 
-	[ArTest.Test] public void TestSetDimensions_all_units_fit()
+	[ArTest.Test]
+	public void TestSetDimensions_all_units_fit()
 	{
-		// TODO: Now Add some units and decide what happens to cut-off units...
-		// Do we return them?
-		// Do we bomb them?
-		// Do we shift them around when nothing is in the way? (oh god)
 		var world = Lvl.World;
 		var units = new Unit[]
 		{
@@ -471,7 +510,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(units[3], Lvl.UniMan.GetUnit(new Vector2I(2, 0)));
 	}
 
-	[ArTest.Test] public void TestSetDimensions_whole_unit_is_out_of_bounds()
+	[ArTest.Test]
+	public void TestSetDimensions_whole_unit_is_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var units = new Unit[]
@@ -504,7 +544,8 @@ public class WorldPanelTests : ArTest.TestSuit
 		AssertRefEq(units[3], Lvl.UniMan.GetUnit(new Vector2I(2, 0)));
 	}
 
-	[ArTest.Test] public void TestSetDimensions_unit_is_partially_out_of_bounds()
+	[ArTest.Test]
+	public void TestSetDimensions_unit_is_partially_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var units = new Unit[]

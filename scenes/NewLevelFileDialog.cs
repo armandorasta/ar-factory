@@ -9,13 +9,13 @@ namespace ArFactory;
 public sealed partial class NewLevelFileDialog : Godot.Panel
 {
 	#region .Nodes
-	
+
 	[NodePath("VBox/MarCon/HBox/LiEd")]
 	public Godot.LineEdit LiEd = null!;
 
 	[NodePath("VBox/MarCon/HBox/CreateButt")]
 	public Godot.Button CreateButt = null!;
-	
+
 	[NodePath("VBox/MarCon/HBox/ErrLabel")]
 	public Godot.Label ErrLabel = null!;
 
@@ -43,7 +43,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	}
 
 	#region .Signal Handlers
-	
+
 	private void OnCreateButt_Pressed()
 	{
 		var lvName = LiEd.Text;
@@ -54,7 +54,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 				GiveErrorMessage("Another level has that name");
 				return;
 			}
-			SceneManager.MoveToEditingNewLevel(GetTree(), lvName);
+			SceneManager.MoveToEditingNewInternalLevel(GetTree(), lvName);
 		}
 		else
 		{
@@ -64,7 +64,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	}
 
 	private void OnLiEd_TextSubmitted(string _) => OnCreateButt_Pressed();
-	
+
 	#endregion .Signal Handlers
 
 

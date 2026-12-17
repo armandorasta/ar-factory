@@ -94,7 +94,7 @@
         "TypeName": "UNSlider",
         "Elem": {
           "GL": {
-            "X": 4,
+            "X": 6,
             "Y": 7
           },
           "Dir": 0,
@@ -106,19 +106,7 @@
         "TypeName": "UNSlider",
         "Elem": {
           "GL": {
-            "X": 4,
-            "Y": 5
-          },
-          "Dir": 0,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 4,
+            "X": 6,
             "Y": 3
           },
           "Dir": 3,
@@ -143,9 +131,45 @@
         "Elem": {
           "GL": {
             "X": 4,
-            "Y": 4
+            "Y": 7
           },
-          "Dir": 0,
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 7
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 3
+          },
+          "Dir": 3,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 4,
+            "Y": 3
+          },
+          "Dir": 3,
           "Rate": 1,
           "IsLocked": false
         }

@@ -8,23 +8,23 @@ public static class SceneManager
 {
 	#region .Scenes
 
-	public static readonly Godot.PackedScene EditorScene = 
+	public static readonly Godot.PackedScene EditorScene =
 		GD.Load<Godot.PackedScene>(PathManager.EditorScenePath);
-	public static readonly Godot.PackedScene MainMenuScene = 
+	public static readonly Godot.PackedScene MainMenuScene =
 		GD.Load<Godot.PackedScene>(PathManager.MainMenuScenePath);
 	public static readonly Godot.PackedScene EditorSelectMenuScene =
 		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuScenePath);
-	public static readonly Godot.PackedScene EditorSelectMenuElemScene = 
+	public static readonly Godot.PackedScene EditorSelectMenuElemScene =
 		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuElemScenePath);
 	public static readonly Godot.PackedScene PlaySelectMenuScene =
 		GD.Load<Godot.PackedScene>(PathManager.PlaySelectMenuScenePath);
 	public static readonly Godot.PackedScene PlaySelectMenuElemScene =
 		GD.Load<Godot.PackedScene>(PathManager.PlaySelectMenuElemScenePath);
-	public static readonly Godot.PackedScene ItemScene = 
+	public static readonly Godot.PackedScene ItemScene =
 		GD.Load<Godot.PackedScene>("uid://b6xq57m5popir");
-	public static readonly Godot.PackedScene UnitPickerButtScene = 
+	public static readonly Godot.PackedScene UnitPickerButtScene =
 		GD.Load<Godot.PackedScene>("uid://dl2fwj48pssj6");
-	
+
 	#endregion .Scenes
 	#region .Transitions
 
@@ -32,7 +32,7 @@ public static class SceneManager
 	{
 		tree.Quit();
 	}
-		
+
 	public static void MoveToMainMenu(Godot.SceneTree tree)
 	{
 		tree.ChangeSceneToPacked(MainMenuScene);
@@ -48,18 +48,18 @@ public static class SceneManager
 		tree.ChangeSceneToPacked(PlaySelectMenuScene);
 	}
 
-	public static void MoveToEditingNewLevel(Godot.SceneTree tree, string lvName)
+	public static void MoveToEditingNewInternalLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = Editor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName, true);
 
 		SaveManager.RegisterInternalLevel(lvName);
-		SaveManager.SaveRegistryToDisk();
+		SaveManager.SaveStaticRegistryToDisk();
 		SaveManager.SaveInternalLevelToDisk(editor, editor.LevelFilePath);
 	}
 
-	public static bool MoveToEditingExistingLevel(Godot.SceneTree tree, string lvName)
+	public static bool MoveToEditingExistingInternalLevel(Godot.SceneTree tree, string lvName)
 	{
 		var editor = TrySwitchingToEditor(tree, lvName);
 		if (editor is null) { return false; }
@@ -71,7 +71,7 @@ public static class SceneManager
 			// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
 			//       the level is verified or not.
 			SaveManager.SetInternalLevelVerified(lvName, editor.IsVerified());
-			SaveManager.SaveRegistryToDisk();
+			SaveManager.SaveStaticRegistryToDisk();
 		}
 
 		return true;
@@ -88,13 +88,13 @@ public static class SceneManager
 		{
 			if (!SaveManager.LoadLevelProgressFromDisk(editor))
 			{
-				Debug.PrintError($"Could find progress for {lvName}; starting fresh...");
+				Debug.PrintError($"Could not find progress for {lvName}; starting fresh...");
 			}
 		}
 		else
 		{
 			SaveManager.RegisterProgress(lvName);
-			SaveManager.SaveRegistryToDisk();
+			SaveManager.SaveDynamicRegistryToDisk();
 		}
 
 		return true;
@@ -132,12 +132,12 @@ public static class SceneManager
 
 	#endregion // .Transitions
 	#region .Other
-	
+
 	public static Godot.PackedScene GetUnitScene(UnitTypeId id) => UnitManager.GetUnitScene(id);
 
 	#endregion .Other
 	#region .Helpers
-		
+
 	private static void ChangeSceneToNodeImmediately(Godot.SceneTree tree, Godot.Node sceneNode)
 	{
 		if (tree.CurrentScene is { } currScene)

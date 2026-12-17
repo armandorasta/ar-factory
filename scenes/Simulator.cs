@@ -20,10 +20,9 @@ public class Simulator : IDestroyable
 
 	public WorldPanel World { get; private init; }
 	public UnitManager UniMan { get; private init; }
-	public SimulatorClock Clock => m_Clock;
+	public SimulatorClock Clock { get; }
 
 	private State m_CurrState = State.Off;
-	private readonly SimulatorClock m_Clock;
 	private readonly CommandRunner m_Runner = new();
 
 	
@@ -31,14 +30,14 @@ public class Simulator : IDestroyable
 	{
 		this.World = world;
 		this.UniMan = uniMan;
-		m_Clock = new SimulatorClock(this);
-		world.AddChild(m_Clock);
+		Clock = new SimulatorClock(this);
+		world.AddChild(Clock);
 	}
 
 
 	public void OnTick()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 
 		foreach (var tl in World.GetTilesIter())
 		{
@@ -124,29 +123,29 @@ public class Simulator : IDestroyable
 
 	public void DoPerFrame(double dt)
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
-		var ticker = new PerFrameMediator(World, m_Clock, dt);
+		Debug.Assert(GetState() is State.Play or State.Debug);
+		var ticker = new PerFrameMediator(World, Clock, dt);
 		m_Runner.DoPerFrame(ticker);
 	}
 
 	public void OnEdge()
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
+		Debug.Assert(GetState() is State.Play or State.Debug);
 		var ticker = new OnEdgeMediator(World);
 		m_Runner.OnEdge(ticker);
 	}
 
-	public bool IsHalted() => m_CurrState is State.Off;
+	public bool IsHalted() => GetState() is State.Off;
 	/// <summary>
 	/// Checks if we are in debug mode.
 	/// </summary>
-	public bool IsDebugging() => m_CurrState == State.Debug;
+	public bool IsDebugging() => GetState() is State.Debug;
 	/// <summary>
 	/// Checks if the simulation is paused just before the next tick is to be processed.
 	/// This function only returns <see langword="true"/> in debug mode, only when <see cref="IsDebugging"/>
 	/// returns <see langword="true"/>.
 	/// </summary>
-	public bool IsPaused() => IsDebugging() && m_Clock.IsPausedRightAtTickStart();
+	public bool IsPaused() => IsDebugging() && Clock.IsPausedRightAtTickStart();
 
 	/// <summary>
 	/// Same as pressing the play button on the level.
@@ -173,7 +172,7 @@ public class Simulator : IDestroyable
 		// When it's off, both values for bPauseOnEntry work because of the tests...
 		SetState(bPauseOnEntry ? State.Debug : State.Play);
 		OnStart();
-		m_Clock.Start(bPauseOnEntry);
+		Clock.Start(bPauseOnEntry);
 		SimulationStarted?.Invoke();
 		return new(this);
 	}
@@ -183,9 +182,9 @@ public class Simulator : IDestroyable
 	/// </summary>
 	public void Resume()
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		SetState(State.Play);
-		m_Clock.Resume();
+		Clock.Resume();
 	}
 
 	/// <summary>
@@ -193,9 +192,9 @@ public class Simulator : IDestroyable
 	/// </summary>
 	public void Pause()
 	{
-		Debug.Assert(m_CurrState is State.Play);
+		Debug.Assert(GetState() is State.Play);
 		SetState(State.Debug);
-		m_Clock.Pause();
+		Clock.Pause();
 	}
 
 	/// <summary>
@@ -203,8 +202,8 @@ public class Simulator : IDestroyable
 	/// </summary>
 	public void Halt(bool bWin = false)
 	{
-		Debug.Assert(m_CurrState is State.Play or State.Debug);
-		m_Clock.Stop();
+		Debug.Assert(GetState() is State.Play or State.Debug);
+		Clock.Stop();
 		// This has to be called before switching the PlayMode for fast tick rates.
 		OnEnd();
 		SetState(State.Off);
@@ -213,38 +212,38 @@ public class Simulator : IDestroyable
 
 	public void TickOnce()
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		Clock.TickOnce();
 	}
 
 	public async Task TickOnceAsync()
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		await Clock.TickOnceAsync();
 	}
 
 	public async Task TickNTimesAsync(int tickCount)
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		await Clock.TickNTimesAsync(tickCount);
 	}
 
 	public async Task WaitForNTicks(int tickCount)
 	{
-		Debug.Assert(m_CurrState is State.Debug or State.Play);
+		Debug.Assert(GetState() is State.Debug or State.Play);
 		await Clock.WaitForNTicks(tickCount);
 	}
 
 	public async Task EndTickAsync()
 	{
-		Debug.Assert(m_CurrState is State.Debug);
+		Debug.Assert(GetState() is State.Debug);
 		await Clock.EndTickAsync();
 	}
 
 	public void Reset()
 	{
 		m_Runner.Reset();
-		m_Clock.Reset();
+		Clock.Reset();
 		SetState(State.Off);
 	}
 
@@ -254,7 +253,7 @@ public class Simulator : IDestroyable
 	public void Destroy()
 	{
 		m_Runner.Destroy();
-		m_Clock.Destroy();
+		Clock.Destroy();
 	}
 
 	/// <summary>
@@ -264,6 +263,8 @@ public class Simulator : IDestroyable
 	{
 		m_Runner.QueueBlockedSlideCmdByAnotherItem(World, cmd);
 	}
+
+	private State GetState() => m_CurrState;
 
 	private void SetState(State newPlayMode)
 	{

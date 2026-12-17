@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
@@ -22,6 +23,9 @@ public partial class Editor : Godot.Node2D
 	[NodePath("WorldPanel")]
 	public WorldPanel World = null!;
 
+	[NodePath("%DialPanel")]
+	public Godot.Panel DialPanel = null!;
+
 	#region .Top Panel
 
 	[NodePath("HUDLayer/TopPanel/HBox/MenuBar")]
@@ -35,6 +39,12 @@ public partial class Editor : Godot.Node2D
 
 	[NodePath("%VeryifiedIndicatorLabel")]
 	public Godot.Label VerifiedIndicatorLabel = null!;
+
+	[NodePath("HUDLayer/TopPanel/HBox/CornerMenuHBox")]
+	public Godot.HBoxContainer CornerMenuHBox = null!;
+
+	[NodePath("%CornerMenuButt")]
+	public Godot.Button CornerMenuButt = null!;
 
 	#endregion .Top Panel
 	#region .Bottom Panel
@@ -74,10 +84,18 @@ public partial class Editor : Godot.Node2D
 	[NodePath("HUDLayer/UnitPlacerMarCon/Pan/MarCon/GridCon")]
 	public Godot.GridContainer UnitPickerGrid = null!;
 
+	#region .CornerMenu
+
+	[NodePath("%MenuSaveButt")] public Godot.Button MenuSaveButt = null!;
+	[NodePath("%MenuOptionsButt")] public Godot.Button MenuOptionsButt = null!;
+	[NodePath("%MenuBackButt")] public Godot.Button MenuBackButt = null!;
+	[NodePath("%MenuQuitButt")] public Godot.Button MenuQuitButt = null!;
+
+	#endregion .CornerMenu
 	#endregion .Nodes
 	#region .Non-Node Children
 
-	public readonly Godot.Label CursorLabel = new ();
+	public readonly Godot.Label CursorLabel = new();
 	public readonly Godot.Sprite2D CursorSprite = new();
 	public readonly Godot.ButtonGroup ToolboxButtGroup = new() { AllowUnpress = true };
 	public readonly Godot.PopupMenu AvailableUnitsMenu = new();
@@ -101,14 +119,25 @@ public partial class Editor : Godot.Node2D
 
 	// Privates
 	private EditorState m_CurrState = null!;
+	private Godot.Control.CursorShape m_DefaultCursorShape;
 
 	// Dev specific
+
+	/// <summary>
+	/// Used for serialization later and nothing more.
+	/// </summary>
 	private List<Unit> m_RemovableUnits = [];
+
+	/// <summary>
+	/// Units available for use when solving.
+	/// </summary>
 	private List<UnitTypeId> m_AvailableUnits = [];
-	
-	// TODO: Convert to state-machine!
-	private bool m_bPlayTesting;
-	private bool m_bSolving;
+
+	private EditorMode m_Mode = EditorMode.Making;
+
+	/// <summary>
+	/// Wether the level is verified or passed, based on wether we are making or solving.
+	/// </summary>
 	private bool m_bVerified;
 
 	#endregion .Non-Static Fields
@@ -173,7 +202,7 @@ public partial class Editor : Godot.Node2D
 	public void SetupAfterReady(string lvName, bool bDev)
 	{
 		LevelName = lvName;
-		m_bSolving = !bDev;
+		m_Mode = bDev ? EditorMode.Making : EditorMode.Solving;
 		if (!bDev)
 		{
 			SwitchToPlayInterface();
@@ -195,12 +224,14 @@ public partial class Editor : Godot.Node2D
 		InitToolbox();
 		InitCursorStuff();
 		InitMenuBar();
+		InitDialPanel();
 	}
 
 	private void InitState()
 	{
 		m_CurrState = new ESIdle(this);
 		SwitchToDevInterface(bForce: true);
+		m_DefaultCursorShape = World.MouseDefaultCursorShape;
 	}
 
 	private void InitSimy()
@@ -278,7 +309,7 @@ public partial class Editor : Godot.Node2D
 		var butt = UnitPickerButt.Instantiate();
 		UnitPickerGrid.AddChild(butt);
 		butt.SetupAfterReady(utid, label, editInfo.PlacementFunc);
-		
+
 		var offset = UnitPickerGrid.GetChildCount();
 		if (offset < 10)
 		{
@@ -298,11 +329,11 @@ public partial class Editor : Godot.Node2D
 
 	private void InitToolbox()
 	{
-		AddToolToToolbox("MOVE", () => new ESMoveTool(this));
-		AddToolToToolbox("ROTATE", () => new ESRotationTool(this));
+		AddToolToToolbox("MOVE", () => new ESMoveTool(this), Godot.Control.CursorShape.Move);
+		AddToolToToolbox("ROTATE", () => new ESRotationTool(this), Godot.Control.CursorShape.Busy);
 	}
 
-	private void AddToolToToolbox(string text, Func<EditorState> onClickFunc)
+	private void AddToolToToolbox(string text, Func<EditorState> onClickFunc, Godot.Control.CursorShape cursorShape)
 	{
 		var butt = new Godot.Button
 		{
@@ -310,6 +341,7 @@ public partial class Editor : Godot.Node2D
 			CustomMinimumSize = new Vector2I(60, 0),
 			ToggleMode = true,
 			ButtonGroup = ToolboxButtGroup,
+			MouseDefaultCursorShape = cursorShape,
 		};
 		ToolsHBox.AddChild(butt);
 		butt.Pressed += () =>
@@ -348,11 +380,11 @@ public partial class Editor : Godot.Node2D
 	private Godot.PopupMenu MakeDimPopup()
 	{
 		var res = new Godot.PopupMenu();
-		var dims = new Vector2I[] {new(10, 7), new(15, 10), new(30, 20)};
+		var dims = new Vector2I[] { new(10, 7), new(15, 10), new(30, 20) };
 		foreach (var (i, d) in dims.Index())
 		{
 			res.AddItem($"{d.X}x{d.Y}", i);
-			res.SetItemMetadata(i, d);			
+			res.SetItemMetadata(i, d);
 		}
 		res.IdPressed += index => World.SetDimensions(res.GetItemMetadata((int)index).As<Vector2I>());
 		return res;
@@ -378,7 +410,8 @@ public partial class Editor : Godot.Node2D
 
 			// var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChild(index));
 			var utid = AvailableUnitsMenu.GetItemMetadata(index).As<UnitTypeId>();
-			var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChildren().First(ch => ch is UnitPickerButt butt && butt.UTId == utid));
+			var children = UnitPickerGrid.GetChildren();
+			var butt = Debug.Cast<UnitPickerButt>(children.First(ch => ch is UnitPickerButt butt && butt.UTId == utid));
 			Debug.Assert(butt.Text == AvailableUnitsMenu.GetItemText(index));
 			if (AvailableUnitsMenu.IsItemChecked(index))
 			{
@@ -393,6 +426,23 @@ public partial class Editor : Godot.Node2D
 		AvailableUnitsMenu.HideOnCheckableItemSelection = false;
 	}
 
+	private void InitDialPanel()
+	{
+		DialPanel.Hide();
+		CornerMenuButt.Pressed += OnCornerMenuButt_Pressed;
+		MenuSaveButt.Pressed += OnMenuSaveButt_Pressed;
+		MenuOptionsButt.Pressed += OnMenuOptionsButt_Pressed;
+		MenuBackButt.Pressed += OnMenuBackButt_Pressed;
+		MenuQuitButt.Pressed += OnMenuQuitButt_Pressed;
+		DialPanel.GuiInput += ev =>
+		{
+			if (ev is InputEventMouseButton mev && (mev.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0)
+			{
+				DialPanel.Hide();
+			}
+		};
+	}
+
 	#endregion // Init
 	#region .Dev Specific
 
@@ -400,8 +450,8 @@ public partial class Editor : Godot.Node2D
 	/// If we are creating a new level and testing it, 
 	/// NOT testing your solution while playing a verified level.
 	/// </summary>
-	public bool IsTesting() => m_bPlayTesting;
-	public bool IsSolving() => m_bSolving;
+	public bool IsTesting() => m_Mode is EditorMode.Testing;
+	public bool IsSolving() => m_Mode is EditorMode.Solving;
 
 	public void SetLevelName(string newName)
 	{
@@ -436,51 +486,84 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	public void SwitchToPlayUnitPicker(bool bForce = false) => SwitchToTestUnitPicker(bForce);
+	public void SwitchToDevInterface(bool bForce = false) => SwitchToInterfaceImpl(
+		bForce: bForce || IsTesting(),
+		bPlayUnitPicker: false,
+		bShowPlayControls: false,
+		bShowPlayTestButt: true,
+		bShowBackToEdittingButt: false,
+		bShowEditMenu: true,
+		bShowFileMenu: true,
+		bShowCornerMenu: false,
+		mode: EditorMode.Making,
+		bShowVerifiedLabel: true
+	);
 
-	public void SwitchToDevInterface(bool bForce = false)
+	public void SwitchToTestInterface(bool bForce = false) => SwitchToInterfaceImpl(
+		bForce: bForce || !IsTesting(),
+		bPlayUnitPicker: true,
+		bShowPlayControls: true,
+		bShowPlayTestButt: false,
+		bShowBackToEdittingButt: true,
+		bShowEditMenu: false,
+		bShowFileMenu: false,
+		bShowCornerMenu: false,
+		mode: EditorMode.Testing,
+		bShowVerifiedLabel: true
+	);
+
+	public void SwitchToPlayInterface(bool bForce = false) => SwitchToInterfaceImpl(
+		bForce: bForce || !IsSolving(),
+		bPlayUnitPicker: true,
+		bShowPlayControls: true,
+		bShowPlayTestButt: false,
+		bShowBackToEdittingButt: false,
+		bShowEditMenu: false,
+		bShowFileMenu: false,
+		bShowCornerMenu: true,
+		mode: EditorMode.Solving,
+		bShowVerifiedLabel: false
+	);
+
+	private void SwitchToInterfaceImpl(
+		bool bForce,
+		bool bPlayUnitPicker,
+		bool bShowPlayControls,
+		bool bShowPlayTestButt,
+		bool bShowBackToEdittingButt,
+		bool bShowEditMenu,
+		bool bShowFileMenu,
+		bool bShowCornerMenu,
+		bool bShowVerifiedLabel,
+		EditorMode mode)
 	{
-		if (bForce || IsTesting())
+		if (!bForce) { return; }
+		if (bPlayUnitPicker) { SwitchToTestUnitPicker(bForce: bForce); }
+		else { SwitchToDevUnitPicker(bForce: bForce); }
+		PlayControlsPan.Visible = bShowPlayControls;
+		BackToEdittingButt.Visible = bShowBackToEdittingButt;
+		PlayTestButt.Visible = bShowPlayTestButt;
+		SetEditMenuVisibility(bShowEditMenu);
+		SetFileMenuVisibility(bShowFileMenu);
+		if (bShowCornerMenu)
 		{
-			SwitchToDevUnitPicker(bForce);
-			PlayControlsPan.Hide();
-			PlayTestButt.Show();
-			BackToEdittingButt.Hide();
-			SetEditMenuVisibility(false);
-			m_bPlayTesting = false;
-			VerifiedIndicatorLabel.Show();
-			SetState(new ESIdle(this));
+			TopMenuBar.Hide();
+			CornerMenuHBox.Show();
 		}
+		else
+		{
+			TopMenuBar.Show();
+			CornerMenuHBox.Hide();
+		}
+		SetMode(mode);
+		VerifiedIndicatorLabel.Visible = bShowVerifiedLabel;
+		SetState(new ESIdle(this));
 	}
 
-	public void SwitchToTestInterface(bool bForce = false)
+	private EditorMode GetMode() => m_Mode;
+	private void SetMode(EditorMode newMode)
 	{
-		if (bForce || !IsTesting())
-		{
-			SwitchToTestUnitPicker(bForce: bForce);
-			PlayControlsPan.Show();
-			BackToEdittingButt.Show();
-			PlayTestButt.Hide();
-			SetEditMenuVisibility(true);
-			m_bPlayTesting = true;
-			VerifiedIndicatorLabel.Show();
-			SetState(new ESIdle(this));
-		}
-	}
-
-	public void SwitchToPlayInterface(bool bForce = false)
-	{
-		if (bForce || !IsTesting())
-		{
-			SwitchToPlayUnitPicker(bForce: bForce);
-			PlayControlsPan.Show();
-			BackToEdittingButt.Hide();
-			PlayTestButt.Hide();
-			SetEditMenuVisibility(true);
-			m_bPlayTesting = false;
-			VerifiedIndicatorLabel.Hide();
-			SetState(new ESIdle(this));
-		}
+		m_Mode = newMode;
 	}
 
 	public void MarkUnitAsRemoveable(Unit unit)
@@ -592,8 +675,7 @@ public partial class Editor : Godot.Node2D
 		m_AvailableUnits = data.AvailableUnits;
 		for (int i = 0, itCount = AvailableUnitsMenu.ItemCount; i < itCount; ++i)
 		{
-			var mdata = AvailableUnitsMenu.GetItemMetadata(i);
-			if (m_AvailableUnits.Contains((UnitTypeId)(int)mdata))
+			if (m_AvailableUnits.Contains(AvailableUnitsMenu.GetItemMetadata(i).As<UnitTypeId>()))
 			{
 				AvailableUnitsMenu.SetItemChecked(i, true);
 			}
@@ -605,9 +687,12 @@ public partial class Editor : Godot.Node2D
 
 	public override void _UnhandledInput(Godot.InputEvent ev)
 	{
-		if (GetState().CanDoCtrlZ() && ev.IsActionPressed(InputManager.Names.UIUndo))
+		if (ev.IsActionPressed(InputManager.Names.UIUndo))
 		{
-			UndoMan.PopExec();
+			if (GetState().CanDoCtrlZ())
+			{
+				UndoMan.PopExec();
+			}
 		}
 
 		GetState().OnUnhandledInput(ev);
@@ -694,7 +779,7 @@ public partial class Editor : Godot.Node2D
 			throw new CriticalException("SaveManager.SaveInternalLevelToDisk failed");
 		}
 	}
-	
+
 	private void OnBackToEdittingButt_Pressed()
 	{
 		Debug.Assert(IsTesting());
@@ -704,6 +789,41 @@ public partial class Editor : Godot.Node2D
 			throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
 		}
 	}
+
+	private void OnCornerMenuButt_Pressed()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		DialPanel.Show();
+	}
+
+	private void OnMenuSaveButt_Pressed()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		_ = SaveManager.SaveLevelProgressToDisk(this);
+	}
+
+	private void OnMenuOptionsButt_Pressed()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		Debug.PrintWarning("Options are not there yet");
+	}
+
+	private void OnMenuBackButt_Pressed()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		Debug.PrintVerbose("Moving back to play select menu...");
+		SaveManager.SaveDynamicRegistryToDisk();
+		SceneManager.MoveToPlaySelectMenu(GetTree());
+	}
+
+	private void OnMenuQuitButt_Pressed()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		Debug.PrintVerbose("Quiting the game (no auto save!)");
+		SaveManager.SaveDynamicRegistryToDisk();
+		SceneManager.QuitGame(GetTree());
+	}
+
 
 	private void OnSpeedSlider_ValueChanged(double newVal)
 	{
@@ -753,6 +873,7 @@ public partial class Editor : Godot.Node2D
 	private void OnSimulationStart()
 	{
 		Debug.Assert(m_CurrState is ESIdle);
+		Debug.Assert(GetMode() is EditorMode.Testing or EditorMode.Solving);
 		SetState(Simy.IsDebugging() ? new ESDebug(this) : new ESPlay(this));
 		UpdateTickCountLabel();
 	}
@@ -760,39 +881,41 @@ public partial class Editor : Godot.Node2D
 	private void OnSimulationEnd(bool bWin)
 	{
 		Debug.Assert(m_CurrState is ISimulationState);
-		if (m_bPlayTesting)
+		switch (m_Mode)
 		{
-			if (bWin)
-			{
-				// Load the actual level first
-				if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
-				{
-					throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
-				}
+			case EditorMode.Making:
+				throw new InvalidProgramException();
 
-				// Update
-				SetVerified(true);
-
-				// Save the new info.
-				if (!SaveManager.SaveInternalLevelToDisk(this))
+			case EditorMode.Testing:
+				if (bWin)
 				{
-					throw new CriticalException("SaveManager.SaveInternalLevelToDisk");
-				}
+					// Load the actual level first
+					if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
+					{
+						throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
+					}
 
-				SwitchToDevInterface();
-			}
-		}
-		else if (m_bSolving)
-		{
-			SetVerified(bWin);
-			if (bWin)
-			{
-				// Save new info (the fact that the level is passed)
-				if (!SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath))
-				{
-					Debug.PrintError($"Tried to save to '{ProgressFilePath}' but failed!");
+					// Update
+					SetVerified(true);
+
+					// Save the new info.
+					if (!SaveManager.SaveInternalLevelToDisk(this))
+					{
+						throw new CriticalException("SaveManager.SaveInternalLevelToDisk");
+					}
+
+					SwitchToDevInterface();
 				}
-			}
+				break;
+
+			case EditorMode.Solving:
+				SetVerified(bWin);
+				// Save new info (the fact that the level is passed or not)
+				_ = !SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath);
+				break;
+
+			default:
+				throw new NotImplementedException($"New {nameof(EditorMode)}?");
 		}
 
 		SetState(new ESIdle(this));
@@ -831,14 +954,18 @@ public partial class Editor : Godot.Node2D
 
 	private void SetEditMenuVisibility(bool bVisible)
 	{
-		TopMenuBar.SetMenuHidden(1, bVisible);
+		TopMenuBar.SetMenuHidden(1, !bVisible);
+	}
+
+	private void SetFileMenuVisibility(bool bVisible)
+	{
+		TopMenuBar.SetMenuHidden(0, !bVisible);
 	}
 
 	#endregion .Misc
 	#region .Inner Classes
 	#region .States
 
-	// TODO: Add transistion functions.
 	private abstract class EditorState(Editor parent)
 	{
 		protected WorldPanel World => m_Editor.World;
@@ -865,10 +992,15 @@ public partial class Editor : Godot.Node2D
 			m_Editor.CursorSprite?.Hide();
 			m_Editor.UnitPlacerPanel.Hide();
 		}
-		
+
 		protected void SwitchTo(EditorState newState)
 		{
 			m_Editor.SetState(newState);
+		}
+
+		protected void SetCursorShape(Godot.Control.CursorShape newShape)
+		{
+			m_Editor.World.MouseDefaultCursorShape = newShape;
 		}
 	}
 
@@ -1211,12 +1343,12 @@ public partial class Editor : Godot.Node2D
 
 		private bool m_dDragging = false;
 		private bool m_bValidPlacement = false; // Units can sit here.
-		
+
 		/// <summary>
 		/// <c>Panel gloc - Mouse gloc</c> when dragging started.
 		/// </summary>
 		private Vector2I m_DragOffset;
-		
+
 		/// <summary>
 		/// The panel's gloc when the mouse started dragging. Has to be stored sparately because the mouse desyncs
 		/// with the panel when it goes out of bounds since the selection is clamped to the world.
@@ -1224,9 +1356,11 @@ public partial class Editor : Godot.Node2D
 		private Vector2I m_DragBeginGL;
 
 		private readonly List<Unit> m_DraggedUnits = [];
+		private Godot.Control.CursorShape m_DefaultCursorShape;
 
 		public ESSelectionMode(Editor parent) : base(parent)
 		{
+			m_DefaultCursorShape = m_Editor.World.MouseDefaultCursorShape;
 			var tl = SeleMan.GL;
 			var bl = tl + SeleMan.Dimesions;
 			for (var y = tl.Y; y < bl.Y; ++y)
@@ -1265,11 +1399,12 @@ public partial class Editor : Godot.Node2D
 			{
 				if (ev.IsPressed())
 				{
-					SeleMan.ShowSprites();
 					var mgloc = World.GetMouseGridLocation();
 					if (SeleMan.GetGridRect().HasPoint(mgloc))
 					{
 						m_dDragging = true;
+						SeleMan.ShowSprites();
+						SetCursorShape(Godot.Control.CursorShape.Move);
 						m_DragBeginGL = SeleMan.GL;
 						m_DragOffset = SeleMan.GL - mgloc;
 						Debug.PrintVerbose($"Started dragging at {mgloc}");
@@ -1285,6 +1420,7 @@ public partial class Editor : Godot.Node2D
 					{
 						m_dDragging = false;
 						SeleMan.HideSprites();
+						SetCursorShape(m_DefaultCursorShape);
 						Debug.PrintVerbose("Stopped dragging");
 						foreach (var u in m_DraggedUnits) { u.Construct(); }
 						if (m_bValidPlacement)
@@ -1559,7 +1695,6 @@ public partial class Editor : Godot.Node2D
 
 	private class ESPlacingMovedUnit : EditorState
 	{
-		public Godot.Label CursorLabel => m_Editor.CursorLabel;
 		public Godot.Sprite2D CursorSprite => m_Editor.CursorSprite;
 		public readonly Unit FloatingUnit;
 		public UniPlacement Placement;
@@ -1567,12 +1702,12 @@ public partial class Editor : Godot.Node2D
 		public ESPlacingMovedUnit(Editor parent, Unit movedUnit) : base(parent)
 		{
 			FloatingUnit = movedUnit;
-			Placement = new(parent, UnitManager.TypeIdOf(movedUnit))
-			{
-				// Prefix = $"Moving a {FloatingUnit.GetType().Name} (",
-				// Postfix = ")",
-				Dir = movedUnit.Dir,
-			};
+			Placement = new(parent, UnitManager.TypeIdOf(movedUnit)) { Dir = movedUnit.Dir };
+		}
+
+		public override void SwitchAwayTo(EditorState newState)
+		{
+			SetCursorShape(m_Editor.m_DefaultCursorShape);
 		}
 
 		public override void OnProcess(double dt)
@@ -1586,7 +1721,7 @@ public partial class Editor : Godot.Node2D
 			{
 				Debug.PrintVerbose("Cancelled moving.");
 				FloatingUnit.Construct(); // Where it originally was.
-				// CursorLabel.Text = nameof(ESMoveTool);
+																	// CursorLabel.Text = nameof(ESMoveTool);
 				SwitchTo(new ESMoveTool(m_Editor));
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.LeftClick))
@@ -1620,7 +1755,6 @@ public partial class Editor : Godot.Node2D
 			HideEverythingForButtSync();
 			m_Editor.ToolsHBox.Show();
 			m_Editor.UnitPlacerPanel.Show();
-			m_Editor.CursorLabel.Show();
 			m_Editor.CursorSprite.Show();
 		}
 	}
@@ -1672,6 +1806,16 @@ public partial class Editor : Godot.Node2D
 				SwitchTo(new ESIdle(m_Editor));
 				m_Editor.ToolboxButtGroup.GetPressedButton().ButtonPressed = false;
 			}
+		}
+
+		public override void OnProcess(double dt)
+		{
+			if (m_Editor.UniMan.GetUnit(World.GetMouseGridLocation()) is { } u)
+			{
+				var editInfo = Editor.GetUnitInfoForEditor(UnitManager.TypeIdOf(u));
+				SetCursorShape(editInfo.CanFaceAllDirs ? Control.CursorShape.Bdiagsize : Control.CursorShape.Hsize);
+			}
+			else SetCursorShape(m_Editor.m_DefaultCursorShape);
 		}
 
 		public override void SyncButtStates()
@@ -1760,6 +1904,13 @@ public partial class Editor : Godot.Node2D
 
 	#region .Other
 
+	private enum EditorMode
+	{
+		Making,
+		Testing,
+		Solving,
+	}
+
 	private struct UniPlacement
 	{
 		public readonly Godot.Label CursorLabel => m_Editor.CursorLabel;
@@ -1820,7 +1971,7 @@ public partial class Editor : Godot.Node2D
 
 		public void Rotate()
 		{
-			Dir = m_Info.CanFaceAllDirs ? Dir.Rotate90() : Dir is Direction.East ? Direction.West : Direction.East;
+			Dir = m_Info.CanFaceAllDirs ? Dir.Rotate90() : (Dir is Direction.East ? Direction.West : Direction.East);
 			UpdateCursorLabel();
 			UpdateCursorSprite();
 		}
@@ -1831,9 +1982,12 @@ public partial class Editor : Godot.Node2D
 			var snappedMousePos = World.GetMouseSnappedPosition();
 			CursorSprite.Position = snappedMousePos + 0.5f * World.CellWidth * (Vector2)m_Info.Dims;
 			var mgloc = World.GetMouseGridLocation();
-			CursorSprite.SelfModulate = Unit.CanFitIn(World, mgloc, m_Info.Dims, Dir)
-				? Godot.Colors.White * 0.7f
-				: Godot.Colors.Red   * 0.7f;
+
+			var bFits = Unit.CanFitIn(World, mgloc, m_Info.Dims, Dir);
+			CursorSprite.SelfModulate = bFits ? Godot.Colors.White * 0.7f : Godot.Colors.Red * 0.7f;
+			m_Editor.World.MouseDefaultCursorShape = bFits
+				? Godot.Control.CursorShape.Move
+				: Godot.Control.CursorShape.Forbidden;
 		}
 
 		private readonly void UpdateCursorLabel()
@@ -1846,9 +2000,9 @@ public partial class Editor : Godot.Node2D
 			CursorSprite.Rotation = m_Dir switch
 			{
 				Direction.North => -0.5f * MathF.PI,
-				Direction.East  => 0f,
+				Direction.East => 0f,
 				Direction.South => +0.5f * MathF.PI,
-				Direction.West  => MathF.PI,
+				Direction.West => MathF.PI,
 				_ => throw new NotImplementedException(),
 			};
 		}

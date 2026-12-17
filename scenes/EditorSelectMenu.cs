@@ -8,25 +8,25 @@ namespace ArFactory;
 public partial class EditorSelectMenu : Godot.Control
 {
 	#region .Nodes
-	
+
 	[NodePath("VBox/TopPanel/TopMarCon/HBox/BackButt")]
 	public Godot.Button BackButt = null!;
-	
+
 	[NodePath("VBox/TopPanel/TopMarCon/HBox/AddButt")]
 	public Godot.Button AddButt = null!;
-	
+
 	[NodePath("VBox/HBox/LvPanel/ScrollCon/LvVBox")]
 	public Godot.VBoxContainer LvVBox = null!;
-	
+
 	[NodePath("DialPanel")]
 	public Godot.Panel DialPanel = null!;
-	
+
 	[NodePath("DialPanel/CenCon/NewLevelFileDialog")]
 	public NewLevelFileDialog NewLevelDial = null!;
-	
+
 	#endregion .Nodes
 
-	
+
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
@@ -34,7 +34,7 @@ public partial class EditorSelectMenu : Godot.Control
 
 		BackButt.Pressed += OnBackButt_Pressed;
 		AddButt.Pressed += OnAddButt_Pressed;
-	
+
 		NewLevelDial.Canceled += OnNewLevelDial_Canceled;
 		DialPanel.Hide();
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
@@ -48,7 +48,7 @@ public partial class EditorSelectMenu : Godot.Control
 	}
 
 	#region .Signal Handlers
-	
+
 	private void OnBackButt_Pressed()
 	{
 		SceneManager.MoveToMainMenu(GetTree());
@@ -66,7 +66,7 @@ public partial class EditorSelectMenu : Godot.Control
 		var lvPath = PathManager.InternalLevelNameToPath(elem.LevelName);
 		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 		SaveManager.DeleteInternalLevel(elem.LevelName);
-		SaveManager.SaveRegistryToDisk();
+		SaveManager.SaveStaticRegistryToDisk();
 	}
 
 	private void OnNewLevelDial_Canceled()

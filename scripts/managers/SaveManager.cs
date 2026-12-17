@@ -16,7 +16,7 @@ public static class SaveManager
 	private static Dictionary<string, PlayHeader> ms_PlayHeaders = null!;
 
 	#region .Level Header
-	
+
 	public static bool IsInternalLevel(string lvName)
 	{
 		return ms_InternalEditHeaders.ContainsKey(lvName);
@@ -88,7 +88,7 @@ public static class SaveManager
 		Debug.Assert(!IsProgressRegistered(lvName));
 		WritePlayHeader(lvName, false);
 	}
-	
+
 	public static void SetLevelPassed(string lvName, bool bPassed)
 	{
 		Debug.Assert(IsProgressRegistered(lvName));
@@ -97,9 +97,16 @@ public static class SaveManager
 
 	public static bool SaveLevelProgressToDisk(Editor editor, string? filePath = null)
 	{
+		Debug.Assert(IsProgressRegistered(editor.LevelName));
 		filePath ??= editor.ProgressFilePath;
-		Debug.Assert(IsProgressRegistered(filePath));
-		Debug.PrintInfo($"Saving progress to: '{filePath}'...");
+		var gloPath = ProjectSettings.GlobalizePath(filePath);
+		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
+
+		if (!MakeSureFolderExists(PathManager.LevelProgressFolderPath))
+		{
+			return false;
+		}
+
 		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
@@ -114,13 +121,13 @@ public static class SaveManager
 		}
 
 		SetLevelPassed(editor.LevelName, editor.IsVerified());
-		return SaveRegistryToDisk();
+		return SaveDynamicRegistryToDisk();
 	}
 
 	public static bool LoadLevelProgressFromDisk(Editor editor, string? filePath = null)
 	{
+		Debug.Assert(IsProgressRegistered(editor.LevelName));
 		filePath ??= editor.ProgressFilePath;
-		Debug.Assert(IsProgressRegistered(filePath));
 		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
 		if (!Godot.FileAccess.FileExists(filePath))
 		{
@@ -177,7 +184,7 @@ public static class SaveManager
 		}
 
 		SetInternalLevelVerified(editor.LevelName, editor.IsVerified());
-		return SaveRegistryToDisk();
+		return SaveStaticRegistryToDisk();
 	}
 
 	/// <summary>
@@ -236,35 +243,10 @@ public static class SaveManager
 	}
 
 	#endregion .Level Structure
-
-	public static bool SaveRegistryToDisk()
-	{
-		if (!SaveStaticSaveToDisk()) { return false; }
-		if (!SaveDynamicSaveToDisk()) { return false; }
-		return true;
-	}
-
 	/// <summary>
-	/// Returns <see langword="true"/> when there's a need to save; usually due to levels added manuanlly not through
-	/// the game UI.<br/>
-	/// I don't wanna call <see cref="SaveRegistryToDisk"/> from within <see cref="LoadEverythingFromDisk"/>, that 
-	/// clearly looks like a bad idea.<br/>
-	/// <b>IT THROWS WHEN SOMETHING GOES WRONG</b>
+	/// This function only works when I am in the editor, as things become read-only with the shipped game.
 	/// </summary>
-	public static bool LoadEverythingFromDisk(out bool bNeedToSave)
-	{
-		if (ms_InternalEditHeaders is not null)
-		{
-			bNeedToSave = false;
-			return true;
-		} 
-
-		if (!LoadStaticSaveFromDisk(out bNeedToSave)) { return false; }
-		if (!LoadDynamicSaveFromDisk(out bNeedToSave)) { return false; }
-		return true;
-	}
-
-	private static bool SaveStaticSaveToDisk()
+	public static bool SaveStaticRegistryToDisk()
 	{
 		using var file = Godot.FileAccess.Open(PathManager.StaticSaveFilePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
@@ -272,15 +254,22 @@ public static class SaveManager
 			Debug.PrintError($"Could not open static save at: {PathManager.StaticSaveFilePath}");
 			return false;
 		}
-		return file.StoreString(Serializer.Serialize(SerializeStaticSaveToElement()));
+		return file.StoreString(Serializer.Serialize(SerializeStaticRegistryToElement()));
 	}
 
-	private static bool SaveDynamicSaveToDisk()
+	/// <summary>
+	/// Dynamic registry contains level progress, and generally all the stuff that can change while playing the game
+	/// after it's shipped.
+	/// </summary>
+	public static bool SaveDynamicRegistryToDisk()
 	{
 		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
 		Debug.PrintInfo($"Saving dynamic save to: '{gloPath}'...");
 
-		MakeSureExternalSaveFolderIsThere();
+		if (!MakeSureFolderExists(PathManager.ExternalSaveFolderPath))
+		{
+			return false;
+		}
 
 		using var file = Godot.FileAccess.Open(PathManager.DynamicSaveFilePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
@@ -288,51 +277,51 @@ public static class SaveManager
 			Debug.PrintError($"Could not open dynamic save file.");
 			return false;
 		}
-		return file.StoreString(Serializer.Serialize(SerializeDynamicSaveToElement()));
+		return file.StoreString(Serializer.Serialize(SerializeDynamicRegistryToElement()));
 	}
 
-	private static bool LoadStaticSaveFromDisk(out bool bNeedToSave)
+	public static bool IsStaticRegistryLoaded() => ms_InternalEditHeaders is null;
+	public static bool IsDynamicRegistryLoaded() => ms_PlayHeaders is null;
+
+	/// <summary>
+	/// The function must not fail in production.
+	/// </summary>
+	public static bool LoadStaticRegistryFromDisk()
 	{
-		Debug.Assert(ms_InternalEditHeaders is null);
+		Debug.Assert(!IsStaticRegistryLoaded());
 		var filePath = PathManager.StaticSaveFilePath;
 		if (!Godot.FileAccess.FileExists(PathManager.StaticSaveFilePath))
 		{
 			Debug.PrintWarning($"Tried to load static save file at '{filePath}', but there wasn't any; starting fresh");
-			StartFreshWithoutStaticSave();
-			bNeedToSave = true; // File doesn't exist, so undo that...
+			return false;
 		}
 		else
 		{
 			Debug.PrintInfo($"Loading static save file '{filePath}'...");
 			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticSaveFilePath);
 			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
-			try { DeserializeStaticSave(fileContents); }
+			try { DeserializeStaticRegistry(fileContents); }
 			catch (JsonException)
 			{
 				Debug.PrintError($"Failed to deserialize static save file; starting fresh");
-				StartFreshWithoutStaticSave();
-				bNeedToSave = true; // File is currupt, so it needs to be overriden.
 				return false;
 			}
 		}
 
-		// This function can only fail with no way of recovery, so it doesn't bother returning anything and simply
-		// crashes the whole program.
-		CheckAndAddManuallyAddedInternalLevels(out bNeedToSave);
 		Debug.PrintVerbose($"Internal level registry has a total of {ms_InternalEditHeaders!.Count} levels");
 		return true;
 	}
 
-	private static bool LoadDynamicSaveFromDisk(out bool bNeedToSave)
+	public static bool LoadDynamicRegistryFromDisk(out bool bNeedToSave)
 	{
-		Debug.Assert(ms_PlayHeaders is null);
+		Debug.Assert(!IsDynamicRegistryLoaded());
 
 		bNeedToSave = false;
 		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
 		if (!Godot.FileAccess.FileExists(PathManager.DynamicSaveFilePath))
 		{
 			Debug.PrintWarning($"Tried to load dynamic save file '{gloPath}', but there wasn't any; starting fresh");
-			StartFreshWithoutDynamicSave();
+			StartFreshWithoutDynamicRegistry();
 			bNeedToSave = true; // File doesn't exist, so undo that...
 		}
 		else
@@ -340,11 +329,11 @@ public static class SaveManager
 			Debug.PrintInfo($"Loading dynamic save file '{gloPath}'...");
 			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicSaveFilePath);
 			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
-			try { DeserializeDynamicSave(fileContents); }
+			try { DeserializeDynamicRegistry(fileContents); }
 			catch (JsonException)
 			{
 				Debug.PrintError($"Failed to dynamic static save file; starting fresh");
-				StartFreshWithoutDynamicSave();
+				StartFreshWithoutDynamicRegistry();
 				bNeedToSave = true; // File is currupt, so it needs to be overriden.
 				return false;
 			}
@@ -356,12 +345,29 @@ public static class SaveManager
 		return true;
 	}
 
-	/// <summary>
-	/// Returns <see langword="true"/> if the registry was actually modified, 
-	/// returns <see langword="false"/> when the check achieves nothing.
-	/// </summary>
-	private static void CheckAndAddManuallyAddedInternalLevels(out bool bNeedToSave)
+#if CAN_MODIFY_INTERNALS
+	public static void StartStaticRegistryFromScratch()
 	{
+		ms_InternalEditHeaders = [];
+	}
+#endif
+
+	public static void StartFreshWithoutDynamicRegistry()
+	{
+		ms_PlayHeaders = [];
+	}
+
+	/// <summary>
+	/// Returns <see langword="false"/> when the folder for internal levels is not there, and creating it failed as well.
+	/// </summary>
+	public static bool CheckAndAddManuallyAddedInternalLevels(out bool bNeedToSave)
+	{
+		if (!MakeSureFolderExists(PathManager.InternalLevelsFolderPath))
+		{
+			bNeedToSave = true;
+			return false;
+		}
+
 		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		// The folder HAS to be there when the game ships, 
 		// otherwise the game is just broken with no way of recovery
@@ -388,36 +394,31 @@ public static class SaveManager
 				bNeedToSave = true;
 			}
 		}
-	}
 
-	private static void StartFreshWithoutStaticSave()
-	{
-		ms_InternalEditHeaders = [];
-	}
-
-	private static void StartFreshWithoutDynamicSave()
-	{
-		ms_PlayHeaders = [];
+		return true;
 	}
 
 	/// <summary>
-	/// If it was delete by the user somehow, this creates it as Godot does not create folders implicitly when opening
+	/// If it was deleted by the user somehow, this creates it as Godot does not create folders implicitly when opening
 	/// save files.
+	/// This returns <see langword="false"/> when creating the folder fails.
 	/// </summary>
-	private static void MakeSureExternalSaveFolderIsThere()
+	private static bool MakeSureFolderExists(string folderPath)
 	{
-		var saveDirAbsPath = ProjectSettings.GlobalizePath(PathManager.ExternalSaveFolderPath);
-		if (!Godot.DirAccess.DirExistsAbsolute(saveDirAbsPath)) // Folder was deleted?
+		var saveDirAbsPath = ProjectSettings.GlobalizePath(folderPath);
+		if (!Godot.DirAccess.DirExistsAbsolute(saveDirAbsPath))
 		{
-			Godot.DirAccess.MakeDirAbsolute(saveDirAbsPath);
+			var res = Godot.DirAccess.MakeDirAbsolute(saveDirAbsPath);
+			return res is Error.Ok;
 		}
+		else return true;
 	}
 
 	#region .Serialization
 
-	private static JsonElement SerializeStaticSaveToElement()
+	private static JsonElement SerializeStaticRegistryToElement()
 	{
-		var data = new StaticSaveFileSerializationData
+		var data = new StaticRegistryFileSerializationData
 		{
 			Version = CurrentVersion,
 			InternalLevelEditHeaders = [.. ms_InternalEditHeaders.Values],
@@ -425,20 +426,20 @@ public static class SaveManager
 		return Serializer.SerializeToElement(data);
 	}
 
-	private static void DeserializeStaticSave(string infoStr)
+	private static void DeserializeStaticRegistry(string infoStr)
 	{
 		ms_InternalEditHeaders ??= [];
 		ms_InternalEditHeaders.Clear();
-		var data = Serializer.Deserialize<StaticSaveFileSerializationData>(infoStr);
+		var data = Serializer.Deserialize<StaticRegistryFileSerializationData>(infoStr);
 		foreach (var header in data.InternalLevelEditHeaders)
 		{
 			ms_InternalEditHeaders.Add(header.Name, header);
 		}
 	}
 
-	private static JsonElement SerializeDynamicSaveToElement()
+	private static JsonElement SerializeDynamicRegistryToElement()
 	{
-		var data = new DynamicSaveSerializationData
+		var data = new DynamicRegistrySerializationData
 		{
 			Version = CurrentVersion,
 			PlayHeaders = [.. ms_PlayHeaders.Values],
@@ -446,11 +447,11 @@ public static class SaveManager
 		return Serializer.SerializeToElement(data);
 	}
 
-	private static void DeserializeDynamicSave(string infoStr)
+	private static void DeserializeDynamicRegistry(string infoStr)
 	{
 		ms_PlayHeaders ??= [];
 		ms_PlayHeaders.Clear();
-		var data = Serializer.Deserialize<DynamicSaveSerializationData>(infoStr);
+		var data = Serializer.Deserialize<DynamicRegistrySerializationData>(infoStr);
 		foreach (var header in data.PlayHeaders)
 		{
 			ms_PlayHeaders.Add(header.Name, header);
@@ -472,13 +473,19 @@ public static class SaveManager
 		public required bool IsPassed;
 	}
 
-	private struct StaticSaveFileSerializationData
+	/// <summary>
+	/// Updated only during development.
+	/// </summary>
+	private struct StaticRegistryFileSerializationData
 	{
 		[JsonInclude] public required int Version;
 		[JsonInclude] public required EditHeader[] InternalLevelEditHeaders;
 	}
 
-	private struct DynamicSaveSerializationData
+	/// <summary>
+	/// Updated all the time unlike <see cref="StaticRegistryFileSerializationData"/>.
+	/// </summary>
+	private struct DynamicRegistrySerializationData
 	{
 		[JsonInclude] public required int Version;
 		[JsonInclude] public required PlayHeader[] PlayHeaders;

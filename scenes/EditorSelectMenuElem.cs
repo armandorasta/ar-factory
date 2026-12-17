@@ -9,18 +9,18 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	[NodePath("MarCon/TopHBox/TitleMarCon/TitleLabel")]
 	public Godot.Label TitleLabel = null!;
-	
+
 	[NodePath("MarCon/TopHBox/DelButt")]
 	public Godot.Button DelButt = null!;
 
 	[NodePath("%VerifiedLabel")]
 	public Godot.Label VerifiedLabel = null!;
-	
+
 	#endregion .Nodes
 	#region .Events
 
 	public event Action<EditorSelectMenuElem>? LevelDeleted;
-	
+
 	#endregion .Events
 
 
@@ -31,7 +31,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	public override void _Ready()
 	{
-		this.BindNodesUsingReflection();		
+		this.BindNodesUsingReflection();
 		DelButt.Pressed += OnDelButt_Pressed;
 		Pressed += OnPressed;
 
@@ -47,13 +47,13 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	// public override void _GuiInput(InputEvent ev)
 	// {
 	// 	if (ev is InputEventMouseButton { Pressed: true, ButtonMask: MouseButtonMask.Left })
-    // 	{
+	// 	{
 	// 		SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
 	// 	}
 	// }
 	private void OnPressed()
 	{
-		SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
+		SceneManager.MoveToEditingExistingInternalLevel(GetTree(), LevelName);
 	}
 
 	private void SetLevelName(string newName)

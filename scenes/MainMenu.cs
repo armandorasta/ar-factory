@@ -6,16 +6,16 @@ namespace ArFactory;
 public partial class MainMenu : Godot.Control
 {
 	#region .Nodes
-	
+
 	[NodePath("%EditButt")]
 	public Godot.Button EditButt = null!;
-	
+
 	[NodePath("%PlayButt")]
 	public Godot.Button PlayButt = null!;
 
 	[NodePath("%QuitButt")]
 	public Godot.Button QuitButt = null!;
-	
+
 	#endregion .Nodes
 
 	public override void _EnterTree()
@@ -34,9 +34,39 @@ public partial class MainMenu : Godot.Control
 
 	public override void _Ready()
 	{
-		if (!SaveManager.LoadEverythingFromDisk(out var bNeedToSave) || bNeedToSave)
+		if (!SaveManager.IsStaticRegistryLoaded())
 		{
-			SaveManager.SaveRegistryToDisk();
+#if CAN_MODIFY_INTERNALS
+			if (!SaveManager.LoadStaticRegistryFromDisk())
+			{
+				SaveManager.StartStaticRegistryFromScratch();
+			}
+
+			if (SaveManager.CheckAndAddManuallyAddedInternalLevels(out var bFoundNewLevels) && bFoundNewLevels)
+			{
+				SaveManager.SaveStaticRegistryToDisk();
+			}
+#else
+			if (SaveManager.LoadStaticRegistryFromDisk(out bNeedToSave))
+			{
+				if (bNeedToSave)
+				{
+					SceneManager.QuitGame(GetTree());
+					throw new InvalidProgramException("This branch should be impossible in production");
+				}
+			}
+			else
+			{
+				SceneManager.QuitGame(GetTree());
+				throw new CriticalException("Game internals were currupted");
+			}
+#endif
+		}
+
+
+		if (SaveManager.LoadDynamicRegistryFromDisk(out bNeedToSave) && bNeedToSave)
+		{
+			SaveManager.SaveDynamicRegistryToDisk();
 		}
 
 		EditButt.Pressed += () => SceneManager.MoveToEditorSelectMenu(GetTree());

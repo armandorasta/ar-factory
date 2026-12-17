@@ -11,9 +11,15 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- We have: DEBUG, TEST, ASSERTIONS, DEBUG_PRINTS -->
-    <!-- <DefineConstants>ASSERTIONS; DEBUG_PRINTS</DefineConstants> -->
-    <!-- <DefineConstants>TEST; ASSERTIONS</DefineConstants> -->
+    <!-- We have: 
+      DEBUG: debug mode.
+      TEST: testing (duh). 
+      ASSERTIONS: debug assertions.
+      DEBUG_PRINTS: debug prints (duh).
+      CAN_MODIFY_INTERNALS: can modify stuff in 'res://'
+    -->
+    <DefineConstants>ASSERTIONS; DEBUG_PRINTS; CAN_MODIFY_INTERNALS</DefineConstants>
+    <!-- <DefineConstants>TEST; ASSERTIONS; CAN_MODIFY_INTERNALS</DefineConstants> -->
   </PropertyGroup>
 
   <ItemGroup>
