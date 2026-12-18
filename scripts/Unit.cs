@@ -22,23 +22,23 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	public Sprite2D Sprite => m_Sprite!;
 	private Sprite2D? m_Sprite;
 
-	
+
 	// Events
 	/// <summary>
 	/// Here you can use the world's draw functions. This is called after the world is done first.
 	/// </summary>
 	public event Action? RedrawingSelf;
-	
+
 	/// <summary>
 	/// When <see cref="Destory"/> is called, before <see cref="QueueFree"/>.
 	/// </summary>
 	public event Action? Destoryed;
-	
+
 	/// <summary>
 	/// When a signal is recieved from a connector (hopefully).
 	/// </summary>
 	public event Action? RecievedSignal;
-	
+
 	/// <summary>
 	/// When <see cref="Reset"/> is called. Called after it's done resetting, in the base class at least.
 	/// </summary>
@@ -149,7 +149,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 
 	#region .Godot Overrides
-	
+
 	public override void _Ready()
 	{
 		this.m_Sprite = GetNodeOrNull<Godot.Sprite2D>("Sprite2D");
@@ -180,12 +180,12 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 				return;
 			}
 
-			DrawRect(new(Vector2.Zero, World.CellWidth*(Vector2)Dimensions), Godot.Colors.Black, false, -2.0f);
+			DrawRect(new(Vector2.Zero, World.CellWidth * (Vector2)Dimensions), Godot.Colors.Black, false, -2.0f);
 			DrawString(WorldPanel.DebugFont, new Vector2(0.0f, 15.0f), GetType().Name,
 				Godot.HorizontalAlignment.Left, World.CellWidth, 16, Godot.Colors.Black);
 			if (m_bLocked)
 			{
-				DrawString(WorldPanel.DebugFont, 0.5f*World.CellWidth * Vector2.One, "L", HorizontalAlignment.Center,
+				DrawString(WorldPanel.DebugFont, 0.5f * World.CellWidth * Vector2.One, "L", HorizontalAlignment.Center,
 					-1, 30, Godot.Colors.Red);
 			}
 		}
@@ -220,7 +220,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	protected abstract void BuildTilesAsIfFacingEast();
 
 	/// <summary>
- 	/// Used to add commands to the queue using `pend_cmd`.
+	/// Used to add commands to the queue using `pend_cmd`.
 	/// Checks like <see cref="IsWorkTick"/>, <see cref="HasPendingCmds"/> and <see cref="IsJustAwaitingOutSlideAnim"/>
 	/// are used quite often here.
 	/// </summary>
@@ -415,7 +415,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	/// Checks if <paramref name="gloc"/> is within the world in grid-space.
 	/// Always returns <see langword="false"/> for floating units.
 	/// </summary>
-	public bool IsWithin(Vector2I gloc, bool bIgnoreFloat = false) 
+	public bool IsWithin(Vector2I gloc, bool bIgnoreFloat = false)
 		=> (bIgnoreFloat || !IsFloating()) && GetRect2I().HasPoint(gloc);
 
 
@@ -423,7 +423,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 	// public abstract JsonElement Serialize();
 	// public abstract void Restore(JsonElement elem);
-	public virtual JsonElement SerializeToElement() 
+	public virtual JsonElement SerializeToElement()
 		=> Serializer.SerializeToElement(SerializeBase<UnitSerializationData>());
 
 	public virtual void DeserializeAfterReady(UnitSerializationData data)
@@ -483,7 +483,7 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 			return true;
 		}
 
-		Vector2I vec = m_Dims.X > m_Dims.Y ? new(0, m_Dims.Y) :  new(m_Dims.X, 0);
+		Vector2I vec = m_Dims.X > m_Dims.Y ? new(0, m_Dims.Y) : new(m_Dims.X, 0);
 		for (; vec.Y < m_Dims.X; ++vec.Y)
 		{
 			for (; vec.X < m_Dims.Y; ++vec.X)
@@ -712,31 +712,32 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 		{
 			m_Count = 0;
 		}
-		else switch (m_TickType) {
-		case TickType.Steady:
-			m_Count += 1;
-			break;
-
-		case TickType.OnDemand:
-			if (IsWorkTick()) // Checking last tick btw.
+		else switch (m_TickType)
 			{
-				// Reset after work tick, IsWorkTick always returns false for 0; this forces a one tick break.
-				m_Count = 0;
-			}
+				case TickType.Steady:
+					m_Count += 1;
+					break;
 
-			if (AreAllTickTilesFilled())
-			{
-				m_Count += 1;
-			}
-			else
-			{
-				m_Count = 0;
-			}
-			break;
+				case TickType.OnDemand:
+					if (IsWorkTick()) // Checking last tick btw.
+					{
+						// Reset after work tick, IsWorkTick always returns false for 0; this forces a one tick break.
+						m_Count = 0;
+					}
 
-		default:
-			throw new NotImplementedException("New tick type?");
-		}
+					if (AreAllTickTilesFilled())
+					{
+						m_Count += 1;
+					}
+					else
+					{
+						m_Count = 0;
+					}
+					break;
+
+				default:
+					throw new NotImplementedException("New tick type?");
+			}
 
 		m_PendingCmds.RemoveAll(c => c.IsDone());
 	}

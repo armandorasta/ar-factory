@@ -18,7 +18,7 @@
       DEBUG_PRINTS: debug prints (duh).
       CAN_MODIFY_INTERNALS: can modify stuff in 'res://'
     -->
-    <DefineConstants>ASSERTIONS; DEBUG_PRINTS; CAN_MODIFY_INTERNALS</DefineConstants>
+     <DefineConstants>ASSERTIONS; DEBUG_PRINTS; CAN_MODIFY_INTERNALS</DefineConstants>
     <!-- <DefineConstants>TEST; ASSERTIONS; CAN_MODIFY_INTERNALS</DefineConstants> -->
   </PropertyGroup>
 

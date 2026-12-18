@@ -19,6 +19,8 @@ border_width_bottom = 1
 border_color = Color(0.8813782, 1, 0.6106771, 1)
 border_blend = true
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j6dse"]
+
 [sub_resource type="InputEventKey" id="InputEventKey_w8frs"]
 device = -1
 keycode = 4194336
@@ -170,6 +172,7 @@ value = 1.0
 [node name="HSeparator" type="HSeparator" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=160771721]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_styles/separator = SubResource("StyleBoxEmpty_j6dse")
 
 [node name="PlayPan" type="Panel" parent="HUDLayer/BotPanel/MarCon/HBox" unique_id=1305208497]
 custom_minimum_size = Vector2(350, 50)

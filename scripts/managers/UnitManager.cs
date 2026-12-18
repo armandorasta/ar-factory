@@ -11,16 +11,16 @@ namespace ArFactory;
 
 public enum UnitTypeId
 {
-	Invalid     = 0,
-	Bin         = 1,
-	Branch      = 2,
-	Cloner      = 3,
-	Combiner    = 4,
-	Demander    = 5,
-	Platform    = 6,
-	Slider      = 7,
-	Supplier    = 8,
-	Updater     = 9,
+	Invalid = 0,
+	Bin = 1,
+	Branch = 2,
+	Cloner = 3,
+	Combiner = 4,
+	Demander = 5,
+	Platform = 6,
+	Slider = 7,
+	Supplier = 8,
+	Updater = 9,
 	UNTelporter = 10,
 }
 
@@ -29,16 +29,16 @@ public class UnitManager : IDestroyable
 	#region .Resource Stuff
 
 	private static readonly Dictionary<UnitTypeId, UnitRes> ms_UnitResourceDict = [];
-	
+
 	public static UnitTypeId MakeTypeId(Type tu)
 	{
 		Debug.Assert(tu.IsAssignableTo(typeof(Unit)));
-		if (tu == typeof(UNSlider))   return UNSlider.TypeId;
-		if (tu == typeof(UNUpdater))  return UNUpdater.TypeId;
-		if (tu == typeof(UNBranch))   return UNBranch.TypeId;
-		if (tu == typeof(UNCloner))   return UNCloner.TypeId;
+		if (tu == typeof(UNSlider)) return UNSlider.TypeId;
+		if (tu == typeof(UNUpdater)) return UNUpdater.TypeId;
+		if (tu == typeof(UNBranch)) return UNBranch.TypeId;
+		if (tu == typeof(UNCloner)) return UNCloner.TypeId;
 		if (tu == typeof(UNCombiner)) return UNCombiner.TypeId;
-		if (tu == typeof(UNBin))      return UNBin.TypeId;
+		if (tu == typeof(UNBin)) return UNBin.TypeId;
 		if (tu == typeof(UNDemander)) return UNDemander.TypeId;
 		if (tu == typeof(UNSupplier)) return UNSupplier.TypeId;
 		if (tu == typeof(UNPlatform)) return UNPlatform.TypeId;
@@ -50,7 +50,7 @@ public class UnitManager : IDestroyable
 
 	public static Godot.Texture2D GetUnitTex(UnitTypeId id) => GetUnitInfo(id).Tex;
 	public static Godot.PackedScene GetUnitScene(UnitTypeId id) => GetUnitInfo(id).Scene;
-	
+
 	private static UnitRes GetUnitInfo(UnitTypeId id)
 	{
 		Debug.Assert(Enum.IsDefined(id));
@@ -58,7 +58,7 @@ public class UnitManager : IDestroyable
 		Debug.Assert(res, $"Forgot to add associated resources for {id}, fella");
 		return unitRes;
 	}
-	
+
 	private static void LoadResourcesFromDisk()
 	{
 		if (ms_UnitResourceDict.Count > 0)
@@ -73,38 +73,38 @@ public class UnitManager : IDestroyable
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Branch, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNBranchScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNBranchScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNBranchSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Cloner, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNClonerScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNClonerScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNClonerSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Combiner, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNCombinerScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNCombinerScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNCombinerSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Demander, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNDemanderScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNDemanderScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNDemanderSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Slider, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSliderScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSliderScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNSliderSpritePath),
 			CanFaceAllDirs = true,
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Supplier, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSupplierScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNSupplierScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNSupplierSpritePath),
 		});
 		ms_UnitResourceDict.Add(UnitTypeId.Updater, new()
 		{
-			Scene = GD.Load<Godot.PackedScene>(PathManager.UNUpdaterScenePath), 
+			Scene = GD.Load<Godot.PackedScene>(PathManager.UNUpdaterScenePath),
 			Tex = GD.Load<Godot.Texture2D>(PathManager.UNUpdaterSpritePath),
 		});
 	}
@@ -123,7 +123,7 @@ public class UnitManager : IDestroyable
 
 	private readonly List<Unit> m_Units = [];
 	private readonly Dictionary<Unit, UnitExtension> m_Extensions = [];
-	
+
 	#endregion .Non-Static Fields
 
 	public UnitManager(WorldPanel world)
@@ -189,7 +189,7 @@ public class UnitManager : IDestroyable
 		Clear();
 	}
 
-	
+
 	#region .Extension Interface
 
 	public void AttachExtension(UnitExtension ext)
@@ -352,7 +352,7 @@ public class UnitManager : IDestroyable
 			data.Units.Add(new TypeAndElem
 			{
 				TypeName = u.GetType().Name,
-				Elem = Serializer.SerializeUnitToElement(u),
+				Elem = u.SerializeToElement(),
 			});
 		}
 		foreach (var ext in m_Extensions.Values)
@@ -360,7 +360,7 @@ public class UnitManager : IDestroyable
 			data.Extensions.Add(new TypeAndElem
 			{
 				TypeName = ext.GetType().Name,
-				Elem = Serializer.SerializeUnitExtensionToElement(ext),
+				Elem = ext.SerializeToElement(),
 			});
 		}
 
@@ -439,7 +439,7 @@ public class UnitManager : IDestroyable
 		public override void OnDraw()
 		{
 			var cellSize = Parent.World.CellSize;
-			Parent.DrawRect(new Rect2(cellSize*0.4f, 0.2f*cellSize), Godot.Colors.Pink);
+			Parent.DrawRect(new Rect2(cellSize * 0.4f, 0.2f * cellSize), Godot.Colors.Pink);
 		}
 
 		public override void OnCommandsPended(Simulator.PendProxy _)
@@ -500,7 +500,7 @@ public class UnitManager : IDestroyable
 				Kind.Flipper => Parent.Dir.Invert().ToGrid(),
 				_ => throw new NotImplementedException(),
 			};
-			Parent.DrawLine(0.5f*cellSize, 0.5f*cellSize + 0.4f*Parent.World.CellWidth*(Vector2)dirVec,
+			Parent.DrawLine(0.5f * cellSize, 0.5f * cellSize + 0.4f * Parent.World.CellWidth * (Vector2)dirVec,
 				Godot.Colors.Pink, 5.0f);
 		}
 
@@ -514,37 +514,38 @@ public class UnitManager : IDestroyable
 
 		private void ToggleParentDir()
 		{
-			switch (m_TT) {
-			case Kind.CounterClockwise:
-				if (m_bIsToggled)
-				{
-					Parent.Rotate90();
-				}
-				else
-				{
-					Parent.Rotate270();
-				}
-				break;
-			
-			case Kind.Clockwise:
-				if (m_bIsToggled)
-				{
-					Parent.Rotate270();
-				}
-				else
-				{
-					Parent.Rotate90();
-				}
-				break;
-			
-			case Kind.Flipper:
-				Parent.Rotate180();
-				break;
+			switch (m_TT)
+			{
+				case Kind.CounterClockwise:
+					if (m_bIsToggled)
+					{
+						Parent.Rotate90();
+					}
+					else
+					{
+						Parent.Rotate270();
+					}
+					break;
 
-			default:
-				throw new NotImplementedException();
+				case Kind.Clockwise:
+					if (m_bIsToggled)
+					{
+						Parent.Rotate270();
+					}
+					else
+					{
+						Parent.Rotate90();
+					}
+					break;
+
+				case Kind.Flipper:
+					Parent.Rotate180();
+					break;
+
+				default:
+					throw new NotImplementedException();
 			}
-			
+
 			m_bIsToggled ^= true;
 		}
 
@@ -571,12 +572,12 @@ public class UnitManager : IDestroyable
 		{
 			Debug.Assert(m_Partner is not null);
 			// if (m_Partner.TryGetTarget(out var ptner) )
-			if (m_Partner.TryGetTarget(out var ptner) 
-				&& GodotObject.IsInstanceValid(ptner) 
+			if (m_Partner.TryGetTarget(out var ptner)
+				&& GodotObject.IsInstanceValid(ptner)
 				&& !ptner.IsQueuedForDeletion())
 			{
 				var cellSize = Parent.World.CellSize;
-				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Pink);
+				Parent.DrawLine(0.5f * cellSize, ptner!.Position - Parent.Position + 0.5f * cellSize, Godot.Colors.Pink);
 			}
 		}
 
@@ -630,7 +631,7 @@ public class UnitManager : IDestroyable
 			if (m_OutputRef.TryGetTarget(out var ptner) && GodotObject.IsInstanceValid(ptner))
 			{
 				var cellSize = Parent.World.CellSize;
-				Parent.DrawLine(0.5f*cellSize, ptner!.Position - Parent.Position + 0.5f*cellSize, Godot.Colors.Cyan);
+				Parent.DrawLine(0.5f * cellSize, ptner!.Position - Parent.Position + 0.5f * cellSize, Godot.Colors.Cyan);
 			}
 		}
 

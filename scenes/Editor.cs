@@ -596,45 +596,33 @@ public partial class Editor : Godot.Node2D
 
 	public JsonElement SerializeToElement()
 	{
+		var uniManElem = UniMan.SerializeToElement();
 		return Serializer.SerializeToElement(new LevelSerializationData
 		{
+			Hash = CalcHash(uniManElem),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsVerified = IsVerified(),
 			AvailableUnits = m_AvailableUnits,
-			WorldElem = Serializer.SerializeWorldPanel(World),
-			UniManElem = Serializer.SerializeUnitManager(UniMan),
+			WorldElem = World.SerializeToElement(),
+			UniManElem = uniManElem,
 			RemoveableUnitGLs = [.. m_RemovableUnits.Select(u => u.GLocation)],
 		});
 	}
 
 	/// <summary>
 	/// If there's progress, <see cref="m_RemovableUnits"/> are not gonna be loaded!
+	/// Also if progress is currupted, this function just pretends it doesn't exist and starts fresh.
 	/// </summary>
-	public void Deserialize(string lvInfoStr, string? progressInfoStr)
+	public void Deserialize(string lvInfoStr)
 	{
+		Debug.PrintVerbose($"Deserializing internal level...");
 		var data = Serializer.Deserialize<LevelSerializationData>(lvInfoStr);
 		Debug.Assert(data is not null);
 
-		var bProgress = progressInfoStr is not null;
-		if (progressInfoStr is not null)
-		{
-			// No deserialization for removable units here.
-			if (!TryDeserializeProgress(progressInfoStr))
-			{
-				Debug.PrintWarning($"Something happaned while loading progress, starting fresh.");
-				bProgress = false; // Had info, but it was currupt, so we start fresh anyway.
-			}
-		}
-
-		if (bProgress is false) // No progress? load the initial state of the level.
-		{
-			Serializer.DeserializeWorldPanel(data.WorldElem, World);
-			Serializer.DeserializeUnitManager(data.UniManElem, UniMan);
-			m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
-		}
-
-		Debug.Assert(m_RemovableUnits.All(u => u is not null));
+		World.DeserializeAfterReady(data.WorldElem);
+		UniMan.Deserialize(data.UniManElem);
+		DeserializeRemovableUnits(data);
 		DeserializeAvailableUnits(data);
 		SetVerified(data.IsVerified);
 		SetLevelName(data.Name);
@@ -642,32 +630,42 @@ public partial class Editor : Godot.Node2D
 
 	public JsonElement SerializeProgressToElement()
 	{
+		var uniManElem = UniMan.SerializeToElement();
 		return Serializer.SerializeToElement(new LevelProgressSerializationData
 		{
+			Hash = CalcHash(uniManElem),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsPassed = IsVerified(),
-			WorldElem = Serializer.SerializeWorldPanel(World),
-			UniManElem = Serializer.SerializeUnitManager(UniMan),
+			WorldElem = World.SerializeToElement(),
+			UniManElem = uniManElem,
 		});
 	}
 
 	/// <summary>
 	/// Used to load progress independently, otherwise <see cref="Deserialize"/> takes care.<br/>
 	/// </summary>
-	public bool TryDeserializeProgress(string progressInfoStr)
+	public void DeserializeProgress(string progressInfoStr)
 	{
-		if (Serializer.TryDeserialize<LevelProgressSerializationData>(progressInfoStr, out var progress))
+		Debug.PrintVerbose("Deserializing level progress...");
+		var data = Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)!;
+		if (data.Hash != CalcHash(UniMan.SerializeToElement()))
 		{
-			if (progress is null) { return false; }
-			Serializer.DeserializeWorldPanel(progress.WorldElem, World);
-			Serializer.DeserializeUnitManager(progress.UniManElem, UniMan);
-			SetVerified(progress.IsPassed);
-			// Not needed.
-			// SetLevelName(progress.Name);
-			return true;
+			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
+			throw new JsonException("Hash mismatch");
 		}
-		else return false;
+		World.DeserializeAfterReady(data.WorldElem);
+		UniMan.Deserialize(data.UniManElem);
+		SetVerified(data.IsPassed);
+		// Not needed.
+		// SetLevelName(progress.Name);		
+	}
+
+	private void DeserializeRemovableUnits(LevelSerializationData data)
+	{
+		Debug.Assert(m_RemovableUnits.Count is 0);
+		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
+		Debug.Assert(m_RemovableUnits.All(u => u is not null));
 	}
 
 	private void DeserializeAvailableUnits(LevelSerializationData data)
@@ -682,8 +680,12 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
+	private string CalcHash(JsonElement uniManElem) =>
+		Convert.ToHexString(JsonSerializer.SerializeToUtf8Bytes(uniManElem))[..16];
+
 	#endregion // .Serialization
 	#region .Godot Overrides
+
 
 	public override void _UnhandledInput(Godot.InputEvent ev)
 	{
@@ -691,7 +693,10 @@ public partial class Editor : Godot.Node2D
 		{
 			if (GetState().CanDoCtrlZ())
 			{
-				UndoMan.PopExec();
+				if (!UndoMan.IsEmpty())
+				{
+					UndoMan.PopLastUndo();
+				}
 			}
 		}
 
@@ -784,7 +789,7 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(IsTesting());
 		SwitchToDevInterface();
-		if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
+		if (!SaveManager.LoadInternalLevelFromDisk(this, null))
 		{
 			throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
 		}
@@ -890,7 +895,7 @@ public partial class Editor : Godot.Node2D
 				if (bWin)
 				{
 					// Load the actual level first
-					if (!SaveManager.LoadInternalLevelForEdittingFromDisk(this))
+					if (!SaveManager.LoadInternalLevelFromDisk(this, null))
 					{
 						throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
 					}
@@ -1210,12 +1215,19 @@ public partial class Editor : Godot.Node2D
 		public ESDeleting(Editor parent) : base(parent)
 		{
 			m_Editor.UndoMan.BeginNewGroup();
+			SetCursorShape(Control.CursorShape.Forbidden);
+		}
+
+		public override void SwitchAwayTo(EditorState newState)
+		{
+			SetCursorShape(m_Editor.m_DefaultCursorShape);
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (InputManager.IsActionReleased(ev, InputManager.Names.EdDelete))
 			{
+				m_Editor.UndoMan.EndGroup();
 				SwitchTo(new ESIdle(m_Editor));
 			}
 		}
@@ -1225,7 +1237,7 @@ public partial class Editor : Godot.Node2D
 			var mgloc = World.GetMouseGridLocation();
 			if (m_Editor.UniMan.GetUnit(mgloc) is not null)
 			{
-				m_Editor.UndoMan.PushExec(new EOUnitDeletion(mgloc));
+				m_Editor.UndoMan.PushToLastExec(new EOUnitDeletion(mgloc));
 			}
 		}
 
@@ -1286,14 +1298,16 @@ public partial class Editor : Godot.Node2D
 		public ESSelectingInvidisualUnits(Editor parent) : base(parent)
 		{
 			SwitchTo(new ESIdle(m_Editor));
-			return;
+			var some = false;
+			if (some)
+			{
+				var mgloc = World.GetMouseGridLocation();
+				SeleMan.ClearSprites();
+				SeleMan.Show();
+				AddUnit(mgloc);
 
-			var mgloc = World.GetMouseGridLocation();
-			SeleMan.ClearSprites();
-			SeleMan.Show();
-			AddUnit(mgloc);
-
-			Debug.PrintVerbose($"Selecting from {mgloc}");
+				Debug.PrintVerbose($"Selecting from {mgloc}");
+			}
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
@@ -1427,8 +1441,9 @@ public partial class Editor : Godot.Node2D
 						{
 							m_Editor.UndoMan.BeginNewGroup();
 							var offset = SeleMan.GL - m_DragBeginGL;
-							m_Editor.UndoMan.PushExec(
+							m_Editor.UndoMan.PushToLastExec(
 								new EOUnitMove(m_DraggedUnits.Select(u => (u.GLocation, u.GLocation + offset))));
+							m_Editor.UndoMan.EndGroup();
 						}
 						else
 						{
@@ -1488,6 +1503,11 @@ public partial class Editor : Godot.Node2D
 
 		public override bool CanDoCtrlZ() => !m_bPlacing;
 
+		public override void SwitchAwayTo(EditorState newState)
+		{
+			SetCursorShape(m_Editor.m_DefaultCursorShape);
+		}
+
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.RightClick))
@@ -1495,14 +1515,18 @@ public partial class Editor : Godot.Node2D
 				SwitchTo(new ESIdle(m_Editor));
 				UnitPickerButt.ButtGroup.GetPressedButton().ButtonPressed = false;
 			}
-			else if (InputManager.IsActionPressed(ev, InputManager.Names.LeftClick))
+			else if (InputManager.IsAction(ev, InputManager.Names.LeftClick))
 			{
-				m_bPlacing = true;
-				m_Editor.UndoMan.BeginNewGroup();
-			}
-			else if (InputManager.IsActionReleased(ev, InputManager.Names.LeftClick))
-			{
-				m_bPlacing = false;
+				if (ev.IsPressed())
+				{
+					m_bPlacing = true;
+					m_Editor.UndoMan.BeginNewGroup();
+				}
+				else if (ev.IsReleased())
+				{
+					m_bPlacing = false;
+					m_Editor.UndoMan.EndGroup();
+				}
 			}
 			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdRotate))
 			{
@@ -1526,7 +1550,7 @@ public partial class Editor : Godot.Node2D
 				if (Unit.CanFitIn(World, mgloc, Placement.Dims, Placement.Dir))
 				{
 					var butt = Debug.Cast<UnitPickerButt>(UnitPickerButt.ButtGroup.GetPressedButton());
-					m_Editor.UndoMan.PushExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir));
+					m_Editor.UndoMan.PushToLastExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir));
 				}
 			}
 
@@ -1735,7 +1759,12 @@ public partial class Editor : Godot.Node2D
 						Debug.PrintVerbose($"Moved a {FloatingUnit.GetType().Name} from {FloatingUnit.GLocation} to {mgloc}");
 						FloatingUnit.Construct(); // Where it originally was, the operation requires it constructed.
 						m_Editor.UndoMan.BeginNewGroup();
-						m_Editor.UndoMan.PushExec(new EOUnitMove([(FloatingUnit.GLocation, mgloc)]));
+						m_Editor.UndoMan.PushToLastExec(new EOUnitMove([(FloatingUnit.GLocation, mgloc)]));
+						if (Placement.Dir != FloatingUnit.Dir)
+						{
+							m_Editor.UndoMan.PushToLastExec(new EOUnitSetDirection(mgloc, Placement.Dir));
+						}
+						m_Editor.UndoMan.EndGroup();
 						SwitchTo(new ESMoveTool(m_Editor));
 					}
 					else
@@ -1762,6 +1791,12 @@ public partial class Editor : Godot.Node2D
 	private class ESRotationTool(Editor parent) : EditorState(parent)
 	{
 		public override bool CanDoCtrlZ() => true;
+
+		public override void SwitchAwayTo(EditorState newState)
+		{
+			SetCursorShape(m_Editor.m_DefaultCursorShape);
+		}
+
 		public override void OnUnhandledInput(Godot.InputEvent ev)
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.EdRotationToolNorm))
@@ -1772,13 +1807,15 @@ public partial class Editor : Godot.Node2D
 					{
 						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by 90 degrees");
 						m_Editor.UndoMan.BeginNewGroup();
-						m_Editor.UndoMan.PushExec(new EOUnitRotation(u.GLocation, u.Dir, u.Dir.Rotate90()));
+						m_Editor.UndoMan.PushToLastExec(new EOUnitSetDirection(u.GLocation, u.Dir.Rotate90()));
+						m_Editor.UndoMan.EndGroup();
 					}
 					else
 					{
 						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
 						m_Editor.UndoMan.BeginNewGroup();
-						m_Editor.UndoMan.PushExec(new EOUnitRotation(u.GLocation, u.Dir, u.Dir.Invert()));
+						m_Editor.UndoMan.PushToLastExec(new EOUnitSetDirection(u.GLocation, u.Dir.Invert()));
+						m_Editor.UndoMan.EndGroup();
 					}
 				}
 			}
@@ -1790,13 +1827,15 @@ public partial class Editor : Godot.Node2D
 					{
 						Debug.PrintVerbose($"Rotated a {u.GetType().Name} by -90 degrees");
 						m_Editor.UndoMan.BeginNewGroup();
-						m_Editor.UndoMan.PushExec(new EOUnitRotation(u.GLocation, u.Dir, u.Dir.Rotate270()));
+						m_Editor.UndoMan.PushToLastExec(new EOUnitSetDirection(u.GLocation, u.Dir.Rotate270()));
+						m_Editor.UndoMan.EndGroup();
 					}
 					else
 					{
 						Debug.PrintVerbose($"Flipped a {u.GetType().Name}");
 						m_Editor.UndoMan.BeginNewGroup();
-						m_Editor.UndoMan.PushExec(new EOUnitRotation(u.GLocation, u.Dir, u.Dir.Invert()));
+						m_Editor.UndoMan.PushToLastExec(new EOUnitSetDirection(u.GLocation, u.Dir.Invert()));
+						m_Editor.UndoMan.EndGroup();
 					}
 				}
 			}

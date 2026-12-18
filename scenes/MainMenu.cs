@@ -18,59 +18,24 @@ public partial class MainMenu : Godot.Control
 
 	#endregion .Nodes
 
-	public override void _EnterTree()
+	public override void _Ready()
 	{
+		this.BindNodesUsingReflection();
 		if (!Debug.IsInitialized())
 		{
 			Debug.Init(GetTree());
 			Debug.Level = Debug.DebugLevel.Verbose;
 		}
 #if TEST
-		SceneManager.MoveToTestHandlerScene(GetTree());
-#else
-		this.BindNodesUsingReflection();
+		// Otherwise you get that error with parent busy adding and removing children and stuff...
+		Callable.From(() => SceneManager.MoveToTestHandlerScene(GetTree()))
+			.CallDeferred();
 #endif // .TEST
-	}
-
-	public override void _Ready()
-	{
-		if (!SaveManager.IsStaticRegistryLoaded())
-		{
-#if CAN_MODIFY_INTERNALS
-			if (!SaveManager.LoadStaticRegistryFromDisk())
-			{
-				SaveManager.StartStaticRegistryFromScratch();
-			}
-
-			if (SaveManager.CheckAndAddManuallyAddedInternalLevels(out var bFoundNewLevels) && bFoundNewLevels)
-			{
-				SaveManager.SaveStaticRegistryToDisk();
-			}
-#else
-			if (SaveManager.LoadStaticRegistryFromDisk(out bNeedToSave))
-			{
-				if (bNeedToSave)
-				{
-					SceneManager.QuitGame(GetTree());
-					throw new InvalidProgramException("This branch should be impossible in production");
-				}
-			}
-			else
-			{
-				SceneManager.QuitGame(GetTree());
-				throw new CriticalException("Game internals were currupted");
-			}
-#endif
-		}
-
-
-		if (SaveManager.LoadDynamicRegistryFromDisk(out bNeedToSave) && bNeedToSave)
-		{
-			SaveManager.SaveDynamicRegistryToDisk();
-		}
 
 		EditButt.Pressed += () => SceneManager.MoveToEditorSelectMenu(GetTree());
 		PlayButt.Pressed += () => SceneManager.MoveToPlaySelectMenu(GetTree());
 		QuitButt.Pressed += () => SceneManager.QuitGame(GetTree());
+
+		SaveManager.LoadEverything();
 	}
 }

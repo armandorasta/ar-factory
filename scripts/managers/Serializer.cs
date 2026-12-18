@@ -13,28 +13,28 @@ public class Serializer
 	private static readonly JsonSerializerOptions sc_Options = CreateOptions();
 
 	private static JsonSerializerOptions CreateOptions()
-    {
-        var options = new JsonSerializerOptions
+	{
+		var options = new JsonSerializerOptions
 		{
 			IncludeFields = true,
 			WriteIndented = true,
 		};
 
-        foreach (var tp in Assembly.GetExecutingAssembly().GetTypes())
-        {
-			if (tp.Namespace != "ArFactory.Serialization")
-			{
-				continue;
-			}
+		// foreach (var tp in Assembly.GetExecutingAssembly().GetTypes())
+		// {
+		// 	if (tp.Namespace != "ArFactory.Serialization")
+		// 	{
+		// 		continue;
+		// 	}
 
-            if (typeof(JsonConverter).IsAssignableFrom(tp))
-            {
-                var converter = (JsonConverter)Activator.CreateInstance(tp)!;
-                options.Converters.Add(converter);
-            }
-        }
-        return options;
-    }
+		// 	if (typeof(JsonConverter).IsAssignableFrom(tp))
+		// 	{
+		// 		var converter = (JsonConverter)Activator.CreateInstance(tp)!;
+		// 		options.Converters.Add(converter);
+		// 	}
+		// }
+		return options;
+	}
 
 	public static string Serialize<T>(T obj)
 		=> JsonSerializer.Serialize<T>(obj, sc_Options);
@@ -59,114 +59,115 @@ public class Serializer
 		=> JsonSerializer.SerializeToElement<T>(obj, sc_Options);
 	public static T? Deserialize<T>(JsonElement elem)
 		=> JsonSerializer.Deserialize<T>(elem, sc_Options);
-	
-	public static JsonElement SerializeUnitToElement(Unit u) => u.SerializeToElement();
+
 	public static void DeserializeUnit(string typeName, JsonElement elem, UnitManager uniMan)
 	{
-		switch (typeName) {
-		case nameof(UNBin):
+		switch (typeName)
 		{
-			var data = Deserialize<UNBinSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceBin(data!.GL);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNCloner):
-		{
-			var data = Deserialize<UNClonerSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceCloner(data!.GL, data.Dir, data.Rate);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNSlider):
-		{
-			var data = Deserialize<UNSliderSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceSlider(data!.GL, data.Dir, data.Rate);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNUpdater):
-		{
-			var data = Deserialize<UNUpdaterSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceUpdater(data!.GL, data.Dir, data.Rate, data.UpType);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNSupplier):
-		{
-			var data = Deserialize<UNSupplierSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceSupplier(data!.GL, data.Dir, data.Rate, data.Sequence!);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNDemander):
-		{
-			var data = Deserialize<UNDemanderSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceDemander(data!.GL, data.Dir, data.Sequence!);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNBranch):
-		{
-			var data = Deserialize<UNBranchSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceBranch(data!.GL, data.Dir, data.Rate, data.Check, data.CmpValue);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		case nameof(UNCombiner):
-		{
-			var data = Deserialize<UNCombinerSerializationData>(elem);
-			Debug.Assert(data is not null);
-			var u = uniMan.PlaceCombiner(data!.GL, data.Dir, data.Rate, data.Operation);
-			u.DeserializeAfterReady(data);
-			break;
-		}
-		default:
-			throw new NotImplementedException($"Forgot to add deserialization code for {typeName}");
+			case nameof(UNBin):
+				{
+					var data = Deserialize<UNBinSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceBin(data!.GL);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNCloner):
+				{
+					var data = Deserialize<UNClonerSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceCloner(data!.GL, data.Dir, data.Rate);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNSlider):
+				{
+					var data = Deserialize<UNSliderSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceSlider(data!.GL, data.Dir, data.Rate);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNUpdater):
+				{
+					var data = Deserialize<UNUpdaterSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceUpdater(data!.GL, data.Dir, data.Rate, data.UpType);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNSupplier):
+				{
+					var data = Deserialize<UNSupplierSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceSupplier(data!.GL, data.Dir, data.Rate, data.Sequence!);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNDemander):
+				{
+					var data = Deserialize<UNDemanderSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceDemander(data!.GL, data.Dir, data.Sequence!);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNBranch):
+				{
+					var data = Deserialize<UNBranchSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceBranch(data!.GL, data.Dir, data.Rate, data.Check, data.CmpValue);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			case nameof(UNCombiner):
+				{
+					var data = Deserialize<UNCombinerSerializationData>(elem);
+					Debug.Assert(data is not null);
+					var u = uniMan.PlaceCombiner(data!.GL, data.Dir, data.Rate, data.Operation);
+					u.DeserializeAfterReady(data);
+					break;
+				}
+			default:
+				throw new NotImplementedException($"Forgot to add deserialization code for {typeName}");
 		}
 	}
 
 	public static JsonElement SerializeUnitExtensionToElement(UnitManager.UnitExtension ue) => ue.SerializeToElement();
 	public static void DeserializeUnitExtension(string typeName, JsonElement elem, UnitManager uniMan)
 	{
-		switch (typeName) {
-		case nameof(UnitManager.UERuntimeLock):
+		switch (typeName)
 		{
-			var (data, parent) = DeserializeUnitExtensionBase<UERuntimeLockSerializationData>(elem, uniMan);
-			uniMan.AttachExtension(new UnitManager.UERuntimeLock(parent!));
-			break;
-		}
-		case nameof(UnitManager.UEDirectionToggle):
-		{
-			var (data, parent) = DeserializeUnitExtensionBase<UEDirectionToggleSerializationData>(elem, uniMan);
-			uniMan.AttachExtension(new UnitManager.UEDirectionToggle(parent, data.Kind));
-			break;
-		}
-		case nameof(UnitManager.UEConnector):
-		{
-			var (data, parent) = DeserializeUnitExtensionBase<UEConnectorSerializationData>(elem, uniMan);
-			var partnerUnit = uniMan.GetUnit(data!.PartnerGL);
-			Debug.Assert(parent is not null);
-			uniMan.AttachExtension(new UnitManager.UEConnector(parent!, partnerUnit!));
-			break;
-		}
-		case nameof(UnitManager.UETeleporter):
-		{
-			var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
-			var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
-			Debug.Assert(parent is not null);
-			uniMan.AttachExtension(new UnitManager.UETeleporter(Debug.Cast<UNSlider>(parent), partnerUnit!, data.Delay));
-			break;
-		}
-		default:
-			throw new NotImplementedException($"Forgot to add deserialization code for {typeName}");
+			case nameof(UnitManager.UERuntimeLock):
+				{
+					var (data, parent) = DeserializeUnitExtensionBase<UERuntimeLockSerializationData>(elem, uniMan);
+					uniMan.AttachExtension(new UnitManager.UERuntimeLock(parent!));
+					break;
+				}
+			case nameof(UnitManager.UEDirectionToggle):
+				{
+					var (data, parent) = DeserializeUnitExtensionBase<UEDirectionToggleSerializationData>(elem, uniMan);
+					uniMan.AttachExtension(new UnitManager.UEDirectionToggle(parent, data.Kind));
+					break;
+				}
+			case nameof(UnitManager.UEConnector):
+				{
+					var (data, parent) = DeserializeUnitExtensionBase<UEConnectorSerializationData>(elem, uniMan);
+					var partnerUnit = uniMan.GetUnit(data!.PartnerGL);
+					Debug.Assert(parent is not null);
+					uniMan.AttachExtension(new UnitManager.UEConnector(parent!, partnerUnit!));
+					break;
+				}
+			case nameof(UnitManager.UETeleporter):
+				{
+					var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
+					var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
+					Debug.Assert(parent is not null);
+					uniMan.AttachExtension(new UnitManager.UETeleporter(Debug.Cast<UNSlider>(parent), partnerUnit!, data.Delay));
+					break;
+				}
+			default:
+				throw new NotImplementedException($"Forgot to add deserialization code for {typeName}");
 		}
 	}
 
@@ -179,12 +180,6 @@ public class Serializer
 		Debug.Assert(parent is not null);
 		return (data!, parent!);
 	}
-
-	public static JsonElement SerializeWorldPanel(WorldPanel world) => world.SerializeToElement();
-	public static void DeserializeWorldPanel(JsonElement elem, WorldPanel world) => world.DeserializeAfterReady(elem);
-
-	public static JsonElement SerializeUnitManager(UnitManager uniMan) => uniMan.SerializeToElement();
-	public static void DeserializeUnitManager(JsonElement elem, UnitManager uniMan) => uniMan.Deserialize(elem);
 }
 
 #region .Unit
@@ -259,6 +254,10 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 /// </summary>
 public record LevelSerializationData
 {
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
+	[JsonInclude] public required string Hash;
 	[JsonInclude] public required int Version;
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsVerified;
@@ -274,6 +273,10 @@ public record LevelSerializationData
 /// </summary>
 public record LevelProgressSerializationData
 {
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
+	[JsonInclude] public required string Hash;
 	[JsonInclude] public required int Version;
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsPassed;

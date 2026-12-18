@@ -84,16 +84,17 @@ public static class SceneManager
 
 		editor.SwitchToPlayInterface();
 
-		if (SaveManager.IsProgressRegistered(lvName))
+		if (SaveManager.IsLevelProgressRegistered(lvName))
 		{
 			if (!SaveManager.LoadLevelProgressFromDisk(editor))
 			{
-				Debug.PrintError($"Could not find progress for {lvName}; starting fresh...");
+				Debug.PrintError($"Failed to load progress for level {lvName}; starting fresh...");
+				SaveManager.SaveLevelProgressToDisk(editor);
 			}
 		}
 		else
 		{
-			SaveManager.RegisterProgress(lvName);
+			SaveManager.RegisterLevelProgress(lvName);
 			SaveManager.SaveDynamicRegistryToDisk();
 		}
 
@@ -109,7 +110,7 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		tree.Root.AddChild(editor);
 		editor.SetupAfterReady(lvName, true);
-		if (!SaveManager.LoadInternalLevelForEdittingFromDisk(editor))
+		if (!SaveManager.LoadInternalLevelFromDisk(editor, null))
 		{
 			// As far as I can tell, this should be impossible now.
 			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");
@@ -152,6 +153,11 @@ public static class SceneManager
 	private static void ChangeSceneToPackedImmediately(Godot.SceneTree tree, Godot.PackedScene newScene)
 	{
 		ChangeSceneToNodeImmediately(tree, newScene.Instantiate());
+	}
+
+	private static void ChangeSceneToFileImmediately(Godot.SceneTree tree, string filePath)
+	{
+		ChangeSceneToPackedImmediately(tree, GD.Load<Godot.PackedScene>(filePath));
 	}
 
 	#endregion // .Helpers
