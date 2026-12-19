@@ -12,6 +12,7 @@ namespace ArFactory;
 public static class SaveManager
 {
 	public static readonly int CurrentVersion = 1;
+	public static readonly string DefaultHash = "0000000000000000";
 
 	private static Dictionary<string, EditHeader> ms_InternalEditHeaders = null!;
 	private static Dictionary<string, PlayHeader> ms_PlayHeaders = null!;
@@ -29,11 +30,17 @@ public static class SaveManager
 		return ms_InternalEditHeaders[lvName].IsVerified;
 	}
 
+	public static string GetInternalLevelHash(string lvName)
+	{
+		Debug.Assert(IsInternalLevel(lvName));
+		return ms_InternalEditHeaders[lvName].Hash;
+	}
+
 	public static void RegisterInternalLevel(string lvName)
 	{
 		Debug.Assert(!IsInternalLevel(lvName));
 		Debug.PrintVerbose($"Registering new level '{lvName}'");
-		WriteInternalEditHeader(lvName, false);
+		WriteInternalEditHeader(lvName, DefaultHash, false);
 	}
 
 	public static void DeleteInternalLevel(string lvName)
@@ -46,7 +53,13 @@ public static class SaveManager
 	public static void SetInternalLevelVerified(string lvName, bool bVerified)
 	{
 		Debug.Assert(IsInternalLevel(lvName));
-		WriteInternalEditHeader(lvName, bVerified);
+		WriteInternalEditHeader(lvName, GetInternalLevelHash(lvName), bVerified);
+	}
+
+	public static void SetInternalLevelHash(string lvName, string hash)
+	{
+		Debug.Assert(IsInternalLevel(lvName));
+		WriteInternalEditHeader(lvName, hash, IsInternalLevelVerified(lvName));
 	}
 
 	public static IEnumerable<EditHeader> GetInternalLevelEditHeadersIter()
@@ -57,17 +70,18 @@ public static class SaveManager
 	/// <summary>
 	/// Adds a new element, or overrides the old one.
 	/// </summary>
-	private static void WriteInternalEditHeader(string lvName, bool bVerified)
+	private static void WriteInternalEditHeader(string lvName, string hash, bool bVerified)
 	{
-		ms_InternalEditHeaders[lvName] = new EditHeader { Name = lvName, IsVerified = bVerified };
+		Debug.Assert(hash.Length is 16);
+		ms_InternalEditHeaders[lvName] = new EditHeader { Name = lvName, Hash = hash, IsVerified = bVerified };
 	}
 
 	/// <summary>
 	/// Adds a new element, or does nothing if the element was already there.
 	/// </summary>
-	private static bool TryWriteInternalEditHeader(string lvName, bool bVerified)
+	private static bool TryWriteInternalEditHeader(string lvName, string hash, bool bVerified)
 	{
-		return ms_InternalEditHeaders.TryAdd(lvName, new() { Name = lvName, IsVerified = bVerified });
+		return ms_InternalEditHeaders.TryAdd(lvName, new() { Name = lvName, Hash = hash, IsVerified = bVerified });
 	}
 
 	private static void DeleteInternalEditHeader(string lvName)
@@ -125,7 +139,7 @@ public static class SaveManager
 		}
 
 		SetLevelPassed(editor.LevelName, editor.IsVerified());
-		return SaveDynamicRegistryToDisk();
+		return true;
 	}
 
 	public static bool LoadLevelProgressFromDisk(Editor editor, string? filePath = null)
@@ -186,7 +200,7 @@ public static class SaveManager
 		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Couldn't open save file.");
+			Debug.PrintError($"Couldn't open save file with error: {Godot.FileAccess.GetOpenError()}.");
 			return false;
 		}
 
@@ -196,19 +210,13 @@ public static class SaveManager
 			return false;
 		}
 
-		SetInternalLevelVerified(editor.LevelName, editor.IsVerified());
-		if (!SaveStaticRegistryToDisk())
-		{
-			return false;
-		}
-
 		return true;
 	}
 
 	/// <summary>
 	/// Editor must be inside the tree and fully initialized before you call this!<br/>
 	/// </summary>
-	public static bool LoadInternalLevelFromDisk(Editor editor, string? filePath)
+	public static bool LoadInternalLevelFromDisk(Editor editor, string? filePath = null)
 	{
 		filePath ??= editor.LevelFilePath;
 
@@ -379,8 +387,6 @@ public static class SaveManager
 			}
 		}
 
-		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-		Debug.Assert(dir is not null, Godot.DirAccess.GetOpenError().ToString());
 		Debug.PrintVerbose($"Dynamic registry has progress for a total of {ms_PlayHeaders!.Count} levels");
 		return true;
 	}
@@ -411,16 +417,16 @@ public static class SaveManager
 			return false;
 		}
 
-		var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-
 		bRegistryModified = false;
+		using var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		var diskLvNames = dir.GetFiles()
 			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
 			.Select(fn => fn.GetBaseName());
 		foreach (var diskLvName in diskLvNames)
 		{
-			if (TryWriteInternalEditHeader(diskLvName, false))
+			if (!ms_InternalEditHeaders.ContainsKey(diskLvName))
 			{
+				WriteInternalEditHeader(diskLvName, DefaultHash, false);
 				Debug.PrintWarning($"Level '{diskLvName}' was added manually it seems");
 				bRegistryModified = true;
 			}
@@ -454,7 +460,7 @@ public static class SaveManager
 			return false;
 		}
 
-		var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
+		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
 
 		bRegistryModified = false;
 		var diskLvNames = dir.GetFiles()
@@ -462,8 +468,9 @@ public static class SaveManager
 			.Select(static fn => fn[..^PathManager.LevelProgressFileExtension.Length]);
 		foreach (var diskLvName in diskLvNames)
 		{
-			if (TryWritePlayHeader(diskLvName, false))
+			if (!ms_PlayHeaders.ContainsKey(diskLvName))
 			{
+				WritePlayHeader(diskLvName, false);
 				Debug.PrintWarning($"Progress for level '{diskLvName}' was added manually it seems");
 				bRegistryModified = true;
 			}
@@ -563,6 +570,7 @@ public static class SaveManager
 	public record struct EditHeader
 	{
 		public required string Name;
+		public required string Hash;
 		public required bool IsVerified;
 	}
 

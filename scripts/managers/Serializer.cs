@@ -163,7 +163,7 @@ public class Serializer
 					var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
 					var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
 					Debug.Assert(parent is not null);
-					uniMan.AttachExtension(new UnitManager.UETeleporter(Debug.Cast<UNSlider>(parent), partnerUnit!, data.Delay));
+					uniMan.AttachExtension(new UnitManager.UETeleporter((UNSlider)parent, partnerUnit!, data.Delay));
 					break;
 				}
 			default:
@@ -264,7 +264,7 @@ public record LevelSerializationData
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
-	[JsonInclude] public required List<Vector2I> RemoveableUnitGLs = [];
+	[JsonInclude] public required List<Vector2I> FrozenUnitGLs = [];
 }
 
 /// <summary>

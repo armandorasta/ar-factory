@@ -69,6 +69,7 @@ public class UndoManager(Editor parentEditor)
 	public void PushToLastExec(IEnumerable<EditorOperation> newGroup)
 	{
 		PushToLast(newGroup);
+		m_Editor.SetVerified(false);
 		foreach (var op in newGroup)
 		{
 			op.Do(m_Editor);
@@ -78,7 +79,7 @@ public class UndoManager(Editor parentEditor)
 	public void PopLast()
 	{
 		Debug.Assert(!IsEmpty());
-		MakeSureCalledBeginIs(true);
+		MakeSureCalledBeginIs(false);
 		_ = m_OpStack.Pop();
 	}
 
@@ -119,7 +120,7 @@ public class UndoManager(Editor parentEditor)
 	private void MakeSureCalledBeginIs(bool what)
 	{
 #if DEBUG
-		// Debug.Assert(m_bCalledBegin == what);
+		Debug.Assert(m_bCalledBegin == what);
 #endif // DEBUG
 	}
 }
@@ -194,9 +195,7 @@ public class EOUnitDeletion(Vector2I gloc) : EditorOperation
 /// </summary>
 public class EOUnitMove(IEnumerable<(Vector2I, Vector2I)> glPairs) : EditorOperation
 {
-	private record struct GLPair(Vector2I SrcGl, Vector2I DestGL);
-
-	private readonly GLPair[] m_Pairs = [.. glPairs.Select(pair => new GLPair(pair.Item1, pair.Item2))];
+	private readonly (Vector2I SrcGL, Vector2I DestGL)[] m_Pairs = [.. glPairs];
 
 	public override void Do(Editor editor)
 	{
@@ -214,6 +213,7 @@ public class EOUnitMove(IEnumerable<(Vector2I, Vector2I)> glPairs) : EditorOpera
 			u.Construct();
 		}
 	}
+
 	public override void Undo(Editor editor)
 	{
 		var allUnits = new List<Unit>();

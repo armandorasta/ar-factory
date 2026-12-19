@@ -30,10 +30,10 @@ internal static class Debug
 
 	public enum DebugLevel // Higher == more debug messages
 	{
-		None    = 0, // No debug messages
-		Error   = 1, // Errors only
+		None = 0, // No debug messages
+		Error = 1, // Errors only
 		Warning = 2, // Warnings and errors
-		Info    = 3, // Everything not verbose
+		Info = 3, // Everything not verbose
 		Verbose = 4, // EVERYTHING
 	}
 
@@ -42,7 +42,7 @@ internal static class Debug
 	/// <summary>
 	/// Defaults to <see cref="DebugLevel.Info"/>, which prints everything except verbose messages.
 	/// </summary>
-	public static DebugLevel Level 
+	public static DebugLevel Level
 	{
 		get => ms_Level;
 		set
@@ -108,21 +108,21 @@ internal static class Debug
 	/// <summary>
 	/// Crashes the program in debug if the value is null, does nothing in release.
 	/// </summary>
-	[StackTraceHidden] 
+	[StackTraceHidden]
 	public static T AsNonNull<T>([NotNull] T? testValue)
 	{
 		Assert(testValue is not null);
-		return testValue!;
+		return testValue;
 	}
 
 	/// <summary>
 	/// Crashes the program in debug if the cast fails, but returns null in release.
 	/// </summary>
-	[StackTraceHidden] 
+	[StackTraceHidden]
 	public static T Cast<T>(object? testValue)
 	{
 		Assert(testValue is T);
-		return ((T)testValue)!;
+		return (T)testValue;
 	}
 
 	#endregion .Other Assertions
@@ -156,8 +156,8 @@ internal static class Debug
 	[Conditional("DEBUG_PRINTS"), DebugPrintDebuggerVisibilty]
 	private static void PrintImpl(string what, DebugLevel dbglv, string color)
 	{
-		if (Level >= dbglv) 
-		{ 
+		if (Level >= dbglv)
+		{
 			GD.Print($"{color}[{dbglv}] {what}");
 		}
 	}
@@ -175,6 +175,7 @@ internal static class Debug
 			var frame = trace.GetFrame(i)!;
 			if (frame.GetMethod()?.DeclaringType == typeof(Debug))
 			{
+				--i;
 				continue;
 			}
 
@@ -183,7 +184,6 @@ internal static class Debug
 				// We only get here when we are testing so far...
 				break;
 			}
-
 
 			// Stop as soon as we get to godot stuff.
 			if (!bIncludeGodotShit && frame.GetFileName()!.Contains("root/godot/"))
@@ -200,6 +200,6 @@ internal static class Debug
 			GD.PrintErr($"{AnsiColors.Red}[{i + 1}] (class {clazz}) {meth} ({file}:{line}:{col})");
 		}
 	}
-	
+
 	#endregion .Other
 }

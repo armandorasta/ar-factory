@@ -1,13 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.IO;
 using System.Linq;
-using System.Net.Http.Headers;
-using System.Reflection.Metadata.Ecma335;
-using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text.Json;
-using System.Threading.Tasks.Dataflow;
 using ArFactory.Serialization;
 using Godot;
 
@@ -124,11 +119,6 @@ public partial class Editor : Godot.Node2D
 	// Dev specific
 
 	/// <summary>
-	/// Used for serialization later and nothing more.
-	/// </summary>
-	private List<Unit> m_RemovableUnits = [];
-
-	/// <summary>
 	/// Units available for use when solving.
 	/// </summary>
 	private List<UnitTypeId> m_AvailableUnits = [];
@@ -139,6 +129,11 @@ public partial class Editor : Godot.Node2D
 	/// Wether the level is verified or passed, based on wether we are making or solving.
 	/// </summary>
 	private bool m_bVerified;
+
+	/// <summary>
+	/// Units that can not be deleted when solving.
+	/// </summary>
+	private List<Unit> m_ForzenUnits = [];
 
 	#endregion .Non-Static Fields
 	#region .Editor Specific Info
@@ -297,7 +292,7 @@ public partial class Editor : Godot.Node2D
 		AddUnitToDevPicker(UnitTypeId.Slider, "Teleporter")
 			.OverridePlacementFunc((um, l, d) =>
 			{
-				var teleIn = Debug.Cast<UNSlider>(GetUnitInfoForEditor(UnitTypeId.Slider).PlacementFunc.Invoke(um, l, d));
+				var teleIn = (UNSlider)GetUnitInfoForEditor(UnitTypeId.Slider).PlacementFunc.Invoke(um, l, d);
 				SetState(new ESPlacingMatchingTeleOutput(this, teleIn));
 				return teleIn;
 			});
@@ -364,9 +359,9 @@ public partial class Editor : Godot.Node2D
 		{
 			switch (id)
 			{
-				case 1: OnSave(); break;
-				case 2: OnSaveAs(); break;
-				case 3: OnBackButt_Pressed(); break;
+				case 1: OnTopMenuBar_Save(); break;
+				case 2: OnTopMenuBar_SaveAs(); break;
+				case 3: OnTopMenuBar_Back(); break;
 				default: throw new NotImplementedException();
 			}
 		};
@@ -403,15 +398,14 @@ public partial class Editor : Godot.Node2D
 			}
 		}
 
-		AvailableUnitsMenu.IdPressed += retardedId =>
+		AvailableUnitsMenu.IndexPressed += retardedIndex =>
 		{
-			var index = AvailableUnitsMenu.GetItemIndex((int)retardedId);
+			var index = (int)retardedIndex;
 			AvailableUnitsMenu.ToggleItemChecked(index);
 
-			// var butt = Debug.Cast<UnitPickerButt>(UnitPickerGrid.GetChild(index));
 			var utid = AvailableUnitsMenu.GetItemMetadata(index).As<UnitTypeId>();
 			var children = UnitPickerGrid.GetChildren();
-			var butt = Debug.Cast<UnitPickerButt>(children.First(ch => ch is UnitPickerButt butt && butt.UTId == utid));
+			var butt = (UnitPickerButt)children.First(ch => ch is UnitPickerButt butt && butt.UTId == utid);
 			Debug.Assert(butt.Text == AvailableUnitsMenu.GetItemText(index));
 			if (AvailableUnitsMenu.IsItemChecked(index))
 			{
@@ -599,14 +593,14 @@ public partial class Editor : Godot.Node2D
 		var uniManElem = UniMan.SerializeToElement();
 		return Serializer.SerializeToElement(new LevelSerializationData
 		{
-			Hash = CalcHash(uniManElem),
+			Hash = ComputeHashFromState(),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsVerified = IsVerified(),
 			AvailableUnits = m_AvailableUnits,
 			WorldElem = World.SerializeToElement(),
 			UniManElem = uniManElem,
-			RemoveableUnitGLs = [.. m_RemovableUnits.Select(u => u.GLocation)],
+			FrozenUnitGLs = [.. m_ForzenUnits.Select(u => u.GLocation)],
 		});
 	}
 
@@ -622,7 +616,7 @@ public partial class Editor : Godot.Node2D
 
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
-		DeserializeRemovableUnits(data);
+		DeserializeFrozenUnits(data);
 		DeserializeAvailableUnits(data);
 		SetVerified(data.IsVerified);
 		SetLevelName(data.Name);
@@ -633,7 +627,7 @@ public partial class Editor : Godot.Node2D
 		var uniManElem = UniMan.SerializeToElement();
 		return Serializer.SerializeToElement(new LevelProgressSerializationData
 		{
-			Hash = CalcHash(uniManElem),
+			Hash = SaveManager.GetInternalLevelHash(LevelName),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsPassed = IsVerified(),
@@ -649,23 +643,23 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
 		var data = Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)!;
-		if (data.Hash != CalcHash(UniMan.SerializeToElement()))
+		if (data.Hash != SaveManager.GetInternalLevelHash(data.Name))
 		{
 			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
-			throw new JsonException("Hash mismatch");
+			throw new JsonException("Hash mismatch, progress is of a different version of the level");
 		}
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
 		SetVerified(data.IsPassed);
+
 		// Not needed.
 		// SetLevelName(progress.Name);		
 	}
 
-	private void DeserializeRemovableUnits(LevelSerializationData data)
+	private void DeserializeFrozenUnits(LevelSerializationData data)
 	{
-		Debug.Assert(m_RemovableUnits.Count is 0);
-		m_RemovableUnits = [.. data.RemoveableUnitGLs.Select(gloc => UniMan.GetUnit(gloc)!)];
-		Debug.Assert(m_RemovableUnits.All(u => u is not null));
+		Debug.Assert(m_ForzenUnits.Count is 0);
+		m_ForzenUnits = [.. data.FrozenUnitGLs.Select(gloc => Debug.AsNonNull(UniMan.GetUnit(gloc)))];
 	}
 
 	private void DeserializeAvailableUnits(LevelSerializationData data)
@@ -680,8 +674,33 @@ public partial class Editor : Godot.Node2D
 		}
 	}
 
-	private string CalcHash(JsonElement uniManElem) =>
-		Convert.ToHexString(JsonSerializer.SerializeToUtf8Bytes(uniManElem))[..16];
+	private string ComputeHashFromState()
+	{
+		return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(UniMan.SerializeToElement())))[..16];
+	}
+
+	private bool SaveLevelItself()
+	{
+		Debug.Assert(GetMode() is EditorMode.Making);
+		if (!SaveManager.SaveInternalLevelToDisk(this))
+		{
+			return false;
+		}
+		SaveManager.SetInternalLevelVerified(LevelName, IsVerified());
+		SaveManager.SetInternalLevelHash(LevelName, ComputeHashFromState());
+		return SaveManager.SaveStaticRegistryToDisk();
+	}
+
+	private bool SaveProgress()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		if (!SaveManager.SaveLevelProgressToDisk(this))
+		{
+			return false;
+		}
+		SaveManager.SetLevelPassed(LevelName, IsVerified());
+		return SaveManager.SaveDynamicRegistryToDisk();
+	}
 
 	#endregion // .Serialization
 	#region .Godot Overrides
@@ -689,7 +708,7 @@ public partial class Editor : Godot.Node2D
 
 	public override void _UnhandledInput(Godot.InputEvent ev)
 	{
-		if (ev.IsActionPressed(InputManager.Names.UIUndo))
+		if (InputManager.IsActionPressed(ev, InputManager.Names.UIUndo))
 		{
 			if (GetState().CanDoCtrlZ())
 			{
@@ -711,18 +730,18 @@ public partial class Editor : Godot.Node2D
 	#endregion // .Godot Overrides
 	#region .Signal Handlers
 
-	private void OnSave()
+	private void OnTopMenuBar_Save()
 	{
-		var path = LevelFilePath;
-		if (SaveManager.SaveInternalLevelToDisk(this, LevelFilePath))
+		Debug.Assert(GetMode() is EditorMode.Making);
+		if (!SaveLevelItself())
 		{
-			Debug.PrintInfo($"Auto saved to '{path}'");
+			throw new CriticalException("Save failed");
 		}
-		else Debug.Assert(false, Godot.FileAccess.GetOpenError().ToString());
 	}
 
-	private void OnSaveAs()
+	private void OnTopMenuBar_SaveAs()
 	{
+		Debug.Assert(GetMode() is EditorMode.Making);
 		var dial = new Godot.FileDialog()
 		{
 			UseNativeDialog = true,
@@ -739,11 +758,11 @@ public partial class Editor : Godot.Node2D
 			{
 				path += PathManager.LevelFileExtension;
 			}
-			if (SaveManager.SaveInternalLevelToDisk(this, path))
+
+			if (!SaveLevelItself())
 			{
-				Debug.PrintInfo("Saved");
+				throw new CriticalException("Save failed");
 			}
-			else Debug.Assert(false, Godot.FileAccess.GetOpenError().ToString());
 
 			LevelName = System.IO.Path.GetFileNameWithoutExtension(path);
 			dial.QueueFree();
@@ -752,44 +771,51 @@ public partial class Editor : Godot.Node2D
 		dial.PopupCenteredRatio(0.7f);
 	}
 
-	private void OnBackButt_Pressed()
+	private void OnTopMenuBar_Back()
 	{
+		Debug.Assert(GetMode() is EditorMode.Making);
 		SceneManager.MoveToEditorSelectMenu(GetTree());
 	}
 
 	private void OnPlayButt_Pressed()
 	{
-		var simState = Debug.Cast<ISimulationState>(GetState());
+		Debug.Assert(GetMode() is EditorMode.Solving or EditorMode.Testing);
+		Debug.Assert(GetState() is ISimulationState);
+		var simState = (ISimulationState)GetState();
 		simState.OnPlayButtPressed();
 	}
 
 	private void OnHaltButt_Pressed()
 	{
-		var simState = Debug.Cast<ISimulationState>(GetState());
+		Debug.Assert(GetMode() is EditorMode.Solving or EditorMode.Testing);
+		Debug.Assert(GetState() is ISimulationState);
+		var simState = (ISimulationState)GetState();
 		simState.OnHaltButtPressed();
 	}
 
 	private void OnDebugButt_Pressed()
 	{
-		var simState = Debug.Cast<ISimulationState>(GetState());
+		Debug.Assert(GetMode() is EditorMode.Solving or EditorMode.Testing);
+		Debug.Assert(GetState() is ISimulationState);
+		var simState = (ISimulationState)GetState();
 		simState.OnDebugButtPressed();
 	}
 
 	private void OnPlayTestButt_Pressed()
 	{
-		Debug.Assert(!IsTesting());
-		SwitchToTestInterface();
-		if (!SaveManager.SaveInternalLevelToDisk(this, LevelFilePath))
+		Debug.Assert(GetMode() is EditorMode.Making);
+		if (!SaveLevelItself())
 		{
-			throw new CriticalException("SaveManager.SaveInternalLevelToDisk failed");
+			throw new CriticalException("Save failed");
 		}
+		SwitchToTestInterface();
 	}
 
 	private void OnBackToEdittingButt_Pressed()
 	{
-		Debug.Assert(IsTesting());
+		Debug.Assert(GetMode() is EditorMode.Testing);
 		SwitchToDevInterface();
-		if (!SaveManager.LoadInternalLevelFromDisk(this, null))
+		if (!SaveManager.LoadInternalLevelFromDisk(this))
 		{
 			throw new CriticalException("SaveManager.LoadInternalLevelForEdittingFromDisk failed");
 		}
@@ -805,6 +831,9 @@ public partial class Editor : Godot.Node2D
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
 		_ = SaveManager.SaveLevelProgressToDisk(this);
+
+		SaveManager.SetLevelPassed(LevelName, IsVerified());
+		_ = SaveManager.SaveDynamicRegistryToDisk();
 	}
 
 	private void OnMenuOptionsButt_Pressed()
@@ -816,16 +845,24 @@ public partial class Editor : Godot.Node2D
 	private void OnMenuBackButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
+		_ = SaveManager.SaveLevelProgressToDisk(this);
+
+		SaveManager.SetLevelPassed(LevelName, IsVerified());
+		_ = SaveManager.SaveDynamicRegistryToDisk();
+
 		Debug.PrintVerbose("Moving back to play select menu...");
-		SaveManager.SaveDynamicRegistryToDisk();
 		SceneManager.MoveToPlaySelectMenu(GetTree());
 	}
 
 	private void OnMenuQuitButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		Debug.PrintVerbose("Quiting the game (no auto save!)");
-		SaveManager.SaveDynamicRegistryToDisk();
+		_ = SaveManager.SaveLevelProgressToDisk(this);
+
+		SaveManager.SetLevelPassed(LevelName, IsVerified());
+		_ = SaveManager.SaveDynamicRegistryToDisk();
+
+		Debug.PrintVerbose("Quiting the game...");
 		SceneManager.QuitGame(GetTree());
 	}
 
@@ -839,7 +876,7 @@ public partial class Editor : Godot.Node2D
 	private void OnUnitPicker_Pressed(Godot.BaseButton baseButt)
 	{
 		Debug.Assert(baseButt is Godot.Button);
-		var butt = Debug.Cast<UnitPickerButt>(baseButt);
+		var butt = (UnitPickerButt)baseButt;
 		if (ToolboxButtGroup.GetPressedButton() is { } b)
 		{
 			b.ButtonPressed = false;
@@ -894,6 +931,8 @@ public partial class Editor : Godot.Node2D
 			case EditorMode.Testing:
 				if (bWin)
 				{
+					SwitchToDevInterface();
+
 					// Load the actual level first
 					if (!SaveManager.LoadInternalLevelFromDisk(this, null))
 					{
@@ -904,19 +943,17 @@ public partial class Editor : Godot.Node2D
 					SetVerified(true);
 
 					// Save the new info.
-					if (!SaveManager.SaveInternalLevelToDisk(this))
+					if (!SaveLevelItself())
 					{
-						throw new CriticalException("SaveManager.SaveInternalLevelToDisk");
+						throw new CriticalException("Save failed");
 					}
-
-					SwitchToDevInterface();
 				}
 				break;
 
 			case EditorMode.Solving:
 				SetVerified(bWin);
 				// Save new info (the fact that the level is passed or not)
-				_ = !SaveManager.SaveLevelProgressToDisk(this, ProgressFilePath);
+				_ = SaveProgress();
 				break;
 
 			default:
@@ -1338,9 +1375,6 @@ public partial class Editor : Godot.Node2D
 			var u = Debug.AsNonNull(m_Editor.UniMan.GetUnit(ugloc));
 			m_SelectedUnits.Add(u);
 			SeleMan.SetGL(u.GLocation.Min(SeleMan.GL));
-
-
-
 			SeleMan.SetDimensions(SeleMan.Dimesions.Max(u.GLocation - SeleMan.GL));
 			SeleMan.AddSprite(u.GLocation - SeleMan.GL, u.Sprite); // Must be after changing dimesions!
 		}
@@ -1549,7 +1583,7 @@ public partial class Editor : Godot.Node2D
 				var mgloc = World.GetMouseGridLocation();
 				if (Unit.CanFitIn(World, mgloc, Placement.Dims, Placement.Dir))
 				{
-					var butt = Debug.Cast<UnitPickerButt>(UnitPickerButt.ButtGroup.GetPressedButton());
+					var butt = (UnitPickerButt)UnitPickerButt.ButtGroup.GetPressedButton();
 					m_Editor.UndoMan.PushToLastExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir));
 				}
 			}
@@ -1587,7 +1621,7 @@ public partial class Editor : Godot.Node2D
 					}
 					else
 					{
-						var connSlid = Debug.Cast<UNSlider>(ConnectorUnit);
+						var connSlid = (UNSlider)ConnectorUnit;
 						m_Editor.UniMan.DetachExtensionFrom(connSlid);
 						m_Editor.UniMan.AttachExtension(new UnitManager.UEConnector(connSlid, tgtSlid));
 						Debug.PrintVerbose($"Connected slider on {connSlid!.GLocation} to the one on {tgtSlid.GLocation}");

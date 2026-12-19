@@ -343,11 +343,36 @@ public class UnitManager : IDestroyable
 
 	#endregion // Placement Functions
 	#region .Serialization
+	private class UnitComparer : IComparer<Unit>
+	{
+		public int Compare(Unit? lhs, Unit? rhs)
+		{
+			Debug.Assert(lhs is not null);
+			Debug.Assert(rhs is not null);
+			if (lhs.GLocation.X == rhs.GLocation.X)
+			{
+				return lhs.GLocation.Y - rhs.GLocation.Y;
+			}
+
+			return lhs.GLocation.X - rhs.GLocation.X;
+		}
+	}
+
+	private class UnitExtensionComparer : IComparer<UnitExtension>
+	{
+		public int Compare(UnitExtension? lhs, UnitExtension? rhs)
+		{
+			Debug.Assert(lhs is not null);
+			Debug.Assert(rhs is not null);
+			return new UnitComparer().Compare(lhs.Parent, rhs.Parent);
+		}
+	}
 
 	public JsonElement SerializeToElement()
 	{
 		var data = new UnitManagerSerializationData(m_Units.Count, m_Extensions.Count);
-		foreach (var u in m_Units)
+
+		foreach (var u in m_Units.Order(new UnitComparer()))
 		{
 			data.Units.Add(new TypeAndElem
 			{
@@ -355,7 +380,8 @@ public class UnitManager : IDestroyable
 				Elem = u.SerializeToElement(),
 			});
 		}
-		foreach (var ext in m_Extensions.Values)
+
+		foreach (var ext in m_Extensions.Values.Order(new UnitExtensionComparer()))
 		{
 			data.Extensions.Add(new TypeAndElem
 			{

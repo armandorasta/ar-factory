@@ -89,13 +89,19 @@ public static class SceneManager
 			if (!SaveManager.LoadLevelProgressFromDisk(editor))
 			{
 				Debug.PrintError($"Failed to load progress for level {lvName}; starting fresh...");
-				SaveManager.SaveLevelProgressToDisk(editor);
+
+				// Bring the level back to a valid state (default state)
+				SaveManager.LoadInternalLevelFromDisk(editor);
+				_ = SaveManager.SaveLevelProgressToDisk(editor);
+
+				SaveManager.SetLevelPassed(lvName, false);
+				_ = SaveManager.SaveDynamicRegistryToDisk();
 			}
 		}
 		else
 		{
 			SaveManager.RegisterLevelProgress(lvName);
-			SaveManager.SaveDynamicRegistryToDisk();
+			_ = SaveManager.SaveDynamicRegistryToDisk();
 		}
 
 		return true;
@@ -110,7 +116,7 @@ public static class SceneManager
 		var editor = Editor.Instantiate();
 		tree.Root.AddChild(editor);
 		editor.SetupAfterReady(lvName, true);
-		if (!SaveManager.LoadInternalLevelFromDisk(editor, null))
+		if (!SaveManager.LoadInternalLevelFromDisk(editor))
 		{
 			// As far as I can tell, this should be impossible now.
 			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");

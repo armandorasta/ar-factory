@@ -1,9 +1,11 @@
 {
-  "Hash": "7B22556E69747322",
+  "Hash": "FBD2727122650093",
   "Version": 1,
   "Name": "Level 1",
-  "IsVerified": false,
-  "AvailableUnits": [],
+  "IsVerified": true,
+  "AvailableUnits": [
+    7
+  ],
   "WorldElem": {
     "Dimensions": {
       "X": 15,
@@ -24,11 +26,24 @@
             6
           ],
           "GL": {
-            "X": 4,
-            "Y": 7
+            "X": 3,
+            "Y": 4
           },
           "Dir": 1,
           "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 6,
+            "Y": 4
+          },
+          "Dir": 1,
+          "Rate": 2,
           "IsLocked": false
         }
       },
@@ -44,47 +59,10 @@
             12
           ],
           "GL": {
-            "X": 4,
-            "Y": 3
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNUpdater",
-        "Elem": {
-          "UpType": 0,
-          "GL": {
-            "X": 6,
-            "Y": 3
+            "X": 9,
+            "Y": 4
           },
           "Dir": 3,
-          "Rate": 2,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 5,
-            "Y": 7
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNSlider",
-        "Elem": {
-          "GL": {
-            "X": 6,
-            "Y": 7
-          },
-          "Dir": 1,
           "Rate": 1,
           "IsLocked": false
         }
@@ -92,5 +70,5 @@
     ],
     "Extensions": []
   },
-  "RemoveableUnitGLs": []
+  "FrozenUnitGLs": []
 }

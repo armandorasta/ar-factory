@@ -3,7 +3,8 @@
   "InternalLevelEditHeaders": [
     {
       "Name": "Level 1",
-      "IsVerified": false
+      "Hash": "FBD2727122650093",
+      "IsVerified": true
     }
   ]
 }

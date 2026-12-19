@@ -62,17 +62,20 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void OnLevel_Deleted(EditorSelectMenuElem elem)
 	{
+		var lvName = elem.LevelName;
 		LvVBox.RemoveChild(elem);
-		var lvPath = PathManager.InternalLevelNameToPath(elem.LevelName);
+		var lvPath = PathManager.InternalLevelNameToPath(lvName);
 		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 
-		SaveManager.DeleteInternalLevel(elem.LevelName);
+		SaveManager.DeleteInternalLevel(lvName);
 		SaveManager.SaveStaticRegistryToDisk();
 
 		// This way if we add a level with the same name, it doesn't magically get this progress.
-		// This is why I need to add level id's eventually.
-		SaveManager.DeleteLevelProgress(elem.LevelName);
-		SaveManager.SaveDynamicRegistryToDisk();
+		if (SaveManager.IsLevelProgressRegistered(lvName))
+		{
+			SaveManager.DeleteLevelProgress(lvName);
+			SaveManager.SaveDynamicRegistryToDisk();
+		}
 	}
 
 	private void OnNewLevelDial_Canceled()
