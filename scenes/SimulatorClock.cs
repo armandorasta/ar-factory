@@ -42,7 +42,7 @@ public partial class SimulatorClock : Godot.Node, IDestroyable
 	public float GetTickRate() => 1000.0f / m_TickMillis;
 	public float GetMilliSecondsPerTick() => m_TickMillis;
 	public int GetTicksSinceStart() => m_TickCount;
-	
+
 	public void SetTickRate(float ratePerSec)
 		=> m_TickMillis = 1000.0f / float.Clamp(ratePerSec, MinTickRate, MaxTickRate);
 	public void SetTickMillis(float millis) => SetTickRate(1000.0f / millis);

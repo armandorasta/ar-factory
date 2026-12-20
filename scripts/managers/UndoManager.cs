@@ -40,14 +40,14 @@ public class UndoManager(Editor parentEditor)
 	public void EndGroup()
 	{
 		MakeSureCalledBeginIs(true);
+#if DEBUG
+		m_bCalledBegin = false; /// Must be reset before calling <see cref="PopLast"/>!
+#endif // DEBUG
+
 		if (m_OpStack.Peek().Count == 0)
 		{
 			PopLast();
 		}
-
-#if DEBUG
-		m_bCalledBegin = false;
-#endif // DEBUG
 	}
 
 	public void PushToLast(EditorOperation newOp) => PushToLast([newOp]);
@@ -138,54 +138,66 @@ public abstract class EditorOperation()
 	public abstract void Undo(Editor editor);
 }
 
-public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir) : EditorOperation
+public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, bool bFreeze) : EditorOperation
 {
 	public Vector2I GL = gloc;
 	public UnitTypeId UTId = utid;
 	public Direction Dir = dir;
+	public bool FreezeFlag = bFreeze;
 
 	public override void Do(Editor editor)
 	{
 		var editInfo = Editor.GetUnitInfoForEditor(UTId);
-		if (!Unit.CanFitIn(editor.World, GL, editInfo.Dims, Dir))
-		{
-			Debugger.Break();
-		}
 		Debug.Assert(Unit.CanFitIn(editor.World, GL, editInfo.Dims, Dir));
-		editInfo.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
+		var u = editInfo.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
+		if (FreezeFlag) { editor.FreezeUnit(u); }
 	}
 
 	public override void Undo(Editor editor)
 	{
 		var tgtUnit = editor.UniMan.GetUnit(GL);
 		Debug.Assert(tgtUnit is not null);
-		editor.UniMan.DeleteUnit(tgtUnit!);
+		if (editor.IsUnitFrozen(tgtUnit)) { editor.UnfreezeUnit(tgtUnit); }
+		editor.UniMan.DeleteUnit(tgtUnit);
 	}
 }
 
-public class EOUnitDeletion(Vector2I gloc) : EditorOperation
+/// <summary>
+/// The <paramref name="bForce"/> flag is required to delete frozen units; only in debug mode tho.
+/// </summary>
+public class EOUnitDeletion(Vector2I gloc, bool bForce = false) : EditorOperation
 {
 	public Vector2I GL = gloc;
 	public UnitTypeId UTId = UnitTypeId.Invalid;
 	public Direction Dir;
+	public bool FreezeFlag = bForce; // Acts like bForce in Do.
 
 	public override void Do(Editor editor)
 	{
-		Debug.Assert(UTId is UnitTypeId.Invalid); // Must be called no more than once
-		var tgtUnit = editor.UniMan.GetUnit(GL);
-		Debug.Assert(tgtUnit is not null);
+		Debug.Assert(UTId is UnitTypeId.Invalid); // Make sure it's not called twice in a row.
+		var tgtUnit = Debug.AsNonNull(editor.UniMan.GetUnit(GL));
+		if (editor.IsUnitFrozen(tgtUnit))
+		{
+			Debug.Assert(FreezeFlag, $"Deleting frozen units requires passing the {nameof(bForce)} flag!");
+			editor.UnfreezeUnit(tgtUnit);
+		}
+		else
+		{
+			FreezeFlag = false;
+		}
 
-		editor.UniMan.DeleteUnit(tgtUnit!);
-		UTId = UnitManager.TypeIdOf(tgtUnit!);
-		Dir = tgtUnit!.Dir;
+		editor.UniMan.DeleteUnit(tgtUnit);
+		UTId = UnitManager.TypeIdOf(tgtUnit);
+		Dir = tgtUnit.Dir;
 	}
 
 	public override void Undo(Editor editor)
 	{
-		Debug.Assert(UTId is not UnitTypeId.Invalid); // Must be AFTER `Do`.
+		Debug.Assert(UTId is not UnitTypeId.Invalid); // Make sure it's not called twice in a row.
 		var info = Editor.GetUnitInfoForEditor(UTId);
 		Debug.Assert(Unit.CanFitIn(editor.World, GL, info.Dims, Dir));
-		info.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
+		var u = info.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
+		if (FreezeFlag) { editor.FreezeUnit(u); }
 		UTId = UnitTypeId.Invalid;
 	}
 }

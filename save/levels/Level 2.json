@@ -1,10 +1,25 @@
 {
-  "Hash": "FBD2727122650093",
+  "Hash": "B5A85D0E0AD77593",
   "Version": 1,
-  "Name": "Level 1",
+  "Name": "Level 2",
   "IsVerified": true,
   "AvailableUnits": [
-    7
+    7,
+    9
+  ],
+  "FrozenUnitGLs": [
+    {
+      "X": 4,
+      "Y": 7
+    },
+    {
+      "X": 4,
+      "Y": 3
+    },
+    {
+      "X": 5,
+      "Y": 7
+    }
   ],
   "WorldElem": {
     "Dimensions": {
@@ -14,39 +29,6 @@
   },
   "UniManElem": {
     "Units": [
-      {
-        "TypeName": "UNSupplier",
-        "Elem": {
-          "Sequence": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6
-          ],
-          "GL": {
-            "X": 3,
-            "Y": 4
-          },
-          "Dir": 1,
-          "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNUpdater",
-        "Elem": {
-          "UpType": 0,
-          "GL": {
-            "X": 6,
-            "Y": 4
-          },
-          "Dir": 1,
-          "Rate": 2,
-          "IsLocked": false
-        }
-      },
       {
         "TypeName": "UNDemander",
         "Elem": {
@@ -59,16 +41,48 @@
             12
           ],
           "GL": {
-            "X": 9,
-            "Y": 4
+            "X": 4,
+            "Y": 3
           },
-          "Dir": 3,
+          "Dir": 1,
           "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 4,
+            "Y": 7
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNUpdater",
+        "Elem": {
+          "UpType": 0,
+          "GL": {
+            "X": 5,
+            "Y": 7
+          },
+          "Dir": 1,
+          "Rate": 2,
           "IsLocked": false
         }
       }
     ],
     "Extensions": []
-  },
-  "FrozenUnitGLs": []
+  }
 }

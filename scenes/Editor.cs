@@ -119,10 +119,13 @@ public partial class Editor : Godot.Node2D
 	// Dev specific
 
 	/// <summary>
-	/// Units available for use when solving.
+	/// Units available for use in solutions to the current level.
 	/// </summary>
-	private List<UnitTypeId> m_AvailableUnits = [];
+	private readonly List<UnitTypeId> m_AvailableUnits = [];
 
+	/// <summary>
+	/// Wether we are making a level, tested said level, or a player is solving said level.
+	/// </summary>
 	private EditorMode m_Mode = EditorMode.Making;
 
 	/// <summary>
@@ -133,7 +136,8 @@ public partial class Editor : Godot.Node2D
 	/// <summary>
 	/// Units that can not be deleted when solving.
 	/// </summary>
-	private List<Unit> m_ForzenUnits = [];
+	private readonly List<Unit> m_FrozenUnits = [];
+	private static readonly Godot.Color m_FreezeTaint = Godot.Colors.DarkGray;
 
 	#endregion .Non-Static Fields
 	#region .Editor Specific Info
@@ -227,6 +231,11 @@ public partial class Editor : Godot.Node2D
 		m_CurrState = new ESIdle(this);
 		SwitchToDevInterface(bForce: true);
 		m_DefaultCursorShape = World.MouseDefaultCursorShape;
+		World.Clearing += () =>
+		{
+			SetVerified(false);
+			for (var i = m_FrozenUnits.Count; i > 0; --i) { UnfreezeUnit(m_FrozenUnits[i - 1]); }
+		};
 	}
 
 	private void InitSimy()
@@ -368,7 +377,7 @@ public partial class Editor : Godot.Node2D
 
 		var editPM = TopMenuBar.GetNode<Godot.PopupMenu>("EditPopMen");
 		editPM.AddSubmenuNodeItem("World Dimesions", MakeDimPopup(), 1);
-		InitAvailableUnitsPopup();
+		InitAvailableUnitsPopup(); /// Populates <see cref="AvailableUnitsMenu"/>
 		editPM.AddSubmenuNodeItem("Available Units", AvailableUnitsMenu, 2);
 	}
 
@@ -387,11 +396,12 @@ public partial class Editor : Godot.Node2D
 
 	private void InitAvailableUnitsPopup()
 	{
+		Debug.Assert(UnitPickerGrid is not null, "Available units menu must be initialized after the unit picker");
 		Debug.Assert(UnitPickerGrid.GetChildCount() > 0, "Available units menu must be initialized after the unit picker");
 
-		foreach (var (i, ch) in UnitPickerGrid.GetChildren().Index())
+		foreach (var (i, butt) in UnitPickerGrid.GetChildren().OfType<UnitPickerButt>().Index())
 		{
-			if (ch is UnitPickerButt butt && butt.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander)
+			if (butt.UTId is not UnitTypeId.Supplier or UnitTypeId.Demander)
 			{
 				AvailableUnitsMenu.AddCheckItem(butt.Text, i);
 				AvailableUnitsMenu.SetItemMetadata(AvailableUnitsMenu.GetItemIndex(i), (int)butt.UTId);
@@ -401,19 +411,14 @@ public partial class Editor : Godot.Node2D
 		AvailableUnitsMenu.IndexPressed += retardedIndex =>
 		{
 			var index = (int)retardedIndex;
-			AvailableUnitsMenu.ToggleItemChecked(index);
-
 			var utid = AvailableUnitsMenu.GetItemMetadata(index).As<UnitTypeId>();
-			var children = UnitPickerGrid.GetChildren();
-			var butt = (UnitPickerButt)children.First(ch => ch is UnitPickerButt butt && butt.UTId == utid);
-			Debug.Assert(butt.Text == AvailableUnitsMenu.GetItemText(index));
 			if (AvailableUnitsMenu.IsItemChecked(index))
 			{
-				AddToAvailableUnits(butt.UTId);
+				RemoveFromAvailableUnits(utid);
 			}
 			else
 			{
-				RemoveFromAvailableUnits(butt.UTId);
+				AddToAvailableUnits(utid);
 			}
 		};
 
@@ -560,21 +565,40 @@ public partial class Editor : Godot.Node2D
 		m_Mode = newMode;
 	}
 
-	public void MarkUnitAsRemoveable(Unit unit)
+	public void AddToAvailableUnits(UnitTypeId utid)
 	{
-		throw new NotImplementedException();
+		Debug.Assert(!m_AvailableUnits.Contains(utid), $"Adding unit {utid} more than once");
+		m_AvailableUnits.Add(utid);
+		for (var i = 0; i < AvailableUnitsMenu.ItemCount; ++i)
+		{
+			if (AvailableUnitsMenu.GetItemMetadata(i).As<UnitTypeId>() == utid)
+			{
+				AvailableUnitsMenu.SetItemChecked(i, true);
+			}
+		}
 	}
 
-	public void AddToAvailableUnits(UnitTypeId id)
+	public void RemoveFromAvailableUnits(UnitTypeId utid)
 	{
-		Debug.Assert(!m_AvailableUnits.Contains(id), $"Adding unit {id} more than once");
-		m_AvailableUnits.Add(id);
+		Debug.Assert(m_AvailableUnits.Contains(utid), $"Removing unit {utid} even tho it's not even there");
+		m_AvailableUnits.Remove(utid);
+
+		for (var i = 0; i < AvailableUnitsMenu.ItemCount; ++i)
+		{
+			if (AvailableUnitsMenu.GetItemMetadata(i).As<UnitTypeId>() == utid)
+			{
+				AvailableUnitsMenu.SetItemChecked(i, false);
+			}
+		}
 	}
 
-	public void RemoveFromAvailableUnits(UnitTypeId id)
+	public void RemoveAllAvailableUnits()
 	{
-		Debug.Assert(m_AvailableUnits.Contains(id), $"Removing unit {id} even tho it's not even there");
-		m_AvailableUnits.Remove(id);
+		m_AvailableUnits.Clear();
+		for (var i = 0; i < AvailableUnitsMenu.ItemCount; ++i)
+		{
+			AvailableUnitsMenu.SetItemChecked(i, false);
+		}
 	}
 
 	public bool IsVerified() => m_bVerified;
@@ -585,13 +609,34 @@ public partial class Editor : Godot.Node2D
 		UpdateVerificationLabel();
 	}
 
+	public bool IsUnitFrozen(Unit u) => m_FrozenUnits.Contains(u);
+	public void FreezeUnit(Unit u)
+	{
+		Debug.Assert(!IsUnitFrozen(u));
+		Debug.Assert(!u.IsFloating());
+		m_FrozenUnits.Add(u);
+		u.Sprite.Modulate *= m_FreezeTaint;
+	}
+
+	public void UnfreezeUnit(Unit u)
+	{
+		Debug.Assert(IsUnitFrozen(u) || !UniMan.HasUnit(u));
+		m_FrozenUnits.Remove(u);
+		u.Sprite.Modulate /= m_FreezeTaint;
+	}
+
 	#endregion .Dev Specific
 	#region .Serialization
 
-	public JsonElement SerializeToElement()
+	public string ComputeHashFromState() =>
+		Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(UniMan.SerializeToElement())))[..16];
+
+	public string Serialize() => Serializer.Serialize(SerializeToElement());
+	public JsonElement SerializeToElement() => Serializer.SerializeToElement(GenerateSerializationData());
+
+	public LevelSerializationData GenerateSerializationData()
 	{
-		var uniManElem = UniMan.SerializeToElement();
-		return Serializer.SerializeToElement(new LevelSerializationData
+		return new LevelSerializationData
 		{
 			Hash = ComputeHashFromState(),
 			Version = SaveManager.CurrentVersion,
@@ -599,50 +644,54 @@ public partial class Editor : Godot.Node2D
 			IsVerified = IsVerified(),
 			AvailableUnits = m_AvailableUnits,
 			WorldElem = World.SerializeToElement(),
-			UniManElem = uniManElem,
-			FrozenUnitGLs = [.. m_ForzenUnits.Select(u => u.GLocation)],
-		});
+			UniManElem = UniMan.SerializeToElement(),
+			FrozenUnitGLs = [.. m_FrozenUnits.Select(u => u.GLocation)],
+		};
 	}
 
-	/// <summary>
-	/// If there's progress, <see cref="m_RemovableUnits"/> are not gonna be loaded!
-	/// Also if progress is currupted, this function just pretends it doesn't exist and starts fresh.
-	/// </summary>
-	public void Deserialize(string lvInfoStr)
+	public void Deserialize(string lvInfoStr) =>
+		DeserializeImpl(Debug.AsNonNull(Serializer.Deserialize<LevelSerializationData>(lvInfoStr)));
+
+	public void Deserialize(JsonElement elem) =>
+		DeserializeImpl(Debug.AsNonNull(Serializer.Deserialize<LevelSerializationData>(elem)));
+
+	private void DeserializeImpl(LevelSerializationData data)
 	{
 		Debug.PrintVerbose($"Deserializing internal level...");
-		var data = Serializer.Deserialize<LevelSerializationData>(lvInfoStr);
-		Debug.Assert(data is not null);
-
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
-		DeserializeFrozenUnits(data);
+		DeserializeFrozenUnits(data.FrozenUnitGLs);
 		DeserializeAvailableUnits(data);
 		SetVerified(data.IsVerified);
 		SetLevelName(data.Name);
 	}
 
-	public JsonElement SerializeProgressToElement()
+	public string SerializeProgress() => Serializer.Serialize(GenerateProgressSerializationData());
+	public JsonElement SerializeProgressToElement() => Serializer.SerializeToElement(GenerateProgressSerializationData());
+
+	public LevelProgressSerializationData GenerateProgressSerializationData()
 	{
-		var uniManElem = UniMan.SerializeToElement();
-		return Serializer.SerializeToElement(new LevelProgressSerializationData
+		return new()
 		{
 			Hash = SaveManager.GetInternalLevelHash(LevelName),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsPassed = IsVerified(),
 			WorldElem = World.SerializeToElement(),
-			UniManElem = uniManElem,
-		});
+			UniManElem = UniMan.SerializeToElement(),
+			FrozenUnitGLs = [.. m_FrozenUnits.Select(u => u.GLocation)],
+		};
 	}
 
-	/// <summary>
-	/// Used to load progress independently, otherwise <see cref="Deserialize"/> takes care.<br/>
-	/// </summary>
-	public void DeserializeProgress(string progressInfoStr)
+	public void DeserializeProgress(string progressInfoStr) =>
+		DeserializeProgressImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)));
+
+	public void DeserializeProgress(JsonElement elem) =>
+		DeserializeProgressImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(elem)));
+
+	private void DeserializeProgressImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
-		var data = Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)!;
 		if (data.Hash != SaveManager.GetInternalLevelHash(data.Name))
 		{
 			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
@@ -650,42 +699,27 @@ public partial class Editor : Godot.Node2D
 		}
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
+		DeserializeFrozenUnits(data.FrozenUnitGLs);
 		SetVerified(data.IsPassed);
-
-		// Not needed.
-		// SetLevelName(progress.Name);		
+		// SetLevelName(progress.Name);	// Not needed.
 	}
 
-	private void DeserializeFrozenUnits(LevelSerializationData data)
+	private void DeserializeFrozenUnits(IEnumerable<Vector2I> glocs)
 	{
-		Debug.Assert(m_ForzenUnits.Count is 0);
-		m_ForzenUnits = [.. data.FrozenUnitGLs.Select(gloc => Debug.AsNonNull(UniMan.GetUnit(gloc)))];
+		Debug.Assert(m_FrozenUnits.Count is 0);
+		foreach (var gloc in glocs) { FreezeUnit(Debug.AsNonNull(UniMan.GetUnit(gloc))); }
 	}
 
 	private void DeserializeAvailableUnits(LevelSerializationData data)
 	{
-		m_AvailableUnits = data.AvailableUnits;
-		for (int i = 0, itCount = AvailableUnitsMenu.ItemCount; i < itCount; ++i)
-		{
-			if (m_AvailableUnits.Contains(AvailableUnitsMenu.GetItemMetadata(i).As<UnitTypeId>()))
-			{
-				AvailableUnitsMenu.SetItemChecked(i, true);
-			}
-		}
-	}
-
-	private string ComputeHashFromState()
-	{
-		return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(UniMan.SerializeToElement())))[..16];
+		Debug.Assert(m_AvailableUnits.Count is 0);
+		foreach (var au in data.AvailableUnits) { AddToAvailableUnits(au); }
 	}
 
 	private bool SaveLevelItself()
 	{
 		Debug.Assert(GetMode() is EditorMode.Making);
-		if (!SaveManager.SaveInternalLevelToDisk(this))
-		{
-			return false;
-		}
+		if (!SaveManager.SaveInternalLevelToDisk(this)) { return false; }
 		SaveManager.SetInternalLevelVerified(LevelName, IsVerified());
 		SaveManager.SetInternalLevelHash(LevelName, ComputeHashFromState());
 		return SaveManager.SaveStaticRegistryToDisk();
@@ -694,10 +728,7 @@ public partial class Editor : Godot.Node2D
 	private bool SaveProgress()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		if (!SaveManager.SaveLevelProgressToDisk(this))
-		{
-			return false;
-		}
+		if (!SaveManager.SaveLevelProgressToDisk(this)) { return false; }
 		SaveManager.SetLevelPassed(LevelName, IsVerified());
 		return SaveManager.SaveDynamicRegistryToDisk();
 	}
@@ -901,8 +932,17 @@ public partial class Editor : Godot.Node2D
 	#endregion .Signal Handlers
 	#region .Misc
 
-	private void Reset()
+	public void Reset()
 	{
+		RemoveAllAvailableUnits();
+		World.Clear();
+		Simy.Reset();
+	}
+
+	public void PrepForProgressDeserialization()
+	{
+		RemoveAllAvailableUnits();
+		var frozenUnits = m_FrozenUnits[..]; // These are gonna be removed when clearing
 		World.Clear();
 		Simy.Reset();
 	}
@@ -1272,9 +1312,25 @@ public partial class Editor : Godot.Node2D
 		public override void OnProcess(double dt)
 		{
 			var mgloc = World.GetMouseGridLocation();
-			if (m_Editor.UniMan.GetUnit(mgloc) is not null)
+			if (m_Editor.UniMan.GetUnit(mgloc) is { } u)
 			{
-				m_Editor.UndoMan.PushToLastExec(new EOUnitDeletion(mgloc));
+				switch (m_Editor.GetMode())
+				{
+					case EditorMode.Making:
+						m_Editor.UndoMan.PushToLastExec(new EOUnitDeletion(mgloc, true));
+						break;
+
+					case EditorMode.Testing:
+					case EditorMode.Solving:
+						if (!m_Editor.IsUnitFrozen(u))
+						{
+							m_Editor.UndoMan.PushToLastExec(new EOUnitDeletion(mgloc));
+						}
+						break;
+
+					default:
+						throw new InvalidProgramException();
+				}
 			}
 		}
 
@@ -1403,7 +1459,7 @@ public partial class Editor : Godot.Node2D
 		/// </summary>
 		private Vector2I m_DragBeginGL;
 
-		private readonly List<Unit> m_DraggedUnits = [];
+		private readonly List<Unit> m_SelectedUnits = [];
 		private Godot.Control.CursorShape m_DefaultCursorShape;
 
 		public ESSelectionMode(Editor parent) : base(parent)
@@ -1418,7 +1474,7 @@ public partial class Editor : Godot.Node2D
 					if (m_Editor.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
 					{
 						// u.Deconstruct();
-						m_DraggedUnits.Add(u);
+						m_SelectedUnits.Add(u);
 						SeleMan.AddSprite(u.GLocation - SeleMan.GL, u.Sprite);
 					}
 				}
@@ -1456,7 +1512,7 @@ public partial class Editor : Godot.Node2D
 						m_DragBeginGL = SeleMan.GL;
 						m_DragOffset = SeleMan.GL - mgloc;
 						Debug.PrintVerbose($"Started dragging at {mgloc}");
-						foreach (var u in m_DraggedUnits)
+						foreach (var u in m_SelectedUnits)
 						{
 							u.Deconstruct();
 						}
@@ -1470,13 +1526,13 @@ public partial class Editor : Godot.Node2D
 						SeleMan.HideSprites();
 						SetCursorShape(m_DefaultCursorShape);
 						Debug.PrintVerbose("Stopped dragging");
-						foreach (var u in m_DraggedUnits) { u.Construct(); }
+						foreach (var u in m_SelectedUnits) { u.Construct(); }
 						if (m_bValidPlacement)
 						{
 							m_Editor.UndoMan.BeginNewGroup();
 							var offset = SeleMan.GL - m_DragBeginGL;
 							m_Editor.UndoMan.PushToLastExec(
-								new EOUnitMove(m_DraggedUnits.Select(u => (u.GLocation, u.GLocation + offset))));
+								new EOUnitMove(m_SelectedUnits.Select(u => (u.GLocation, u.GLocation + offset))));
 							m_Editor.UndoMan.EndGroup();
 						}
 						else
@@ -1506,7 +1562,7 @@ public partial class Editor : Godot.Node2D
 		private void ValidatePlacement(Vector2I potGL)
 		{
 			var offset = potGL - m_DragBeginGL;
-			SetValidPlacement(m_DraggedUnits.All(u => u.CanFitIn(u.GLocation + offset)));
+			SetValidPlacement(m_SelectedUnits.All(u => u.CanFitIn(u.GLocation + offset)));
 		}
 
 		private void SetValidPlacement(bool bValid, bool bForce = false)
@@ -1584,7 +1640,20 @@ public partial class Editor : Godot.Node2D
 				if (Unit.CanFitIn(World, mgloc, Placement.Dims, Placement.Dir))
 				{
 					var butt = (UnitPickerButt)UnitPickerButt.ButtGroup.GetPressedButton();
-					m_Editor.UndoMan.PushToLastExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir));
+					switch (m_Editor.GetMode())
+					{
+						case EditorMode.Making:
+							m_Editor.UndoMan.PushToLastExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir, true));
+							break;
+
+						case EditorMode.Testing:
+						case EditorMode.Solving:
+							m_Editor.UndoMan.PushToLastExec(new EOUnitPlacement(butt.UTId, mgloc, Placement.Dir, false));
+							break;
+
+						default:
+							throw new InvalidProgramException();
+					}
 				}
 			}
 
@@ -2087,6 +2156,8 @@ public partial class Editor : Godot.Node2D
 		public bool CanFaceAllDirs = false;
 		public required UnitPickerButt.UnitPlacementFunc PlacementFunc;
 	}
+
+	public record struct UnitRestriction(Unit Unit, bool IsDelete, bool IsMove);
 
 	#endregion // .Other
 	#endregion // .Inner Classes

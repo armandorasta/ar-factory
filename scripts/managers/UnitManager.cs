@@ -138,6 +138,11 @@ public class UnitManager : IDestroyable
 	public IEnumerable<Unit> GetUnitsIter() => m_Units;
 
 	/// <summary>
+	/// Check if said unit is in here, and not already deleted or something.
+	/// </summary>
+	public bool HasUnit(Unit u) => m_Units.Contains(u);
+
+	/// <summary>
 	/// Returns the whichever unit that <paramref name="gloc"/> lands on. Disgards floating status.
 	/// </summary>
 	public Unit? GetUnit(Vector2I gloc, bool bIgnoreFloat = false)
@@ -343,51 +348,18 @@ public class UnitManager : IDestroyable
 
 	#endregion // Placement Functions
 	#region .Serialization
-	private class UnitComparer : IComparer<Unit>
-	{
-		public int Compare(Unit? lhs, Unit? rhs)
-		{
-			Debug.Assert(lhs is not null);
-			Debug.Assert(rhs is not null);
-			if (lhs.GLocation.X == rhs.GLocation.X)
-			{
-				return lhs.GLocation.Y - rhs.GLocation.Y;
-			}
-
-			return lhs.GLocation.X - rhs.GLocation.X;
-		}
-	}
-
-	private class UnitExtensionComparer : IComparer<UnitExtension>
-	{
-		public int Compare(UnitExtension? lhs, UnitExtension? rhs)
-		{
-			Debug.Assert(lhs is not null);
-			Debug.Assert(rhs is not null);
-			return new UnitComparer().Compare(lhs.Parent, rhs.Parent);
-		}
-	}
 
 	public JsonElement SerializeToElement()
 	{
 		var data = new UnitManagerSerializationData(m_Units.Count, m_Extensions.Count);
-
 		foreach (var u in m_Units.Order(new UnitComparer()))
 		{
-			data.Units.Add(new TypeAndElem
-			{
-				TypeName = u.GetType().Name,
-				Elem = u.SerializeToElement(),
-			});
+			data.Units.Add(new TypeAndElem(u.GetType().Name, u.SerializeToElement()));
 		}
 
 		foreach (var ext in m_Extensions.Values.Order(new UnitExtensionComparer()))
 		{
-			data.Extensions.Add(new TypeAndElem
-			{
-				TypeName = ext.GetType().Name,
-				Elem = ext.SerializeToElement(),
-			});
+			data.Extensions.Add(new TypeAndElem(ext.GetType().Name, ext.SerializeToElement()));
 		}
 
 		return Serializer.SerializeToElement(data);
@@ -412,10 +384,31 @@ public class UnitManager : IDestroyable
 		[JsonInclude] public List<TypeAndElem> Extensions = new(extCount);
 	}
 
-	private struct TypeAndElem
+	private record struct TypeAndElem(string TypeName, JsonElement Elem);
+
+	private class UnitComparer : IComparer<Unit>
 	{
-		[JsonInclude] public string TypeName;
-		[JsonInclude] public JsonElement Elem;
+		public int Compare(Unit? lhs, Unit? rhs)
+		{
+			Debug.Assert(lhs is not null);
+			Debug.Assert(rhs is not null);
+			if (lhs.GLocation.X == rhs.GLocation.X)
+			{
+				return lhs.GLocation.Y - rhs.GLocation.Y;
+			}
+
+			return lhs.GLocation.X - rhs.GLocation.X;
+		}
+	}
+
+	private class UnitExtensionComparer : IComparer<UnitExtension>
+	{
+		public int Compare(UnitExtension? lhs, UnitExtension? rhs)
+		{
+			Debug.Assert(lhs is not null);
+			Debug.Assert(rhs is not null);
+			return new UnitComparer().Compare(lhs.Parent, rhs.Parent);
+		}
 	}
 
 	#endregion //  .Serialization

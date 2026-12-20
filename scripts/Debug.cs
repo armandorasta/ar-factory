@@ -72,15 +72,15 @@ internal static class Debug
 	public static void Assert(
 		[DoesNotReturnIf(false)] bool bMustBe,
 		string? userMsg = null,
-		[CallerArgumentExpression(nameof(bMustBe))] string expr = null!)
-		=> AssertAndVerifyImpl(bMustBe, userMsg, expr);
+		[CallerArgumentExpression(nameof(bMustBe))] string expr = null!
+	) => AssertAndVerifyImpl(bMustBe, userMsg, expr);
 
 	[DebuggerStepThrough, StackTraceHidden]
 	public static void Verify(
 		[DoesNotReturnIf(false)] bool bMustBe,
 		string? userMsg = null,
-		[CallerArgumentExpression(nameof(bMustBe))] string expr = null!)
-		=> AssertAndVerifyImpl(bMustBe, userMsg, expr);
+		[CallerArgumentExpression(nameof(bMustBe))] string expr = null!
+	) => AssertAndVerifyImpl(bMustBe, userMsg, expr);
 
 	[DebuggerHidden, StackTraceHidden]
 	private static void AssertAndVerifyImpl(bool bMustBe, string? userMsg = null, string expr = null!)
@@ -170,12 +170,11 @@ internal static class Debug
 	{
 		GD.PrintErr("Stack:");
 		var trace = new StackTrace(nSkippedFrames, fNeedFileInfo: true);
-		for (var i = 0; i < trace.FrameCount; ++i)
+		for (int i = 0, shownIndex = 1; i < trace.FrameCount; ++i)
 		{
 			var frame = trace.GetFrame(i)!;
 			if (frame.GetMethod()?.DeclaringType == typeof(Debug))
 			{
-				--i;
 				continue;
 			}
 
@@ -197,7 +196,8 @@ internal static class Debug
 			var line = frame.GetFileLineNumber();
 			var col = frame.GetFileColumnNumber();
 
-			GD.PrintErr($"{AnsiColors.Red}[{i + 1}] (class {clazz}) {meth} ({file}:{line}:{col})");
+			GD.PrintErr($"{AnsiColors.Red}[{shownIndex}] (class {clazz}) {meth} ({file}:{line}:{col})");
+			shownIndex += 1;
 		}
 	}
 

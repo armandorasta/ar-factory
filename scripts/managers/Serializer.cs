@@ -66,65 +66,57 @@ public class Serializer
 		{
 			case nameof(UNBin):
 				{
-					var data = Deserialize<UNBinSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceBin(data!.GL);
+					var data = Debug.AsNonNull(Deserialize<UNBinSerializationData>(elem));
+					var u = uniMan.PlaceBin(data.GL);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNCloner):
 				{
-					var data = Deserialize<UNClonerSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceCloner(data!.GL, data.Dir, data.Rate);
+					var data = Debug.AsNonNull(Deserialize<UNClonerSerializationData>(elem));
+					var u = uniMan.PlaceCloner(data.GL, data.Dir, data.Rate);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNSlider):
 				{
-					var data = Deserialize<UNSliderSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceSlider(data!.GL, data.Dir, data.Rate);
+					var data = Debug.AsNonNull(Deserialize<UNSliderSerializationData>(elem));
+					var u = uniMan.PlaceSlider(data.GL, data.Dir, data.Rate);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNUpdater):
 				{
-					var data = Deserialize<UNUpdaterSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceUpdater(data!.GL, data.Dir, data.Rate, data.UpType);
+					var data = Debug.AsNonNull(Deserialize<UNUpdaterSerializationData>(elem));
+					var u = uniMan.PlaceUpdater(data.GL, data.Dir, data.Rate, data.UpType);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNSupplier):
 				{
-					var data = Deserialize<UNSupplierSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceSupplier(data!.GL, data.Dir, data.Rate, data.Sequence!);
+					var data = Debug.AsNonNull(Deserialize<UNSupplierSerializationData>(elem));
+					var u = uniMan.PlaceSupplier(data.GL, data.Dir, data.Rate, data.Sequence!);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNDemander):
 				{
-					var data = Deserialize<UNDemanderSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceDemander(data!.GL, data.Dir, data.Sequence!);
+					var data = Debug.AsNonNull(Deserialize<UNDemanderSerializationData>(elem));
+					var u = uniMan.PlaceDemander(data.GL, data.Dir, data.Sequence!);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNBranch):
 				{
-					var data = Deserialize<UNBranchSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceBranch(data!.GL, data.Dir, data.Rate, data.Check, data.CmpValue);
+					var data = Debug.AsNonNull(Deserialize<UNBranchSerializationData>(elem));
+					var u = uniMan.PlaceBranch(data.GL, data.Dir, data.Rate, data.Check, data.CmpValue);
 					u.DeserializeAfterReady(data);
 					break;
 				}
 			case nameof(UNCombiner):
 				{
-					var data = Deserialize<UNCombinerSerializationData>(elem);
-					Debug.Assert(data is not null);
-					var u = uniMan.PlaceCombiner(data!.GL, data.Dir, data.Rate, data.Operation);
+					var data = Debug.AsNonNull(Deserialize<UNCombinerSerializationData>(elem));
+					var u = uniMan.PlaceCombiner(data.GL, data.Dir, data.Rate, data.Operation);
 					u.DeserializeAfterReady(data);
 					break;
 				}
@@ -141,7 +133,7 @@ public class Serializer
 			case nameof(UnitManager.UERuntimeLock):
 				{
 					var (data, parent) = DeserializeUnitExtensionBase<UERuntimeLockSerializationData>(elem, uniMan);
-					uniMan.AttachExtension(new UnitManager.UERuntimeLock(parent!));
+					uniMan.AttachExtension(new UnitManager.UERuntimeLock(parent));
 					break;
 				}
 			case nameof(UnitManager.UEDirectionToggle):
@@ -153,17 +145,16 @@ public class Serializer
 			case nameof(UnitManager.UEConnector):
 				{
 					var (data, parent) = DeserializeUnitExtensionBase<UEConnectorSerializationData>(elem, uniMan);
-					var partnerUnit = uniMan.GetUnit(data!.PartnerGL);
+					var partnerUnit = uniMan.GetUnit(data.PartnerGL);
 					Debug.Assert(parent is not null);
-					uniMan.AttachExtension(new UnitManager.UEConnector(parent!, partnerUnit!));
+					uniMan.AttachExtension(new UnitManager.UEConnector(parent, partnerUnit!));
 					break;
 				}
 			case nameof(UnitManager.UETeleporter):
 				{
 					var (data, parent) = DeserializeUnitExtensionBase<UETeleporterInputSerializationData>(elem, uniMan);
-					var partnerUnit = uniMan.GetUnit<UNSlider>(data!.OutputGL);
-					Debug.Assert(parent is not null);
-					uniMan.AttachExtension(new UnitManager.UETeleporter((UNSlider)parent, partnerUnit!, data.Delay));
+					var partnerUnit = Debug.AsNonNull(uniMan.GetUnit<UNSlider>(data.OutputGL));
+					uniMan.AttachExtension(new UnitManager.UETeleporter((UNSlider)parent, partnerUnit, data.Delay));
 					break;
 				}
 			default:
@@ -174,11 +165,8 @@ public class Serializer
 	private static (TData, Unit) DeserializeUnitExtensionBase<TData>(JsonElement elem, UnitManager uniMan)
 		where TData : UnitExtensionSerializationData
 	{
-		var data = Deserialize<TData>(elem);
-		Debug.Assert(data is not null);
-		var parent = uniMan.GetUnit(data!.ParentGL);
-		Debug.Assert(parent is not null);
-		return (data!, parent!);
+		var data = Debug.AsNonNull(Deserialize<TData>(elem));
+		return (data, Debug.AsNonNull(uniMan.GetUnit(data.ParentGL)));
 	}
 }
 
@@ -254,32 +242,36 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 /// </summary>
 public record LevelSerializationData
 {
-	/// <summary>
-	/// Used to match with valid saves, depends on the content of the level.
-	/// </summary>
+	/// <summary> Used to match with valid saves, depends on the content of the level. </summary>
 	[JsonInclude] public required string Hash;
+	/// <summary> Version of the game itself. </summary>
 	[JsonInclude] public required int Version;
+	/// <summary> Name of the level. </summary>
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsVerified;
+	/// <summary> Units player can use in the solution. </summary>
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
+	/// <summary> Units player can not delete< /summary>
+	[JsonInclude] public required List<Vector2I> FrozenUnitGLs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
-	[JsonInclude] public required List<Vector2I> FrozenUnitGLs = [];
 }
 
-/// <summary>
+/// < summary> 
 /// This contains info related to the solution of the user in certain level.
 /// This here cannot be loaded by the dev editor.
 /// </summary>
 public record LevelProgressSerializationData
 {
-	/// <summary>
-	/// Used to match with valid saves, depends on the content of the level.
-	/// </summary>
+	/// <summary> Used to match with valid saves, depends on the content of the level. </summary>
 	[JsonInclude] public required string Hash;
+	/// <summary> Version of the game itself. </summary>
 	[JsonInclude] public required int Version;
+	/// <summary> Name of the level. </summary>
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsPassed;
+	/// <summary> Units player can not delete< /summary>
+	[JsonInclude] public required List<Vector2I> FrozenUnitGLs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 }

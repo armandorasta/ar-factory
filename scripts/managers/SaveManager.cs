@@ -132,9 +132,9 @@ public static class SaveManager
 			return false;
 		}
 
-		if (!file.StoreString(Serializer.Serialize(editor.SerializeProgressToElement())))
+		if (!file.StoreString(editor.SerializeProgress()))
 		{
-			Debug.PrintError($"StoreString failed with error: {file.GetError()}");
+			Debug.PrintError($"StoreString failed with error:\n{file.GetError()}");
 			return false;
 		}
 
@@ -163,15 +163,13 @@ public static class SaveManager
 		editor.World.Clear();
 		Debug.PrintVerbose("Cleared the world");
 
-		try
+		try { editor.DeserializeProgress(fileContents); }
+		catch (JsonException ex)
 		{
-			editor.DeserializeProgress(fileContents);
-			return true;
-		}
-		catch (JsonException)
-		{
+			Debug.PrintError($"Could not deserialize level progress with error:\n{ex.Message}");
 			return false;
 		}
+		return true;
 	}
 
 	private static void WritePlayHeader(string lvName, bool bVerified)
@@ -200,13 +198,13 @@ public static class SaveManager
 		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Couldn't open save file with error: {Godot.FileAccess.GetOpenError()}.");
+			Debug.PrintError($"Couldn't open save file with error:\n{Godot.FileAccess.GetOpenError()}.");
 			return false;
 		}
 
-		if (!file.StoreString(Serializer.Serialize(editor.SerializeToElement())))
+		if (!file.StoreString(editor.Serialize()))
 		{
-			Debug.PrintError($"StoreString failed with error: {file.GetError()}!");
+			Debug.PrintError($"StoreString failed with error:\n{file.GetError()}!");
 			return false;
 		}
 
@@ -230,17 +228,18 @@ public static class SaveManager
 		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
 		if (string.IsNullOrEmpty(fileContents))
 		{
-			Debug.PrintError($"Something happaned while loading file with error: {Godot.FileAccess.GetOpenError()}");
+			Debug.PrintError($"Something happaned while loading file with error:\n{Godot.FileAccess.GetOpenError()}");
 			return false;
 		}
 
 		editor.World.Clear();
-		Debug.PrintVerbose("Cleared the world");
+		editor.RemoveAllAvailableUnits();
+		Debug.PrintVerbose("Cleared: world, available and frozen units");
 
 		try { editor.Deserialize(fileContents); }
-		catch (JsonException)
+		catch (JsonException ex)
 		{
-			Debug.PrintError($"Could not deserialize level '{filePath}', has the type been updated?");
+			Debug.PrintError($"Could not deserialize level '{filePath}' with error:\n{ex.Message}");
 			return false;
 		}
 
@@ -353,9 +352,9 @@ public static class SaveManager
 			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticSaveFilePath);
 			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
 			try { DeserializeStaticRegistry(fileContents); }
-			catch (JsonException)
+			catch (JsonException ex)
 			{
-				Debug.PrintError($"Failed to deserialize static save file; starting fresh");
+				Debug.PrintError($"Could not deserialize static registry with error:\n{ex.Message}");
 				return false;
 			}
 		}
@@ -380,9 +379,9 @@ public static class SaveManager
 			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicSaveFilePath);
 			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
 			try { DeserializeDynamicRegistry(fileContents); }
-			catch (JsonException)
+			catch (JsonException ex)
 			{
-				Debug.PrintError($"Failed to dynamic static save file; starting fresh");
+				Debug.PrintError($"Could not dynamic registry '{gloPath}' with error:\n{ex.Message}");
 				return false;
 			}
 		}
