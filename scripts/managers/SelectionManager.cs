@@ -7,92 +7,115 @@ namespace ArFactory;
 
 public class SelectionManager
 {
-	public readonly WorldPanel World;
-	public Panel m_Pan;
+	public readonly SelectionPanel SelePan;
+	public WorldPanel World => m_UniMan.World;
 
-	public Godot.Color NormalColor { get; set; } = Godot.Colors.DarkGreen;
-	public Godot.Color ErrorColor { get; set; } = Godot.Colors.DarkRed;
-	public Vector2I GL { get; private set; } = Vector2I.Zero;
-	public Vector2I Dimesions { get; private set; } = Vector2I.Zero;
-	
-	private readonly List<Sprite2D> m_Sprites = [];
+	public Vector2I SelectBeginGL { get; private set; } = new Vector2I(-1, -1);
+	public IReadOnlyCollection<Unit> SelectedUnits => m_SelectedUnits.AsReadOnly();
 
-	public SelectionManager(WorldPanel world, Panel panel)
+	private readonly UnitManager m_UniMan;
+	private readonly List<Unit> m_SelectedUnits = [];
+
+	public SelectionManager(UnitManager uniMan)
 	{
-		Debug.Assert(ReferenceEquals(panel.GetParent(), world));
-		World = world;
-		m_Pan = panel;
-		m_Pan.Hide();
+		this.m_UniMan = uniMan;
 
-		NormalColor = GetStyleBox().BgColor;
+		SelePan = SelectionPanel.Instantiate();
+		SelePan.SetupAfterReady(uniMan.World);
 	}
 
-	public void Show() => m_Pan.Show();
-	public void Hide() => m_Pan.Hide();
-	public void ShowSprites() { foreach (var sp in m_Sprites) { sp.Show(); } }
-	public void HideSprites() { foreach (var sp in m_Sprites) { sp.Hide(); } }
-	public Rect2I GetGridRect() => new(GL, Dimesions);
-	public Rect2 GetWorldRect() => new(GridToWorld(GL), World.GridSizeToPixel(Dimesions));
-
-	public bool IsWithin(Vector2I gloc) => GetGridRect().HasPoint(gloc);
-	public bool IsWithin(Vector2 pos) => GetWorldRect().HasPoint(pos);
-	public Vector2 GridToWorld(Vector2I gloc) => World.GridToWorld(gloc + GL);
-	public Vector2I WorldToGrid(Vector2 worldPos) => World.WorldToGrid(worldPos + World.GridToWorld(GL));	
-	public int GridToIndex(Vector2I gloc) => gloc.Y * Dimesions.X + gloc.X;
-	public Vector2I IndexToGrid(int index) => new(index % Dimesions.X, index / Dimesions.X);
-
-	public void SetGL(Vector2I gloc)
+	public void BeginRegionSelection()
 	{
-		var potGL = gloc.Clamp(Vector2I.Zero, World.Dimensions - Dimesions);
-		if (true || potGL != GL)
+		Debug.Assert(SelectBeginGL is Vector2I(-1, -1),
+			"Called `BeginRegionSelection` more than once");
+		var mgloc = World.GetMouseGridLocation();
+		SelectBeginGL = mgloc;
+		// SelePan.ClearSprites();
+		SelePan.SetGL(mgloc);
+		SelePan.SetDimensions(Vector2I.One);
+		SelePan.Show();
+		Debug.PrintVerbose($"Selecting from {mgloc}");
+	}
+
+	public void EndRegionSelection()
+	{
+		Debug.Assert(SelectBeginGL is not Vector2I(-1, -1),
+			"Called `EndRegionSelection` more than once");
+		Debug.PrintVerbose(
+			$"Selected area between {SelePan.GL} and {SelePan.GL + SelePan.Dimesions}");
+
+		SyncUnitsWithRegion();
+		SelectBeginGL = new Vector2I(-1, -1);
+		// SelePan.Hide();
+	}
+
+	public void ProcessFrameForRegionSelection(double _)
+	{
+		var clampedMouseGL = World.Clamp(World.GetMouseGridLocation());
+		var tl = SelectBeginGL.Min(clampedMouseGL);
+		var br = SelectBeginGL.Max(clampedMouseGL);
+		SelePan.SetGL(tl);
+		SelePan.SetDimensions(br - tl + Vector2I.One);
+	}
+
+	public void BeginDrag()
+	{
+		// SelePan.ShowSprites();
+		// m_DragBeginGL = SeleMan.GL;
+		// m_DragOffset = SeleMan.GL - mgloc;
+		// Debug.PrintVerbose($"Started dragging at {mgloc}");
+		foreach (var u in m_SelectedUnits)
 		{
-			GL = potGL;
-			m_Pan.Position = World.GridToWorld(GL);
+			u.Deconstruct();
 		}
 	}
 
-	// SetBottomRight is just gonna complicate things, so I am not gonna add it.
-
-	public void SetDimensions(Vector2I newDims)
+	public void ProcessFrameForRegionDrag(double _)
 	{
-		Debug.Assert(m_Sprites.Count is 0 || m_Sprites[0].Texture is null);
-		var potDims = newDims.Clamp(Vector2I.Zero, World.Dimensions);
-		if (potDims == Dimesions)
+		// var umclampedGL = World.GetMouseGridLocation() + m_DragOffset;
+		// var potGL = umclampedGL.Clamp(Vector2I.Zero, World.Dimensions - SeleMan.Dimesions);
+		// if (potGL != SeleMan.GL)
+		// {
+		// 	ValidatePlacement(potGL);
+		// 	SeleMan.SetGL(potGL);
+		// }
+	}
+
+	public void EndDrag()
+	{
+		// SelePan.HideSprites();
+		Debug.PrintVerbose("Stopped dragging");
+		foreach (var u in m_SelectedUnits) { u.Construct(); }
+		// if (m_bValidPlacement)
+		// {
+		// 	m_Editor.UndoMan.BeginNewGroup();
+		// 	var offset = SeleMan.GL - m_DragBeginGL;
+		// 	m_Editor.UndoMan.PushToLastExec(
+		// 		new EOUnitMove(m_SelectedUnits.Select(u => (u.GLocation, u.GLocation + offset))));
+		// 	m_Editor.UndoMan.EndGroup();
+		// }
+		// else
+		// {
+		// 	SeleMan.SetGL(m_DragBeginGL);
+		// 	SetValidPlacement(true);
+		// }
+	}
+
+	private void SyncUnitsWithRegion()
+	{
+		m_SelectedUnits.Clear();
+		var tl = SelePan.GL;
+		var bl = tl + SelePan.Dimesions;
+		for (var y = tl.Y; y < bl.Y; ++y)
 		{
-			return;
-		}
-
-		Dimesions = potDims;
-		var capacity = Dimesions.X * Dimesions.Y;
-		m_Sprites.EnsureCapacity(capacity);
-		m_Pan.Size = World.GridSizeToPixel(Dimesions);
-		for (var i = m_Sprites.Count; i < capacity; ++i)
-		{
-			var newSp = new Godot.Sprite2D();
-			m_Pan.AddChild(newSp);
-			m_Sprites.Add(newSp);
+			for (var x = tl.X; x < bl.X; ++x)
+			{
+				if (m_UniMan.GetUnit(new Vector2I(x, y)) is { } u)
+				{
+					// u.Deconstruct();
+					m_SelectedUnits.Add(u);
+				}
+			}
 		}
 	}
-
-	public void SetColorBasedOnValidity(bool bValid)
-	{
-		var styleBox = GetStyleBox();
-		styleBox.BgColor = bValid ? NormalColor : ErrorColor;
-	}
-
-	public void ClearSprites()
-	{
-		foreach (var sp in m_Sprites) { sp.Texture = null; }
-	}
-
-	public void AddSprite(Vector2I relGL, Sprite2D usp)
-	{
-		var sp = m_Sprites[GridToIndex(relGL)];
-		sp.Texture = usp.Texture;
-		sp.Scale = usp.Scale;
-		sp.Rotation = usp.Rotation;
-		sp.Position = GridToWorld(relGL - GL) + 0.5f * World.CellSize;
-	}
-
-	private StyleBoxFlat GetStyleBox() => (m_Pan.GetThemeStylebox("panel") as StyleBoxFlat)!;
 }

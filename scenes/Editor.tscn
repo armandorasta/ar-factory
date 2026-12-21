@@ -7,9 +7,6 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wmxca"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_py6oy"]
-bg_color = Color(0, 0.24533333, 0.46, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0wfyh"]
 bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
 border_width_left = 1
@@ -76,18 +73,6 @@ texture = ExtResource("4_j6dse")
 centered = false
 region_rect = Rect2(0, 0, 200, 200)
 region_filter_clip_enabled = true
-
-[node name="SelectionPanel" type="Panel" parent="WorldPanel" unique_id=1004074326]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.47843137)
-top_level = true
-layout_mode = 0
-offset_left = 148.0
-offset_top = 61.0
-offset_right = 973.0
-offset_bottom = 611.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_py6oy")
 
 [node name="HUDLayer" type="CanvasLayer" parent="." unique_id=1773833209]
 

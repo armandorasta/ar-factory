@@ -112,7 +112,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 		bool bCanBeLocked = false)
 	{
 		Debug.Assert(Unit.CanFitIn(world, gloc, dims, dir));
-		Debug.Assert(CanFaceDir(dir));
 		Debug.Assert(workRate > 0);
 		Debug.Assert(Enum.IsDefined(tickType));
 
@@ -497,16 +496,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 		return true;
 	}
 
-	/// <summary>
-	/// Returns true if the unit can face that direction, by default units can only face east and west, but this
-	/// behaviour can be changed by overriding this function.
-	/// </summary>
-	public virtual bool CanFaceDir(Direction dir) => dir == Direction.East || dir == Direction.West;
-
-	/// <summary>
-	/// Can be overriden to control how things other than the bg sprite rotate, not to limit directions, use 
-	/// <see cref="CanFaceDir"/> for that.
-	/// </summary>
 	public virtual void SetDirection(Direction newDir)
 	{
 		Debug.Assert(Enum.IsDefined(newDir));
@@ -544,8 +533,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 
 	public void Rotate180()
 	{
-		Debug.Assert(CanFaceDir(m_Dir.Invert()));
-
 		if (IsFloating())
 		{
 			m_Dir = m_Dir.Invert();
@@ -584,7 +571,6 @@ public abstract partial class Unit : Node2D, ITileOwner, IDestroyable
 	/// </summary>
 	public void Rotate90()
 	{
-		Debug.Assert(CanFaceDir(m_Dir.Rotate90()));
 		Debug.Assert(HasSpaceForRotate90());
 
 		Sprite.Rotate(0.5f * Mathf.Pi);

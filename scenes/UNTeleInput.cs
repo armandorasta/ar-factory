@@ -44,7 +44,6 @@ public sealed partial class UNTeleInput : Unit
 		}
 	}
 
-	public override bool CanFaceDir(Direction dir) => true;
 	public bool IsConnectedToSomething() => m_MatchingOutRef is not null;
 	public bool IsConnectedTo(UNTeleOutput what)
 		=> m_MatchingOutRef is not null && m_MatchingOutRef.TryGetTarget(out var tgt) && tgt == what;
@@ -59,7 +58,7 @@ public sealed partial class UNTeleInput : Unit
 		{
 			UNTeleOutput? tgt = null;
 			Debug.Assert(m_MatchingOutRef.TryGetTarget(out tgt));
-			DrawLine(0.5f*World.CellSize, tgt.Position - Position + 0.5f*World.CellSize, Godot.Colors.Cyan);
+			DrawLine(0.5f * World.CellSize, tgt.Position - Position + 0.5f * World.CellSize, Godot.Colors.Cyan);
 		}
 	}
 
@@ -71,7 +70,7 @@ public sealed partial class UNTeleInput : Unit
 		}
 		else return null;
 	}
-	
+
 	/// <summary>
 	/// This automatically calls AssignOutput on ass
 	/// </summary>

@@ -24,6 +24,8 @@ public static class SceneManager
 		GD.Load<Godot.PackedScene>("uid://b6xq57m5popir");
 	public static readonly Godot.PackedScene UnitPickerButtScene =
 		GD.Load<Godot.PackedScene>("uid://dl2fwj48pssj6");
+	public static readonly Godot.PackedScene SelectionPanelScene =
+		GD.Load<Godot.PackedScene>(PathManager.SelectionPanelScenePath);
 
 	#endregion .Scenes
 	#region .Transitions

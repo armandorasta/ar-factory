@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Godot;
 
 namespace ArFactory;
@@ -138,68 +139,48 @@ public abstract class EditorOperation()
 	public abstract void Undo(Editor editor);
 }
 
-public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, bool bFreeze) : EditorOperation
+/// <summary>
+/// Places and deletes a unit on a specific location, saving info when the unit is deleted so it can reconstruct it.
+/// </summary>
+public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, Editor.UnitRestriction r) : EditorOperation
 {
 	public Vector2I GL = gloc;
 	public UnitTypeId UTId = utid;
 	public Direction Dir = dir;
-	public bool FreezeFlag = bFreeze;
+	public Editor.UnitRestriction Restrictions = r;
 
 	public override void Do(Editor editor)
-	{
-		var editInfo = Editor.GetUnitInfoForEditor(UTId);
-		Debug.Assert(Unit.CanFitIn(editor.World, GL, editInfo.Dims, Dir));
-		var u = editInfo.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
-		if (FreezeFlag) { editor.FreezeUnit(u); }
-	}
-
-	public override void Undo(Editor editor)
-	{
-		var tgtUnit = editor.UniMan.GetUnit(GL);
-		Debug.Assert(tgtUnit is not null);
-		if (editor.IsUnitFrozen(tgtUnit)) { editor.UnfreezeUnit(tgtUnit); }
-		editor.UniMan.DeleteUnit(tgtUnit);
-	}
-}
-
-/// <summary>
-/// The <paramref name="bForce"/> flag is required to delete frozen units; only in debug mode tho.
-/// </summary>
-public class EOUnitDeletion(Vector2I gloc, bool bForce = false) : EditorOperation
-{
-	public Vector2I GL = gloc;
-	public UnitTypeId UTId = UnitTypeId.Invalid;
-	public Direction Dir;
-	public bool FreezeFlag = bForce; // Acts like bForce in Do.
-
-	public override void Do(Editor editor)
-	{
-		Debug.Assert(UTId is UnitTypeId.Invalid); // Make sure it's not called twice in a row.
-		var tgtUnit = Debug.AsNonNull(editor.UniMan.GetUnit(GL));
-		if (editor.IsUnitFrozen(tgtUnit))
-		{
-			Debug.Assert(FreezeFlag, $"Deleting frozen units requires passing the {nameof(bForce)} flag!");
-			editor.UnfreezeUnit(tgtUnit);
-		}
-		else
-		{
-			FreezeFlag = false;
-		}
-
-		editor.UniMan.DeleteUnit(tgtUnit);
-		UTId = UnitManager.TypeIdOf(tgtUnit);
-		Dir = tgtUnit.Dir;
-	}
-
-	public override void Undo(Editor editor)
 	{
 		Debug.Assert(UTId is not UnitTypeId.Invalid); // Make sure it's not called twice in a row.
 		var info = Editor.GetUnitInfoForEditor(UTId);
 		Debug.Assert(Unit.CanFitIn(editor.World, GL, info.Dims, Dir));
 		var u = info.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
-		if (FreezeFlag) { editor.FreezeUnit(u); }
+		editor.SetUnitRestrictions(u, Restrictions);
 		UTId = UnitTypeId.Invalid;
 	}
+
+	public override void Undo(Editor editor)
+	{
+		Debug.Assert(UTId is UnitTypeId.Invalid); // Make sure it's not called twice in a row.
+		var tgtUnit = Debug.AsNonNull(editor.UniMan.GetUnit(GL));
+
+		Restrictions = editor.GetUnitRestrictions(tgtUnit);
+		UTId = UnitManager.TypeIdOf(tgtUnit);
+		Dir = tgtUnit.Dir;
+
+		editor.RemoveAllRestrictionsFromUnit(tgtUnit);
+		editor.UniMan.DeleteUnit(tgtUnit);
+	}
+}
+
+/// <summary>
+/// Exact oppsite of <see cref="EOUnitPlacement"/>.
+/// </summary>
+public class EOUnitDeletion(Vector2I gloc) : EditorOperation
+{
+	private readonly EOUnitPlacement m_Placement = new(UnitTypeId.Invalid, gloc, Direction.East, new());
+	public override void Do(Editor editor) => m_Placement.Undo(editor);
+	public override void Undo(Editor editor) => m_Placement.Do(editor);
 }
 
 /// <summary>

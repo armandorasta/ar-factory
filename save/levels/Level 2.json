@@ -1,24 +1,61 @@
 {
-  "Hash": "B5A85D0E0AD77593",
+  "Hash": "CBA7A1F49EF65006",
   "Version": 1,
   "Name": "Level 2",
   "IsVerified": true,
   "AvailableUnits": [
-    7,
-    9
+    7
   ],
-  "FrozenUnitGLs": [
+  "UnitRestrs": [
     {
-      "X": 4,
-      "Y": 7
+      "Item1": {
+        "X": 5,
+        "Y": 6
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
     },
     {
-      "X": 4,
-      "Y": 3
+      "Item1": {
+        "X": 4,
+        "Y": 6
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
     },
     {
-      "X": 5,
-      "Y": 7
+      "Item1": {
+        "X": 3,
+        "Y": 2
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    },
+    {
+      "Item1": {
+        "X": 5,
+        "Y": 2
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    },
+    {
+      "Item1": {
+        "X": 3,
+        "Y": 6
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
     }
   ],
   "WorldElem": {
@@ -41,8 +78,8 @@
             12
           ],
           "GL": {
-            "X": 4,
-            "Y": 3
+            "X": 3,
+            "Y": 2
           },
           "Dir": 1,
           "Rate": 1,
@@ -61,8 +98,20 @@
             6
           ],
           "GL": {
+            "X": 3,
+            "Y": 6
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
             "X": 4,
-            "Y": 7
+            "Y": 6
           },
           "Dir": 1,
           "Rate": 1,
@@ -75,10 +124,22 @@
           "UpType": 0,
           "GL": {
             "X": 5,
-            "Y": 7
+            "Y": 2
+          },
+          "Dir": 3,
+          "Rate": 2,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNSlider",
+        "Elem": {
+          "GL": {
+            "X": 5,
+            "Y": 6
           },
           "Dir": 1,
-          "Rate": 2,
+          "Rate": 1,
           "IsLocked": false
         }
       }

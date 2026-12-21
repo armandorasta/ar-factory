@@ -28,6 +28,8 @@ public static class PathManager
 	public const string EditorSelectMenuElemScenePath = "uid://cqgaahd23eygu";
 	public const string PlaySelectMenuElemScenePath = "uid://c4deptbm8lhb5";
 
+	public const string SelectionPanelScenePath = "uid://0k2hqs0jlujs";
+
 	#endregion .Scenes
 	#region .Sprites
 

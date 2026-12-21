@@ -35,12 +35,10 @@ public sealed partial class UNSlider : Unit
 		// I could also just add a third type, but I learned the hard way that simple is always the way to go.
 		if (otl.HasItem())
 		{
-			pender.Pend([ [new CmdSlide(otl, Dir)] ]);
+			pender.Pend([[new CmdSlide(otl, Dir)]]);
 			InvokeEventCommandsPended(pender);
 		}
 	}
-
-	public override bool CanFaceDir(Direction dir) => true;
 
 	public override string ToString() => Utilz.ReplaceBaseNameInToString(base.ToString(), "Slider");
 }

@@ -50,11 +50,10 @@ public sealed partial class UNTeleOutput : Unit
 		}
 	}
 
-	public override bool CanFaceDir(Direction dir) => true;
 	public bool IsConnectedToSomething() => m_MatchingIn is not null;
 	public bool IsConnectedTo(UNTeleInput what)
 		=> m_MatchingIn is not null && m_MatchingIn.TryGetTarget(out var tgt) && tgt == what;
-	
+
 	// For now I made it a method because maybe later I will need to update a visual of some sort.
 	public void SetDelay(int newVal)
 	{
@@ -70,7 +69,7 @@ public sealed partial class UNTeleOutput : Unit
 		base._Draw();
 		if (m_MatchingIn is not null)
 		{
-			DrawRect(new Rect2(World.CellSize*0.4f, 0.2f*World.CellSize), Godot.Colors.Cyan);
+			DrawRect(new Rect2(World.CellSize * 0.4f, 0.2f * World.CellSize), Godot.Colors.Cyan);
 		}
 	}
 
