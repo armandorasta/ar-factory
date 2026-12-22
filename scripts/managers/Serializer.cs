@@ -252,7 +252,7 @@ public record LevelSerializationData
 	/// <summary> Units player can use in the solution. </summary>
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
 	/// <summary> Units player can not delete< /summary>
-	[JsonInclude] public required List<(Vector2I GL, Editor.UnitRestriction Restr)> UnitRestrs = [];
+	[JsonInclude] public required List<(Vector2I GL, LevelEditor.UnitRestriction Restr)> UnitRestrs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 }
@@ -272,7 +272,7 @@ public record LevelProgressSerializationData
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsPassed;
 	/// <summary> Units player can not delete< /summary>
-	[JsonInclude] public required List<(Vector2I GL, Editor.UnitRestriction Restr)> UnitRestrs = [];
+	[JsonInclude] public required List<(Vector2I GL, LevelEditor.UnitRestriction Restr)> UnitRestrs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 }

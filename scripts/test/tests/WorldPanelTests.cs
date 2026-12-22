@@ -7,11 +7,11 @@ using static ArTest.Asserts;
 
 public class WorldPanelTests : ArTest.TestSuit
 {
-	public Editor Lvl = null!;
+	public LevelEditor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		Lvl = Editor.Instantiate();
+		Lvl = LevelEditor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}

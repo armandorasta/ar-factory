@@ -1,5 +1,5 @@
 {
-  "Hash": "CBA7A1F49EF65006",
+  "Hash": "D6A2A3A2E62985D8",
   "Version": 1,
   "Name": "Level 2",
   "IsVerified": true,
@@ -9,8 +9,28 @@
   "UnitRestrs": [
     {
       "Item1": {
+        "X": 3,
+        "Y": 5
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    },
+    {
+      "Item1": {
         "X": 5,
-        "Y": 6
+        "Y": 2
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    },
+    {
+      "Item1": {
+        "X": 3,
+        "Y": 2
       },
       "Item2": {
         "CanDelete": false,
@@ -20,17 +40,7 @@
     {
       "Item1": {
         "X": 4,
-        "Y": 6
-      },
-      "Item2": {
-        "CanDelete": false,
-        "CanMove": false
-      }
-    },
-    {
-      "Item1": {
-        "X": 3,
-        "Y": 2
+        "Y": 5
       },
       "Item2": {
         "CanDelete": false,
@@ -40,17 +50,7 @@
     {
       "Item1": {
         "X": 5,
-        "Y": 2
-      },
-      "Item2": {
-        "CanDelete": false,
-        "CanMove": false
-      }
-    },
-    {
-      "Item1": {
-        "X": 3,
-        "Y": 6
+        "Y": 5
       },
       "Item2": {
         "CanDelete": false,
@@ -99,7 +99,7 @@
           ],
           "GL": {
             "X": 3,
-            "Y": 6
+            "Y": 5
           },
           "Dir": 1,
           "Rate": 1,
@@ -111,7 +111,7 @@
         "Elem": {
           "GL": {
             "X": 4,
-            "Y": 6
+            "Y": 5
           },
           "Dir": 1,
           "Rate": 1,
@@ -136,7 +136,7 @@
         "Elem": {
           "GL": {
             "X": 5,
-            "Y": 6
+            "Y": 5
           },
           "Dir": 1,
           "Rate": 1,

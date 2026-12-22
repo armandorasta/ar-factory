@@ -2,26 +2,27 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 
 namespace ArFactory;
 
 public class SelectionManager
 {
 	public readonly SelectionPanel SelePan;
-	public WorldPanel World => m_UniMan.World;
+	public WorldPanel World => m_Editor.World;
 
 	public Vector2I SelectBeginGL { get; private set; } = new Vector2I(-1, -1);
 	public IReadOnlyCollection<Unit> SelectedUnits => m_SelectedUnits.AsReadOnly();
 
-	private readonly UnitManager m_UniMan;
+	private readonly LevelEditor m_Editor;
 	private readonly List<Unit> m_SelectedUnits = [];
 
-	public SelectionManager(UnitManager uniMan)
+	public SelectionManager(LevelEditor editor)
 	{
-		this.m_UniMan = uniMan;
+		this.m_Editor = editor;
 
 		SelePan = SelectionPanel.Instantiate();
-		SelePan.SetupAfterReady(uniMan.World);
+		SelePan.SetupAfterReady(editor.World);
 	}
 
 	public void BeginRegionSelection()
@@ -106,16 +107,19 @@ public class SelectionManager
 		m_SelectedUnits.Clear();
 		var tl = SelePan.GL;
 		var bl = tl + SelePan.Dimesions;
+		SelePan.Rects.Clear();
 		for (var y = tl.Y; y < bl.Y; ++y)
 		{
 			for (var x = tl.X; x < bl.X; ++x)
 			{
-				if (m_UniMan.GetUnit(new Vector2I(x, y)) is { } u)
+				if (m_Editor.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
 				{
 					// u.Deconstruct();
 					m_SelectedUnits.Add(u);
+					SelePan.Rects.Add(new Rect2(u.Position - SelePan.Position, 100f * Vector2.One));
 				}
 			}
 		}
+		SelePan.QueueRedraw();
 	}
 }

@@ -3,16 +3,17 @@ using System.Threading.Tasks;
 using Godot;
 
 namespace ArFactory.Tests;
+
 using static ArTest.Asserts;
 
 
 public class SimulatorTests : ArTest.TestSuit
 {
-	public Editor Lvl = null!;
+	public LevelEditor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		Lvl = Editor.Instantiate();
+		Lvl = LevelEditor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}
@@ -35,13 +36,14 @@ public class SimulatorTests : ArTest.TestSuit
 		Lvl.QueueFree();
 	}
 
-	[ArTest.Test] public async Task TestDebugMode()
+	[ArTest.Test]
+	public async Task TestDebugMode()
 	{
 		var simy = Lvl.Simy;
 		using (simy.StartAndPause())
 		{
 			await simy.TickOnceAsync();
-			AssertEq(simy.Clock.GetTicksSinceStart(), 1); 
+			AssertEq(simy.Clock.GetTicksSinceStart(), 1);
 			await simy.TickNTimesAsync(5);
 			AssertEq(simy.Clock.GetTicksSinceStart(), 6);
 			await simy.TickNTimesAsync(5);
@@ -49,7 +51,8 @@ public class SimulatorTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestPausingAndResuming()
+	[ArTest.Test]
+	public async Task TestPausingAndResuming()
 	{
 		var simy = Lvl.Simy;
 		AssertTrue(simy.IsHalted());
@@ -63,7 +66,7 @@ public class SimulatorTests : ArTest.TestSuit
 		AssertFalse(simy.IsHalted());
 		AssertFalse(simy.IsPaused()); // Tick has to end first, then simulation actually pauses.
 		AssertTrue(simy.IsDebugging());
-		
+
 		await simy.EndTickAsync(); // NOW the simulation is paused for real.
 		AssertFalse(simy.IsHalted());
 		AssertTrue(simy.IsPaused());
@@ -92,7 +95,7 @@ public class SimulatorTests : ArTest.TestSuit
 		AssertTrue(simy.IsPaused());
 		AssertTrue(simy.IsDebugging());
 		AssertEq(simy.Clock.GetTicksSinceStart(), 0);
-		
+
 		simy.TickOnce();
 		AssertFalse(simy.IsHalted());
 		AssertFalse(simy.IsPaused());

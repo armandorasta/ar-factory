@@ -1,15 +1,16 @@
 using Godot;
 
 namespace ArFactory.Tests;
+
 using static ArTest.Asserts;
 
 public class TileTests : ArTest.TestSuit
 {
-	public Editor Lvl = null!;
+	public LevelEditor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		Lvl = Editor.Instantiate();
+		Lvl = LevelEditor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(50);
 	}
@@ -31,7 +32,8 @@ public class TileTests : ArTest.TestSuit
 		Lvl.QueueFree();
 	}
 
-	[ArTest.Test] public void Test_SetWall_and_GetWall()
+	[ArTest.Test]
+	public void Test_SetWall_and_GetWall()
 	{
 		var tl = Lvl.World.AddEmptyTile(Vector2I.Zero);
 		AssertTrue(tl.IsClear(Direction.North));
@@ -73,7 +75,8 @@ public class TileTests : ArTest.TestSuit
 		AssertTrue(tl.IsSolid(Direction.West));
 	}
 
-	[ArTest.Test] public void Test_SetWall_and_GetWall_INVALID_CASE_overriding_without_flag()
+	[ArTest.Test]
+	public void Test_SetWall_and_GetWall_INVALID_CASE_overriding_without_flag()
 	{
 		var tl = Lvl.World.AddEmptyTile(Vector2I.Zero);
 		tl.MakeOutput(Direction.North);
@@ -83,7 +86,8 @@ public class TileTests : ArTest.TestSuit
 		AssertThrow(() => tl.MakeOutput(Direction.North)); // Flag required
 	}
 
-	[ArTest.Test] public void TestRotation()
+	[ArTest.Test]
+	public void TestRotation()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -144,7 +148,8 @@ public class TileTests : ArTest.TestSuit
 		AssertTrue(tl.IsClear(Direction.West));
 	}
 
-	[ArTest.Test] public void TestCanItemEnter()
+	[ArTest.Test]
+	public void TestCanItemEnter()
 	{
 		var tl = Lvl.World.AddEmptyTile(Vector2I.Zero);
 		tl.MakeSolid(Direction.North);
@@ -167,7 +172,8 @@ public class TileTests : ArTest.TestSuit
 		AssertTrue(tl.CanItemEnter(Direction.West));
 	}
 
-	[ArTest.Test] public void TestCanItemExit()
+	[ArTest.Test]
+	public void TestCanItemExit()
 	{
 		var tl = Lvl.World.AddEmptyTile(Vector2I.Zero);
 		tl.MakeSolid(Direction.North);
@@ -188,7 +194,8 @@ public class TileTests : ArTest.TestSuit
 		AssertTrue(tl.CanItemExit(Direction.West));
 	}
 
-	[ArTest.Test] public void TestDestroyItem_vanilla()
+	[ArTest.Test]
+	public void TestDestroyItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -199,7 +206,8 @@ public class TileTests : ArTest.TestSuit
 		AssertTrue(it.IsQueuedForDeletion());
 	}
 
-	[ArTest.Test] public void TestDestroyItem_with_no_item_with_flag()
+	[ArTest.Test]
+	public void TestDestroyItem_with_no_item_with_flag()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -207,14 +215,16 @@ public class TileTests : ArTest.TestSuit
 		AssertFalse(tl.HasItem());
 	}
 
-	[ArTest.Test] public void TestDestroyItem_INVALID_CASE_with_no_item_no_flag()
+	[ArTest.Test]
+	public void TestDestroyItem_INVALID_CASE_with_no_item_no_flag()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
 		AssertThrow(() => tl.DestroyItem());
 	}
 
-	[ArTest.Test] public void TestExtractItem_vanilla()
+	[ArTest.Test]
+	public void TestExtractItem_vanilla()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -226,7 +236,8 @@ public class TileTests : ArTest.TestSuit
 		AssertEq(extractedIt.Value, 7);
 	}
 
-	[ArTest.Test] public void TestExtractItem_no_item_with_flag()
+	[ArTest.Test]
+	public void TestExtractItem_no_item_with_flag()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -236,7 +247,8 @@ public class TileTests : ArTest.TestSuit
 		AssertFalse(tl.HasItem());
 	}
 
-	[ArTest.Test] public void TestExtractItem_no_item_no_flag()
+	[ArTest.Test]
+	public void TestExtractItem_no_item_no_flag()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);

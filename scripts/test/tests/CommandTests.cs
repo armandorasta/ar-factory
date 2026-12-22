@@ -2,15 +2,16 @@ using Godot;
 using System.Threading.Tasks;
 
 namespace ArFactory.Tests;
+
 using static ArTest.Asserts;
 
 public class CommandTests : ArTest.TestSuit
 {
-	public Editor Lvl = null!;
+	public LevelEditor Lvl = null!;
 
 	public override void BeforeAll()
 	{
-		Lvl = Editor.Instantiate();
+		Lvl = LevelEditor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}
@@ -33,7 +34,8 @@ public class CommandTests : ArTest.TestSuit
 		Lvl.QueueFree();
 	}
 
-	[ArTest.Test] public async Task TestCmdSpawn_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdSpawn_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -42,12 +44,12 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			AssertFalse(tl0.HasItem());
-			injy0.PendParallel([ new CmdSpawn(tl0, 41) ]);
+			injy0.PendParallel([new CmdSpawn(tl0, 41)]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl0.HasItem());
 			AssertEq(tl0.Item.Value, 41);
 			AssertFalse(injy0.HasPendingCmds());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(tl0.HasItem());
 			AssertEq(tl0.Item.Value, 41);
@@ -55,7 +57,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSpawn_INVALID_CASE_on_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdSpawn_INVALID_CASE_on_existing_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -68,7 +71,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSpawn_INVALID_CASE_double()
+	[ArTest.Test]
+	public async Task TestCmdSpawn_INVALID_CASE_double()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -81,7 +85,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSpawn_INVALID_CASES_out_of_bounds()
+	[ArTest.Test]
+	public async Task TestCmdSpawn_INVALID_CASES_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -95,7 +100,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdKill_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdKill_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -110,7 +116,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdKill_INVALID_CASES_on_non_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdKill_INVALID_CASES_on_non_existing_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -125,13 +132,14 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdKill_INVALID_CASES_on_empty_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdKill_INVALID_CASES_on_empty_existing_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var tl1 = world.AddEmptyTile(new(1, 0));
 		var injy0 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			injy0.PendParallel([new CmdKill(new Vector2I(0, 0))]);
@@ -140,13 +148,14 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdKill_INVALID_CASES_out_of_bounds()
+	[ArTest.Test]
+	public async Task TestCmdKill_INVALID_CASES_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var tl1 = world.AddEmptyTile(new(1, 0));
 		var injy0 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			injy0.PendParallel([new CmdKill(new Vector2I(-1, -1))]);
@@ -155,13 +164,14 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdKill_INVALID_CASES_mid_animation()
+	[ArTest.Test]
+	public async Task TestCmdKill_INVALID_CASES_mid_animation()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var tl1 = world.AddEmptyTile(new(1, 0));
 		var injy0 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 112);
@@ -174,7 +184,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSleep()
+	[ArTest.Test]
+	public async Task TestCmdSleep()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -187,7 +198,7 @@ public class CommandTests : ArTest.TestSuit
 					new CmdSleep(3)
 				],
 				[
-					new CmdSpawn(tl, 3), 
+					new CmdSpawn(tl, 3),
 					new CmdSleep(1),
 				],
 				[
@@ -220,7 +231,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdSlide_vanilla()
 	{
 		var world = Lvl.World;
 		var tlEast0 = world.AddEmptyTile(new(0, 0));
@@ -244,7 +256,7 @@ public class CommandTests : ArTest.TestSuit
 			new CmdSpawn(tlNorth0, 3),
 			new CmdSpawn(tlWest0, 4),
 		]);
-	
+
 		await Lvl.Simy.TickOnceAsync();
 		AssertTrue(tlEast0.HasItem());
 		AssertTrue(tlSouth0.HasItem());
@@ -306,7 +318,8 @@ public class CommandTests : ArTest.TestSuit
 		AssertFalse(injy0.HasPendingCmds());
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_Destination_item_is_still_coming()
+	[ArTest.Test]
+	public async Task TestCmdSlide_Destination_item_is_still_coming()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(new(0, 0));
@@ -317,7 +330,7 @@ public class CommandTests : ArTest.TestSuit
 
 		// For now on I will only test east and assume the rest will work similarly because
 		// otherwise the code size will explode for a very stupid reason...
-		
+
 		using var _ = Lvl.Simy.StartAndPause();
 
 		// Across units
@@ -377,7 +390,8 @@ public class CommandTests : ArTest.TestSuit
 		tl1.DestroyItem();
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_to_non_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdSlide_to_non_existing_tile()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -387,13 +401,13 @@ public class CommandTests : ArTest.TestSuit
 		{
 			var it = world.SpawnItem(tl0, -294);
 			injy0.PendParallel([new CmdSlide(tl0, Direction.South)]);
-			
+
 			// 1
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
 			AssertFalse(tl0.Item.IsMidAnimation());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
@@ -404,7 +418,7 @@ public class CommandTests : ArTest.TestSuit
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
 			AssertFalse(tl0.Item.IsMidAnimation());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
@@ -416,7 +430,7 @@ public class CommandTests : ArTest.TestSuit
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
 			AssertFalse(tl0.Item.IsMidAnimation());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(tl0.HasItem());
 			AssertRefEq(tl0.Item, it);
@@ -424,7 +438,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_ForceStop_before_OnTick()
+	[ArTest.Test]
+	public async Task TestCmdSlide_ForceStop_before_OnTick()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -438,12 +453,12 @@ public class CommandTests : ArTest.TestSuit
 			injy0.PendParallel([slid]);
 			slid.ForceFinish();
 			AssertTrue(slid.IsDone());
-			
+
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl0.HasItem());
 			AssertFalse(tl0.Item.IsMidAnimation());
 			AssertFalse(tl1.HasItem());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(tl0.HasItem());
 			AssertFalse(tl0.Item.IsMidAnimation());
@@ -452,7 +467,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_ForceStop_after_OnTick()
+	[ArTest.Test]
+	public async Task TestCmdSlide_ForceStop_after_OnTick()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -463,19 +479,19 @@ public class CommandTests : ArTest.TestSuit
 		{
 			var it = world.SpawnItem(tl0, -211);
 			var slid = new CmdSlide(tl0, Direction.East);
-			injy0.PendFullSequence([[ slid ]]);
-			
+			injy0.PendFullSequence([[slid]]);
+
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(tl0.HasItem());
 			AssertTrue(tl1.HasItem());
 			AssertTrue(tl1.Item.IsMidAnimation());
-			
+
 			slid.ForceFinish(); // Should reset the animation flag!
 			AssertTrue(slid.IsDone());
 			AssertFalse(tl1.Item.IsMidAnimation());
 			AssertFalse(tl0.HasItem());
 			AssertTrue(tl1.HasItem());
-			
+
 			await Lvl.Simy.EndTickAsync();
 			AssertTrue(slid.IsDone());
 			AssertFalse(tl1.Item.IsMidAnimation());
@@ -484,7 +500,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_INVALID_CASE_from_non_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdSlide_INVALID_CASE_from_non_existing_tile()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -498,7 +515,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_INVALID_CASE_against_the_border_of_the_world()
+	[ArTest.Test]
+	public async Task TestCmdSlide_INVALID_CASE_against_the_border_of_the_world()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -512,7 +530,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_INVALID_CASE_sliding_nothing_to_existing_tile()
+	[ArTest.Test]
+	public async Task TestCmdSlide_INVALID_CASE_sliding_nothing_to_existing_tile()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -526,7 +545,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_INVALID_CASE_from_out_of_bounds()
+	[ArTest.Test]
+	public async Task TestCmdSlide_INVALID_CASE_from_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -543,7 +563,8 @@ public class CommandTests : ArTest.TestSuit
 		// Sliding to out of bounds is just the same as the against world boundary case.
 	}
 
-	[ArTest.Test] public async Task TestCmdSlide_INVALID_CASE_from_and_to_out_of_bounds()
+	[ArTest.Test]
+	public async Task TestCmdSlide_INVALID_CASE_from_and_to_out_of_bounds()
 	{
 		var world = Lvl.World;
 		var injy0 = Lvl.UniMan.PlaceInjector();
@@ -558,12 +579,13 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdAwait_After_spawn()
+	[ArTest.Test]
+	public async Task TestCmdAwait_After_spawn()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var injy0 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			var wait0 = new CmdAwait([tl0]);
@@ -581,8 +603,9 @@ public class CommandTests : ArTest.TestSuit
 			AssertTrue(wait0.IsDone());
 		}
 	}
-	
-	[ArTest.Test] public async Task TestCmdAwait_after_slide_on_dest()
+
+	[ArTest.Test]
+	public async Task TestCmdAwait_after_slide_on_dest()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -590,7 +613,7 @@ public class CommandTests : ArTest.TestSuit
 		var injy0 = Lvl.UniMan.PlaceInjector();
 
 		using (Lvl.Simy.StartAndPause())
-		{ 
+		{
 			world.SpawnItem(tl0, 447);
 			var wait1 = new CmdAwait([tl1]);
 			injy0.PendParallel([
@@ -611,13 +634,14 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdAwait_cross_unit()
+	[ArTest.Test]
+	public async Task TestCmdAwait_cross_unit()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(new(1, 0));
 		var injy0 = Lvl.UniMan.PlaceInjector();
 		var injy1 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			var wait = new CmdAwait([tl]);
@@ -631,7 +655,7 @@ public class CommandTests : ArTest.TestSuit
 			AssertFalse(tl.HasItem());
 			AssertFalse(wait.IsDone());
 			AssertTrue(injy0.HasPendingCmds());
-			
+
 			injy1.PendParallel([
 				new CmdSpawn(tl, 9), // Second injector is waiting for this.
 			]);
@@ -650,7 +674,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdVacate_Lone_vacate()
+	[ArTest.Test]
+	public async Task TestCmdVacate_Lone_vacate()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -659,7 +684,7 @@ public class CommandTests : ArTest.TestSuit
 
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy0.PendParallel([ vac ]);
+			injy0.PendParallel([vac]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(tl.HasItem());
 			AssertTrue(vac.IsDone());
@@ -671,7 +696,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdVacate_On_slide_dest()
+	[ArTest.Test]
+	public async Task TestCmdVacate_On_slide_dest()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -701,7 +727,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdVacate_Multiple_tiles()
+	[ArTest.Test]
+	public async Task TestCmdVacate_Multiple_tiles()
 	{
 		var world = Lvl.World;
 		var tl00 = world.AddEmptyTile(Vector2I.Zero);
@@ -741,7 +768,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public void Test_UnaryOperation()
+	[ArTest.Test]
+	public void Test_UnaryOperation()
 	{
 		AssertEq(UnaryOperation.Add.Apply(-29, -715), -29 + -715);
 		// This should work because apply doesn't concern itself with item value limits.
@@ -749,7 +777,8 @@ public class CommandTests : ArTest.TestSuit
 		AssertEq(UnaryOperation.Override.Apply(348, -976), -976);
 	}
 
-	[ArTest.Test] public async Task TestCmdUpdate_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdUpdate_vanilla()
 	{
 		var world = Lvl.World;
 		var tl = world.AddEmptyTile(Vector2I.Zero);
@@ -758,21 +787,22 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl, 274);
-			injy.PendParallel([ new CmdUpdate(tl, UnaryOperation.Mul, 2), new CmdSleep(1) ]);
-			injy.PendParallel([ new CmdUpdate(tl, UnaryOperation.Add, 5) ], 1);
+			injy.PendParallel([new CmdUpdate(tl, UnaryOperation.Mul, 2), new CmdSleep(1)]);
+			injy.PendParallel([new CmdUpdate(tl, UnaryOperation.Add, 5)], 1);
 
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl.HasItem());
-			AssertEq(tl.Item.Value, 2*274);
+			AssertEq(tl.Item.Value, 2 * 274);
 
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl.HasItem());
-			AssertEq(tl.Item.Value, 2*274 + 5);
+			AssertEq(tl.Item.Value, 2 * 274 + 5);
 			AssertFalse(injy.HasPendingCmds());
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdUpdate_INVALID_CASES()
+	[ArTest.Test]
+	public async Task TestCmdUpdate_INVALID_CASES()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -790,7 +820,7 @@ public class CommandTests : ArTest.TestSuit
 		// Updating nothing (no tile)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdUpdate(new Vector2I(2, 3), UnaryOperation.Override, 12) ]);
+			injy.PendParallel([new CmdUpdate(new Vector2I(2, 3), UnaryOperation.Override, 12)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -798,7 +828,7 @@ public class CommandTests : ArTest.TestSuit
 		// Updating nothing (out of bounds)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdUpdate(new Vector2I(-1, 2), UnaryOperation.Override, -320) ]);
+			injy.PendParallel([new CmdUpdate(new Vector2I(-1, 2), UnaryOperation.Override, -320)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -816,7 +846,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdClone_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdClone_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -827,7 +858,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 940);
-			injy.PendParallel([ new CmdClone(tl0, [tl1, tl2]) ]);
+			injy.PendParallel([new CmdClone(tl0, [tl1, tl2])]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl1.HasItem());
 			AssertEq(tl1.Item.Value, tl0.Item.Value);
@@ -840,7 +871,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdClone_INVALID_CASES()
+	[ArTest.Test]
+	public async Task TestCmdClone_INVALID_CASES()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -851,7 +883,7 @@ public class CommandTests : ArTest.TestSuit
 		// No item to clone (existing tile)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdClone(tl0, [tl1, tl2]) ]);
+			injy.PendParallel([new CmdClone(tl0, [tl1, tl2])]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -859,7 +891,7 @@ public class CommandTests : ArTest.TestSuit
 		// No item to clone (non-existing tile)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdClone(new Vector2I(2, 3), [tl1.GLocation, tl2.GLocation]) ]);
+			injy.PendParallel([new CmdClone(new Vector2I(2, 3), [tl1.GLocation, tl2.GLocation])]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -868,7 +900,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, -73);
-			injy.PendParallel([ new CmdClone(tl0.GLocation, [new Vector2I(2, 3), tl2.GLocation]) ]);
+			injy.PendParallel([new CmdClone(tl0.GLocation, [new Vector2I(2, 3), tl2.GLocation])]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -878,7 +910,7 @@ public class CommandTests : ArTest.TestSuit
 		{
 			world.SpawnItem(tl0, -73);
 			world.SpawnItem(tl1, 222);
-			injy.PendParallel([ new CmdClone(tl0, [tl1, tl2]) ]);
+			injy.PendParallel([new CmdClone(tl0, [tl1, tl2])]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -896,13 +928,14 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public void Test_BinaryOperation()
+	[ArTest.Test]
+	public void Test_BinaryOperation()
 	{
 		AssertEq(BinaryOperation.Add.Apply(-323, -413), -323 + -413);
 		AssertEq(BinaryOperation.Sub.Apply(-982, 316), -982 - 316);
 		AssertEq(BinaryOperation.Mul.Apply(-323, -413), -323 * -413);
 		AssertEq(BinaryOperation.Div.Apply(-323, -413), -323 / -413);
-		
+
 		AssertEq(BinaryOperation.And.Apply(-323, -413), 1);
 		AssertEq(BinaryOperation.And.Apply(-323, 0), 0);
 		AssertEq(BinaryOperation.And.Apply(0, -413), 0);
@@ -917,7 +950,7 @@ public class CommandTests : ArTest.TestSuit
 		AssertEq(BinaryOperation.Xor.Apply(-323, 0), 1);
 		AssertEq(BinaryOperation.Xor.Apply(0, -413), 1);
 		AssertEq(BinaryOperation.Xor.Apply(0, 0), 0);
-		
+
 		AssertEq(BinaryOperation.BitAnd.Apply(-323, -413), -323 & -413);
 		AssertEq(BinaryOperation.BitOr.Apply(-323, -413), -323 | -413);
 		AssertEq(BinaryOperation.BitXor.Apply(-323, -413), -323 ^ -413);
@@ -947,7 +980,8 @@ public class CommandTests : ArTest.TestSuit
 		AssertEq(BinaryOperation.LessEq.Apply(273, 273), 1);
 	}
 
-	[ArTest.Test] public async Task TestCmdCombine_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdCombine_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -959,7 +993,7 @@ public class CommandTests : ArTest.TestSuit
 		{
 			world.SpawnItem(tl0, -401);
 			world.SpawnItem(tl1, 665);
-			injy.PendParallel([ new CmdCombine(tl0, tl1, tl2, BinaryOperation.Add) ]);
+			injy.PendParallel([new CmdCombine(tl0, tl1, tl2, BinaryOperation.Add)]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(tl0.HasItem());
 			AssertFalse(tl1.HasItem());
@@ -969,7 +1003,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdCombine_Overlap()
+	[ArTest.Test]
+	public async Task TestCmdCombine_Overlap()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -980,7 +1015,7 @@ public class CommandTests : ArTest.TestSuit
 		{
 			world.SpawnItem(tl0, 493);
 			world.SpawnItem(tl1, -40);
-			injy.PendParallel([ new CmdCombine(tl0, tl1, tl1, BinaryOperation.Add) ]);
+			injy.PendParallel([new CmdCombine(tl0, tl1, tl1, BinaryOperation.Add)]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(tl0.HasItem());
 			AssertTrue(tl1.HasItem());
@@ -989,7 +1024,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdCombine_INVALID_CASES()
+	[ArTest.Test]
+	public async Task TestCmdCombine_INVALID_CASES()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1001,7 +1037,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 43);
-			injy.PendParallel([ new CmdCombine(tl0, tl1, tl2, BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0, tl1, tl2, BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1010,7 +1046,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 587);
-			injy.PendParallel([ new CmdCombine(tl0.GLocation, new Vector2I(2, 3), tl1.GLocation, BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0.GLocation, new Vector2I(2, 3), tl1.GLocation, BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1019,7 +1055,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, -792);
-			injy.PendParallel([ new CmdCombine(tl0.GLocation, tl1.GLocation, new Vector2I(2, 3), BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0.GLocation, tl1.GLocation, new Vector2I(2, 3), BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1028,7 +1064,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 587);
-			injy.PendParallel([ new CmdCombine(tl0.GLocation, new Vector2I(2, -3), tl1.GLocation, BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0.GLocation, new Vector2I(2, -3), tl1.GLocation, BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1037,7 +1073,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, -792);
-			injy.PendParallel([ new CmdCombine(tl0.GLocation, tl1.GLocation, new Vector2I(-2, 3), BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0.GLocation, tl1.GLocation, new Vector2I(-2, 3), BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1048,7 +1084,7 @@ public class CommandTests : ArTest.TestSuit
 			world.SpawnItem(tl0, -68);
 			world.SpawnItem(tl1, -270);
 			world.SpawnItem(tl2, -483);
-			injy.PendParallel([ new CmdCombine(tl0, tl1, tl2, BinaryOperation.BitOr) ]);
+			injy.PendParallel([new CmdCombine(tl0, tl1, tl2, BinaryOperation.BitOr)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1067,7 +1103,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdTeleport_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdTeleport_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1077,7 +1114,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			var myItem = world.SpawnItem(tl0, -744);
-			injy.PendParallel([ new CmdTeleport(tl0, tl1) ]);
+			injy.PendParallel([new CmdTeleport(tl0, tl1)]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(tl0.HasItem());
 			AssertTrue(tl1.HasItem());
@@ -1087,7 +1124,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdTeleport_to_same_tile()
+	[ArTest.Test]
+	public async Task TestCmdTeleport_to_same_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1096,7 +1134,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			var myItem = world.SpawnItem(tl0, -744);
-			injy.PendParallel([ new CmdTeleport(tl0, tl0) ]);
+			injy.PendParallel([new CmdTeleport(tl0, tl0)]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(tl0.HasItem());
 			AssertEq(tl0.Item.Value, -744);
@@ -1105,7 +1143,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdTeleport_INVALID_CASES()
+	[ArTest.Test]
+	public async Task TestCmdTeleport_INVALID_CASES()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1115,7 +1154,7 @@ public class CommandTests : ArTest.TestSuit
 		// Missing item (existing tile)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdTeleport(tl0, tl1) ]);
+			injy.PendParallel([new CmdTeleport(tl0, tl1)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1123,7 +1162,7 @@ public class CommandTests : ArTest.TestSuit
 		// Missing source tile
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdTeleport(new Vector2I(2, 3), tl1.GLocation) ]);
+			injy.PendParallel([new CmdTeleport(new Vector2I(2, 3), tl1.GLocation)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1131,7 +1170,7 @@ public class CommandTests : ArTest.TestSuit
 		// Missing destination tile
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdTeleport(tl0.GLocation, new Vector2I(2, 3)) ]);
+			injy.PendParallel([new CmdTeleport(tl0.GLocation, new Vector2I(2, 3))]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1139,7 +1178,7 @@ public class CommandTests : ArTest.TestSuit
 		// Out of bounds (source)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdTeleport(new Vector2I(-2, 3), tl1.GLocation) ]);
+			injy.PendParallel([new CmdTeleport(new Vector2I(-2, 3), tl1.GLocation)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1147,7 +1186,7 @@ public class CommandTests : ArTest.TestSuit
 		// Out of bounds (destination)
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendParallel([ new CmdTeleport(tl0.GLocation, new Vector2I(2, -3)) ]);
+			injy.PendParallel([new CmdTeleport(tl0.GLocation, new Vector2I(2, -3))]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1156,7 +1195,7 @@ public class CommandTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl1, 6);
-			injy.PendParallel([ new CmdTeleport(tl0, tl1) ]);
+			injy.PendParallel([new CmdTeleport(tl0, tl1)]);
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 			AssertTrue(injy.HasPendingCmds());
 		}
@@ -1174,7 +1213,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public void TestCmdIf_CheckType_Apply()
+	[ArTest.Test]
+	public void TestCmdIf_CheckType_Apply()
 	{
 		// Apply is a function that must be used by the implementation of CmdIf to check the condition.
 
@@ -1242,7 +1282,8 @@ public class CommandTests : ArTest.TestSuit
 		AssertTrue(CmdIf.Apply(CmdIf.CheckType.LessEq, tl0, 10));
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_vanilla()
+	[ArTest.Test]
+	public async Task TestCmdIf_vanilla()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1278,7 +1319,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_no_else_branch()
+	[ArTest.Test]
+	public async Task TestCmdIf_no_else_branch()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1310,7 +1352,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_empty_branches()
+	[ArTest.Test]
+	public async Task TestCmdIf_empty_branches()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1328,7 +1371,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_else_branch()
+	[ArTest.Test]
+	public async Task TestCmdIf_else_branch()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1364,7 +1408,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_on_null_tile()
+	[ArTest.Test]
+	public async Task TestCmdIf_on_null_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1396,7 +1441,8 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdIf_on_out_of_bounds_tile()
+	[ArTest.Test]
+	public async Task TestCmdIf_on_out_of_bounds_tile()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
@@ -1428,15 +1474,16 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdDemand_correct_value()
+	[ArTest.Test]
+	public async Task TestCmdDemand_correct_value()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var injy = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendFullSequence([[ new CmdDemand(tl0, -425) ]]);
+			injy.PendFullSequence([[new CmdDemand(tl0, -425)]]);
 			world.SpawnItem(tl0, -425);
 
 			await Lvl.Simy.TickOnceAsync();
@@ -1445,15 +1492,16 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdDemand_incorrect_value()
+	[ArTest.Test]
+	public async Task TestCmdDemand_incorrect_value()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var injy = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendFullSequence([[ new CmdDemand(tl0, -207) ]]);
+			injy.PendFullSequence([[new CmdDemand(tl0, -207)]]);
 			world.SpawnItem(tl0, 361);
 
 			await Lvl.Simy.TickOnceAsync();
@@ -1461,19 +1509,20 @@ public class CommandTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCmdDemand_INVALID_CASE_item_mid_animation()
+	[ArTest.Test]
+	public async Task TestCmdDemand_INVALID_CASE_item_mid_animation()
 	{
 		var world = Lvl.World;
 		var tl0 = world.AddEmptyTile(Vector2I.Zero);
 		var tl1 = world.AddEmptyTile(new Vector2I(1, 0));
 		var injy0 = Lvl.UniMan.PlaceInjector();
 		var injy1 = Lvl.UniMan.PlaceInjector();
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			world.SpawnItem(tl0, 835);
-			injy0.PendFullSequence([[ new CmdSlide(tl0, Direction.East) ]]);
-			injy1.PendFullSequence([[ new CmdDemand(tl1, 835) ]]);
+			injy0.PendFullSequence([[new CmdSlide(tl0, Direction.East)]]);
+			injy1.PendFullSequence([[new CmdDemand(tl1, 835)]]);
 			// Item just gets deleted mid-animation
 			await AssertThrow(Lvl.Simy.TickOnceAsync);
 		}

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://klsj0xfb4qp2"]
 
-[ext_resource type="Script" uid="uid://b4jpngaeplurr" path="res://scenes/Editor.cs" id="1_6vs76"]
+[ext_resource type="Script" uid="uid://b4jpngaeplurr" path="res://scenes/LevelEditor.cs" id="1_6vs76"]
 [ext_resource type="Script" uid="uid://b32qsjvwapht7" path="res://scenes/WorldPanel.cs" id="2_kl8ac"]
 [ext_resource type="Script" uid="uid://dli18m8xc1m77" path="res://scenes/WorldCamera.cs" id="3_qifjx"]
 [ext_resource type="Texture2D" uid="uid://dlsjd6ono1tev" path="res://resources/10x10_checkboard_100px_per_sq.png" id="4_j6dse"]

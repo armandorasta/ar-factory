@@ -11,9 +11,9 @@ using Vector2I = Godot.Vector2I;
 using Vector2 = Godot.Vector2;
 using GD = Godot.GD;
 
-public class UndoManager(Editor parentEditor)
+public class UndoManager(LevelEditor parentEditor)
 {
-	private readonly Editor m_Editor = parentEditor;
+	private LevelEditor Ed { get; } = parentEditor;
 	private readonly Stack<List<EditorOperation>> m_OpStack = [];
 
 #if DEBUG
@@ -70,10 +70,10 @@ public class UndoManager(Editor parentEditor)
 	public void PushToLastExec(IEnumerable<EditorOperation> newGroup)
 	{
 		PushToLast(newGroup);
-		m_Editor.SetVerified(false);
+		Ed.SetVerified(false);
 		foreach (var op in newGroup)
 		{
-			op.Do(m_Editor);
+			op.Do(Ed);
 		}
 	}
 
@@ -96,10 +96,10 @@ public class UndoManager(Editor parentEditor)
 	public void ExecLast()
 	{
 		Debug.Assert(!IsEmpty());
-		m_Editor.SetVerified(false);
+		Ed.SetVerified(false);
 		foreach (var op in m_OpStack.Peek())
 		{
-			op.Do(m_Editor);
+			op.Do(Ed);
 		}
 	}
 
@@ -109,11 +109,11 @@ public class UndoManager(Editor parentEditor)
 	public void UndoLast()
 	{
 		Debug.Assert(!IsEmpty());
-		m_Editor.SetVerified(false);
+		Ed.SetVerified(false);
 		var opGroup = m_OpStack.Peek();
 		for (var i = opGroup.Count; i > 0; --i)
 		{
-			opGroup[i - 1].Undo(m_Editor);
+			opGroup[i - 1].Undo(Ed);
 		}
 	}
 
@@ -131,35 +131,35 @@ public abstract class EditorOperation()
 	/// <summary>
 	/// Called once and before <see cref="Undo"/>.
 	/// </summary>
-	public abstract void Do(Editor editor);
+	public abstract void Do(LevelEditor editor);
 
 	/// <summary>
 	/// The operation is discarded after one call of this after <see cref="Do"/>.
 	/// </summary>
-	public abstract void Undo(Editor editor);
+	public abstract void Undo(LevelEditor editor);
 }
 
 /// <summary>
 /// Places and deletes a unit on a specific location, saving info when the unit is deleted so it can reconstruct it.
 /// </summary>
-public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, Editor.UnitRestriction r) : EditorOperation
+public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, LevelEditor.UnitRestriction r) : EditorOperation
 {
 	public Vector2I GL = gloc;
 	public UnitTypeId UTId = utid;
 	public Direction Dir = dir;
-	public Editor.UnitRestriction Restrictions = r;
+	public LevelEditor.UnitRestriction Restrictions = r;
 
-	public override void Do(Editor editor)
+	public override void Do(LevelEditor editor)
 	{
 		Debug.Assert(UTId is not UnitTypeId.Invalid); // Make sure it's not called twice in a row.
-		var info = Editor.GetUnitInfoForEditor(UTId);
+		var info = LevelEditor.GetUnitInfoForEditor(UTId);
 		Debug.Assert(Unit.CanFitIn(editor.World, GL, info.Dims, Dir));
 		var u = info.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
 		editor.SetUnitRestrictions(u, Restrictions);
 		UTId = UnitTypeId.Invalid;
 	}
 
-	public override void Undo(Editor editor)
+	public override void Undo(LevelEditor editor)
 	{
 		Debug.Assert(UTId is UnitTypeId.Invalid); // Make sure it's not called twice in a row.
 		var tgtUnit = Debug.AsNonNull(editor.UniMan.GetUnit(GL));
@@ -179,8 +179,8 @@ public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, Edit
 public class EOUnitDeletion(Vector2I gloc) : EditorOperation
 {
 	private readonly EOUnitPlacement m_Placement = new(UnitTypeId.Invalid, gloc, Direction.East, new());
-	public override void Do(Editor editor) => m_Placement.Undo(editor);
-	public override void Undo(Editor editor) => m_Placement.Do(editor);
+	public override void Do(LevelEditor editor) => m_Placement.Undo(editor);
+	public override void Undo(LevelEditor editor) => m_Placement.Do(editor);
 }
 
 /// <summary>
@@ -190,7 +190,7 @@ public class EOUnitMove(IEnumerable<(Vector2I, Vector2I)> glPairs) : EditorOpera
 {
 	private readonly (Vector2I SrcGL, Vector2I DestGL)[] m_Pairs = [.. glPairs];
 
-	public override void Do(Editor editor)
+	public override void Do(LevelEditor editor)
 	{
 		var allUnits = new List<Unit>();
 		foreach (var (srcgloc, _) in m_Pairs)
@@ -207,7 +207,7 @@ public class EOUnitMove(IEnumerable<(Vector2I, Vector2I)> glPairs) : EditorOpera
 		}
 	}
 
-	public override void Undo(Editor editor)
+	public override void Undo(LevelEditor editor)
 	{
 		var allUnits = new List<Unit>();
 		foreach (var (_, destgloc) in m_Pairs)
@@ -234,7 +234,7 @@ public class EOUnitSetDirection(Vector2I gloc, Direction toDir) : EditorOperatio
 	public Direction SrcDir;
 	public Direction DestDir = toDir;
 
-	public override void Do(Editor editor)
+	public override void Do(LevelEditor editor)
 	{
 		var tgtUnit = editor.UniMan.GetUnit(GL);
 		Debug.Assert(tgtUnit is not null);
@@ -244,7 +244,7 @@ public class EOUnitSetDirection(Vector2I gloc, Direction toDir) : EditorOperatio
 		tgtUnit.SetDirection(DestDir);
 	}
 
-	public override void Undo(Editor editor)
+	public override void Undo(LevelEditor editor)
 	{
 		var tgtUnit = editor.UniMan.GetUnit(GL);
 		Debug.Assert(tgtUnit is not null);

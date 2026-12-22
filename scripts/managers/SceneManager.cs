@@ -52,7 +52,7 @@ public static class SceneManager
 
 	public static void MoveToEditingNewInternalLevel(Godot.SceneTree tree, string lvName)
 	{
-		var editor = Editor.Instantiate();
+		var editor = LevelEditor.Instantiate();
 		ChangeSceneToNodeImmediately(tree, editor);
 		editor.SetupAfterReady(lvName, true);
 
@@ -113,9 +113,9 @@ public static class SceneManager
 	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
 	/// case there's nothing to edit...
 	/// </summary>
-	private static Editor? TrySwitchingToEditor(SceneTree tree, string lvName)
+	private static LevelEditor? TrySwitchingToEditor(SceneTree tree, string lvName)
 	{
-		var editor = Editor.Instantiate();
+		var editor = LevelEditor.Instantiate();
 		tree.Root.AddChild(editor);
 		editor.SetupAfterReady(lvName, true);
 		if (!SaveManager.LoadInternalLevelFromDisk(editor))

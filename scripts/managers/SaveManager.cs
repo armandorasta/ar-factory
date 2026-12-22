@@ -113,7 +113,7 @@ public static class SaveManager
 		WritePlayHeader(lvName, bPassed);
 	}
 
-	public static bool SaveLevelProgressToDisk(Editor editor, string? filePath = null)
+	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
 	{
 		Debug.Assert(IsLevelProgressRegistered(editor.LevelName));
 		filePath ??= editor.ProgressFilePath;
@@ -142,7 +142,7 @@ public static class SaveManager
 		return true;
 	}
 
-	public static bool LoadLevelProgressFromDisk(Editor editor, string? filePath = null)
+	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
 	{
 		Debug.Assert(IsLevelProgressRegistered(editor.LevelName));
 		filePath ??= editor.ProgressFilePath;
@@ -191,7 +191,7 @@ public static class SaveManager
 	#endregion .Level Progress
 	#region .Internal Levels
 
-	public static bool SaveInternalLevelToDisk(Editor editor, string? filePath = null)
+	public static bool SaveInternalLevelToDisk(LevelEditor editor, string? filePath = null)
 	{
 		filePath ??= editor.LevelFilePath;
 		Debug.PrintInfo($"Saving internal level to '{filePath}'...");
@@ -214,7 +214,7 @@ public static class SaveManager
 	/// <summary>
 	/// Editor must be inside the tree and fully initialized before you call this!<br/>
 	/// </summary>
-	public static bool LoadInternalLevelFromDisk(Editor editor, string? filePath = null)
+	public static bool LoadInternalLevelFromDisk(LevelEditor editor, string? filePath = null)
 	{
 		filePath ??= editor.LevelFilePath;
 

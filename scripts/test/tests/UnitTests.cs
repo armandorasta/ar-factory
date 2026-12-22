@@ -4,16 +4,17 @@ using System.Threading.Tasks.Sources;
 using Godot;
 
 namespace ArFactory.Tests;
+
 using static ArTest.Asserts;
 
 public class UnitTests : ArTest.TestSuit
 {
-	public Editor Lvl = null!;
+	public LevelEditor Lvl = null!;
 	public WorldPanel World => Lvl.World;
 
 	public override void BeforeAll()
 	{
-		Lvl = Editor.Instantiate();
+		Lvl = LevelEditor.Instantiate();
 		AddNode(Lvl);
 		Lvl.Simy.Clock.SetTickRate(300);
 	}
@@ -36,41 +37,42 @@ public class UnitTests : ArTest.TestSuit
 		Lvl.QueueFree();
 	}
 
-	[ArTest.Test] public void TestCanFitIn()
-	{		
+	[ArTest.Test]
+	public void TestCanFitIn()
+	{
 		// 1. Empty World.
 		// One block.
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.North));
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.East));	
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.South));	
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.East));
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.South));
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, Vector2I.One, Direction.West));
 		// 2x1
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.North));
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.East));	
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.South));	
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.East));
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.South));
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(2, 1), Direction.West));
 		// 4x4
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.North));
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.East));	
-		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.South));	
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.East));
+		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.South));
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(4, 4), Direction.West));
 
 		// 2. Something in the way
 		World.AddEmptyTile(Vector2I.One);
 		// One block.
 		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.North));
-		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.East));	
-		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.South));	
+		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.East));
+		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.South));
 		AssertFalse(Unit.CanFitIn(World, Vector2I.One, Vector2I.One, Direction.West));
 		// 2x1
 		AssertFalse(Unit.CanFitIn(World, new(1, 0), new(2, 1), Direction.North));
-		AssertFalse(Unit.CanFitIn(World, new(0, 1), new(2, 1), Direction.East));	
-		AssertFalse(Unit.CanFitIn(World, new(1, 0), new(2, 1), Direction.South));	
+		AssertFalse(Unit.CanFitIn(World, new(0, 1), new(2, 1), Direction.East));
+		AssertFalse(Unit.CanFitIn(World, new(1, 0), new(2, 1), Direction.South));
 		AssertFalse(Unit.CanFitIn(World, new(0, 1), new(2, 1), Direction.West));
 		// 4x4
 		AssertFalse(Unit.CanFitIn(World, new(0, 0), new(4, 4), Direction.North));
-		AssertFalse(Unit.CanFitIn(World, new(1, 0), new(4, 4), Direction.East));	
-		AssertFalse(Unit.CanFitIn(World, new(0, 1), new(4, 4), Direction.South));	
+		AssertFalse(Unit.CanFitIn(World, new(1, 0), new(4, 4), Direction.East));
+		AssertFalse(Unit.CanFitIn(World, new(0, 1), new(4, 4), Direction.South));
 		AssertFalse(Unit.CanFitIn(World, new(1, 1), new(4, 4), Direction.West));
 		World.DeleteTile(Vector2I.One);
 
@@ -81,10 +83,10 @@ public class UnitTests : ArTest.TestSuit
 		AssertFalse(Unit.CanFitIn(World, 1000 * Vector2I.One, new(3, 1), Direction.South));
 		AssertFalse(Unit.CanFitIn(World, 1000 * Vector2I.One, new(3, 1), Direction.West));
 		// Negative
-		AssertFalse(Unit.CanFitIn(World, -1   * Vector2I.One, new(3, 1), Direction.North));
-		AssertFalse(Unit.CanFitIn(World, -1   * Vector2I.One, new(3, 1), Direction.East));
-		AssertFalse(Unit.CanFitIn(World, -1   * Vector2I.One, new(3, 1), Direction.South));
-		AssertFalse(Unit.CanFitIn(World, -1   * Vector2I.One, new(3, 1), Direction.West));
+		AssertFalse(Unit.CanFitIn(World, -1 * Vector2I.One, new(3, 1), Direction.North));
+		AssertFalse(Unit.CanFitIn(World, -1 * Vector2I.One, new(3, 1), Direction.East));
+		AssertFalse(Unit.CanFitIn(World, -1 * Vector2I.One, new(3, 1), Direction.South));
+		AssertFalse(Unit.CanFitIn(World, -1 * Vector2I.One, new(3, 1), Direction.West));
 		// Clipping out of bounds
 		AssertFalse(Unit.CanFitIn(World, Vector2I.Zero, new(1000, 1), Direction.East));
 		AssertFalse(Unit.CanFitIn(World, Vector2I.Zero, new(1, 1000), Direction.North));
@@ -115,7 +117,8 @@ public class UnitTests : ArTest.TestSuit
 		AssertTrue(Unit.CanFitIn(World, Vector2I.Zero, new(1, 2), Direction.South));
 	}
 
-	[ArTest.Test] public async Task TestPlatform_vanilla()
+	[ArTest.Test]
+	public async Task TestPlatform_vanilla()
 	{
 		var platLeft = World.AddEmptyTile(new Vector2I(2, 4));
 		var platRight = World.AddEmptyTile(new Vector2I(3, 4));
@@ -123,18 +126,18 @@ public class UnitTests : ArTest.TestSuit
 
 		using (Lvl.Simy.StartAndPause())
 		{
-			injy.PendFullSequence([[ new CmdSpawn(platLeft, 9) ]]);
+			injy.PendFullSequence([[new CmdSpawn(platLeft, 9)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(platLeft.HasItem());
 			AssertEq(platLeft.Item.Value, 9);
-			
-			injy.PendFullSequence([[ new CmdSlide(platLeft, Direction.East) ]]);
+
+			injy.PendFullSequence([[new CmdSlide(platLeft, Direction.East)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(platLeft.HasItem());
 			AssertTrue(platRight.HasItem());
 			AssertEq(platRight.Item.Value, 9);
 
-			injy.PendFullSequence([[ new CmdSlide(platRight, Direction.West) ]]);
+			injy.PendFullSequence([[new CmdSlide(platRight, Direction.West)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(platLeft.HasItem());
 			AssertFalse(platRight.HasItem());
@@ -142,7 +145,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSupplier_tick_rate()
+	[ArTest.Test]
+	public async Task TestSupplier_tick_rate()
 	{
 		var supp = Lvl.UniMan.PlaceSupplier(Vector2I.Zero, Direction.East, 3, [237, 68, 236]);
 		var tl1 = World.AddEmptyTile(new Vector2I(1, 0));
@@ -162,7 +166,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertTrue(tl1.HasItem());
 			AssertFalse(tl1.Item.IsMidAnimation());
 			tl1.DestroyItem();
-		
+
 			await Lvl.Simy.TickOnceAsync(); // Tick 3 processed
 			AssertFalse(tl1.HasItem());
 			await Lvl.Simy.TickOnceAsync(); // Tick 4 processed
@@ -176,7 +180,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertTrue(tl1.HasItem());
 			AssertFalse(tl1.Item.IsMidAnimation());
 			tl1.DestroyItem();
-		
+
 			await Lvl.Simy.TickOnceAsync(); // Tick 6 processed
 			AssertFalse(tl1.HasItem());
 			await Lvl.Simy.TickOnceAsync(); // Tick 7 processed
@@ -190,13 +194,14 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSupplier_different_direction()
+	[ArTest.Test]
+	public async Task TestSupplier_different_direction()
 	{
 		World.Clear();
 		var supp = Lvl.UniMan.PlaceSupplier(Vector2I.One, Direction.East, 1, [261, 296]);
 		var tl1 = World.AddEmptyTile(supp.GLocation + supp.Dir.ToGrid());
 		AssertTrue(World.HasTileOn(supp.GLocation));
-		
+
 		using (Lvl.Simy.StartAndPause())
 		{
 			await Lvl.Simy.TickOnceAsync();
@@ -206,7 +211,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSupplier_clogged()
+	[ArTest.Test]
+	public async Task TestSupplier_clogged()
 	{
 		var supp = Lvl.UniMan.PlaceSupplier(Vector2I.One, Direction.East, 2, [261, 296]);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -242,14 +248,15 @@ public class UnitTests : ArTest.TestSuit
 			AssertEq(tlNearby.Item.Value, 296);
 
 			AssertTrue(tlFar.HasItem());
-			AssertTrue(tlFar.Item.IsMidAnimation());			
+			AssertTrue(tlFar.Item.IsMidAnimation());
 			AssertEq(tlFar.Item.Value, 261);
 
 			AssertTrue(supp.IsDoneWithInputSeq());
 		}
 	}
 
-	[ArTest.Test] public async Task TestSupplier_missing_connections()
+	[ArTest.Test]
+	public async Task TestSupplier_missing_connections()
 	{
 		var supp = Lvl.UniMan.PlaceSupplier(Vector2I.One, Direction.East, 2, [854, 743, -374]);
 		var tlSupp = supp.GetTile(Vector2I.Zero);
@@ -280,7 +287,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSupplier_restart()
+	[ArTest.Test]
+	public async Task TestSupplier_restart()
 	{
 		var supp = Lvl.UniMan.PlaceSupplier(Vector2I.One, Direction.East, 2, [854, 743, -374]);
 		var tlNearby = World.AddEmptyTile(supp.GLocation + supp.Dir.ToGrid());
@@ -301,7 +309,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertEq(tlNearby.Item.Value, 854);
 			await Lvl.Simy.EndTickAsync();
 			tlNearby.DestroyItem();
-			
+
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Second item slides out
 			AssertTrue(tlNearby.HasItem());
@@ -331,7 +339,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSlider_all_directions()
+	[ArTest.Test]
+	public async Task TestSlider_all_directions()
 	{
 		var slid = Lvl.UniMan.PlaceSlider(new Vector2I(3, 4), Direction.North);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -345,7 +354,7 @@ public class UnitTests : ArTest.TestSuit
 		{
 			// From south
 			World.SpawnItem(tlSouth, -511);
-			injy.PendFullSequence([[ new CmdSlide(tlSouth, Direction.North) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlSouth, Direction.North)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(slid.OnlyTile.HasItem());
 			AssertTrue(slid.OnlyTile.Item.IsMidAnimation());
@@ -364,7 +373,7 @@ public class UnitTests : ArTest.TestSuit
 
 			// From east
 			World.SpawnItem(tlEast, 635);
-			injy.PendFullSequence([[ new CmdSlide(tlEast, Direction.West) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlEast, Direction.West)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(slid.OnlyTile.HasItem());
 			AssertTrue(slid.OnlyTile.Item.IsMidAnimation());
@@ -383,7 +392,7 @@ public class UnitTests : ArTest.TestSuit
 
 			// From west
 			World.SpawnItem(tlWest, 999);
-			injy.PendFullSequence([[ new CmdSlide(tlWest, Direction.East) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlWest, Direction.East)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertTrue(slid.OnlyTile.HasItem());
 			AssertTrue(slid.OnlyTile.Item.IsMidAnimation());
@@ -402,7 +411,7 @@ public class UnitTests : ArTest.TestSuit
 
 			// From north (will be stuck forever)
 			World.SpawnItem(tlNorth, 638);
-			injy.PendFullSequence([[ new CmdSlide(tlNorth, Direction.South) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlNorth, Direction.South)]]);
 			await Lvl.Simy.TickOnceAsync();
 			AssertFalse(slid.OnlyTile.HasItem());
 			AssertTrue(tlNorth.HasItem());
@@ -412,7 +421,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSlider_tick_sync()
+	[ArTest.Test]
+	public async Task TestSlider_tick_sync()
 	{
 		var slid = Lvl.UniMan.PlaceSlider(new Vector2I(3, 4), Direction.West, 3);
 
@@ -438,12 +448,12 @@ public class UnitTests : ArTest.TestSuit
 			tlDest.DestroyItem();
 
 			await Lvl.Simy.TickOnceAsync();
-		
+
 			World.SpawnItem(slid.OnlyTile, -804);
 			await Lvl.Simy.TickOnceAsync(); // Should still move the tick after this one.
 			AssertTrue(slid.OnlyTile.HasItem());
 			AssertFalse(slid.OnlyTile.Item.IsMidAnimation());
-		
+
 			await Lvl.Simy.TickOnceAsync(); // Moves
 			AssertFalse(slid.OnlyTile.HasItem());
 			AssertTrue(tlDest.HasItem());
@@ -455,7 +465,7 @@ public class UnitTests : ArTest.TestSuit
 
 			await Lvl.Simy.TickOnceAsync();
 			await Lvl.Simy.TickOnceAsync();
-		
+
 			World.SpawnItem(slid.OnlyTile, 982); // Should move next tick right away.
 			await Lvl.Simy.TickOnceAsync(); // Moves
 			AssertFalse(slid.OnlyTile.HasItem());
@@ -465,7 +475,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestSlider_no_dest_tile()
+	[ArTest.Test]
+	public async Task TestSlider_no_dest_tile()
 	{
 		var slid = Lvl.UniMan.PlaceSlider(new Vector2I(3, 4), Direction.West, 3);
 
@@ -479,7 +490,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestLocking_using_slider()
+	[ArTest.Test]
+	public async Task TestLocking_using_slider()
 	{
 		// Semantics for the time being:
 		// - Locked units still allow items in.
@@ -488,14 +500,14 @@ public class UnitTests : ArTest.TestSuit
 
 		var slid = Lvl.UniMan.PlaceSlider(new Vector2I(2, 1), Direction.East, 2);
 		var injy = Lvl.UniMan.PlaceInjector();
-		
+
 		var tlIn = World.AddEmptyTile(slid.GLocation + slid.Dir.Invert().ToGrid());
 		var tlOut = World.AddEmptyTile(slid.GLocation + slid.Dir.ToGrid());
 
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, -103);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, slid.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, slid.Dir)]]);
 			slid.Lock(); // Should not crash
 			AssertTrue(slid.IsLocked());
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
@@ -521,7 +533,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestUpdater()
+	[ArTest.Test]
+	public async Task TestUpdater()
 	{
 		// I am not gonna test all the update types and just provide a gaurantee of translating to UnaryOperation.
 
@@ -534,7 +547,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, 402);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, upd.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, upd.Dir)]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Slides in and updater starts counting ticks.
 			AssertFalse(tlOut.HasItem());
@@ -547,7 +560,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestUpdater_clogged()
+	[ArTest.Test]
+	public async Task TestUpdater_clogged()
 	{
 		var upd = Lvl.UniMan.PlaceUpdater(new Vector2I(3, 4), Direction.East, 2, UNUpdater.UpdateType.Increment);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -556,8 +570,8 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, 142);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, upd.Dir) ]]);
-			
+			injy.PendFullSequence([[new CmdSlide(tlIn, upd.Dir)]]);
+
 			await Lvl.Simy.TickOnceAsync(); // Slides in and updater starts counting ticks.
 			await Lvl.Simy.TickOnceAsync(); // 1
 			await Lvl.Simy.TickOnceAsync(); // 2, would slide out if there was a way.
@@ -573,7 +587,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestBin()
+	[ArTest.Test]
+	public async Task TestBin()
 	{
 		var bin = Lvl.UniMan.PlaceBin(new Vector2I(3, 4));
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -587,7 +602,7 @@ public class UnitTests : ArTest.TestSuit
 		{
 			// From north
 			var it = World.SpawnItem(tlNorth, 575)!;
-			injy.PendFullSequence([[ new CmdSlide(tlNorth, Direction.South) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlNorth, Direction.South)]]);
 			await Lvl.Simy.TickOnceAsync(); // Slides in
 			AssertTrue(GodotObject.IsInstanceValid(it));
 			await Lvl.Simy.EndTickAsync();
@@ -595,10 +610,10 @@ public class UnitTests : ArTest.TestSuit
 			await Lvl.Simy.TickOnceAsync(); // Gets bombed
 			AssertTrue(it.IsQueuedForDeletion());
 			AssertFalse(bin.OnlyTile.IsReserved());
-			
+
 			// From east
 			it = World.SpawnItem(tlEast, -241)!;
-			injy.PendFullSequence([[ new CmdSlide(tlEast, Direction.West) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlEast, Direction.West)]]);
 			await Lvl.Simy.TickOnceAsync(); // Slides in
 			AssertTrue(GodotObject.IsInstanceValid(it));
 			await Lvl.Simy.EndTickAsync();
@@ -609,7 +624,7 @@ public class UnitTests : ArTest.TestSuit
 
 			// From south
 			it = World.SpawnItem(tlSouth, -511)!;
-			injy.PendFullSequence([[ new CmdSlide(tlSouth, Direction.North) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlSouth, Direction.North)]]);
 			await Lvl.Simy.TickOnceAsync(); // Slides in
 			AssertTrue(GodotObject.IsInstanceValid(it));
 			await Lvl.Simy.EndTickAsync();
@@ -620,7 +635,7 @@ public class UnitTests : ArTest.TestSuit
 
 			// From west
 			it = World.SpawnItem(tlWest, 628)!;
-			injy.PendFullSequence([[ new CmdSlide(tlWest, Direction.East) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlWest, Direction.East)]]);
 			await Lvl.Simy.TickOnceAsync(); // Slides in
 			AssertTrue(GodotObject.IsInstanceValid(it));
 			await Lvl.Simy.EndTickAsync();
@@ -631,7 +646,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestBranch_vanilla()
+	[ArTest.Test]
+	public async Task TestBranch_vanilla()
 	{
 		// For now I am only planning on allowing the value zero.
 		var bra = Lvl.UniMan.PlaceBranch(new Vector2I(1, 2), Direction.East, 1, CmdIf.CheckType.Greater, 0);
@@ -645,13 +661,13 @@ public class UnitTests : ArTest.TestSuit
 		{
 			// When the check returns true
 			var positiveIt = World.SpawnItem(tlIn, 535)!;
-			injy.PendFullSequence([[ new CmdSlide(tlIn, bra.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, bra.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in.
 			AssertFalse(tlIn.HasItem());
 			AssertTrue(positiveIt.IsMidAnimation());
 			await Lvl.Simy.EndTickAsync();
 			AssertFalse(injy.HasPendingCmds());
-			
+
 			await Lvl.Simy.TickOnceAsync(); // Item pops out of the true tile
 			AssertFalse(tlFalse.HasItem());
 			AssertTrue(tlTrue.HasItem());
@@ -664,13 +680,13 @@ public class UnitTests : ArTest.TestSuit
 
 			// When the check returns false
 			var negativeIt = World.SpawnItem(tlIn, -312)!;
-			injy.PendFullSequence([[ new CmdSlide(tlIn, bra.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, bra.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in.
 			AssertFalse(tlIn.HasItem());
 			AssertTrue(negativeIt.IsMidAnimation());
 			await Lvl.Simy.EndTickAsync();
 			AssertFalse(injy.HasPendingCmds());
-			
+
 			await Lvl.Simy.TickOnceAsync(); // Item pops out of the false tile
 			AssertFalse(tlTrue.HasItem());
 			AssertTrue(tlFalse.HasItem());
@@ -683,7 +699,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestBranch_clogged()
+	[ArTest.Test]
+	public async Task TestBranch_clogged()
 	{
 		// For now I am only planning on allowing the value zero.
 		var bra = Lvl.UniMan.PlaceBranch(new Vector2I(1, 2), Direction.East, 1, CmdIf.CheckType.Greater, 0);
@@ -701,13 +718,13 @@ public class UnitTests : ArTest.TestSuit
 
 			// When the check returns true
 			var positiveIt = World.SpawnItem(tlIn, 535)!;
-			injy.PendFullSequence([[ new CmdSlide(tlIn, bra.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, bra.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in.
 			await Lvl.Simy.EndTickAsync();
 			AssertFalse(injy.HasPendingCmds());
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			tlTrue.DestroyItem();
-			
+
 			await Lvl.Simy.TickOnceAsync(); // Item pops out of the true tile
 			AssertTrue(tlTrue.HasItem());
 			AssertTrue(tlTrue.Item.IsMidAnimation());
@@ -717,13 +734,13 @@ public class UnitTests : ArTest.TestSuit
 
 			// When the check returns false
 			var negativeIt = World.SpawnItem(tlIn, -312)!;
-			injy.PendFullSequence([[ new CmdSlide(tlIn, bra.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, bra.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in.
 			await Lvl.Simy.EndTickAsync();
 			AssertFalse(injy.HasPendingCmds());
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			tlFalse.DestroyItem();
-			
+
 			await Lvl.Simy.TickOnceAsync(); // Item pops out of the false tile
 			AssertTrue(tlTrue.HasItem()); // From last time, need to make sure it doesn't get deleted somehow.
 			AssertTrue(tlFalse.HasItem());
@@ -731,7 +748,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestDemander_all_values_correct()
+	[ArTest.Test]
+	public async Task TestDemander_all_values_correct()
 	{
 		var dem = Lvl.UniMan.PlaceDemander(new Vector2I(3, 4), Direction.West, [655, 282, -279]);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -740,7 +758,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, 655);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -751,7 +769,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertFalse(dem.InTile.HasItem());
 
 			World.SpawnItem(tlIn, 282);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -762,7 +780,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertFalse(dem.InTile.HasItem());
 
 			World.SpawnItem(tlIn, -279);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -773,7 +791,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestDemander_incorrect_value_and_restart()
+	[ArTest.Test]
+	public async Task TestDemander_incorrect_value_and_restart()
 	{
 		var dem = Lvl.UniMan.PlaceDemander(new Vector2I(3, 4), Direction.West, [-76, -797]);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -782,7 +801,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, -76);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -793,7 +812,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertFalse(dem.InTile.HasItem());
 
 			World.SpawnItem(tlIn, -1);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in (incorrect)
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -806,7 +825,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause()) // Restart
 		{
 			World.SpawnItem(tlIn, -76);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -817,7 +836,7 @@ public class UnitTests : ArTest.TestSuit
 			AssertFalse(dem.InTile.HasItem());
 
 			World.SpawnItem(tlIn, -797);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, dem.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, dem.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			AssertFalse(Lvl.Simy.IsHalted());
@@ -828,7 +847,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCombiner_vanilla()
+	[ArTest.Test]
+	public async Task TestCombiner_vanilla()
 	{
 		var combi = Lvl.UniMan.PlaceCombiner(new Vector2I(2, 4), Direction.East, 2, BinaryOperation.Add);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -853,7 +873,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCombiner_clogged()
+	[ArTest.Test]
+	public async Task TestCombiner_clogged()
 	{
 		var combi = Lvl.UniMan.PlaceCombiner(new Vector2I(2, 4), Direction.East, 2, BinaryOperation.Add);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -885,7 +906,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCombiner_missing_output_connection()
+	[ArTest.Test]
+	public async Task TestCombiner_missing_output_connection()
 	{
 		var combi = Lvl.UniMan.PlaceCombiner(new Vector2I(2, 4), Direction.East, 2, BinaryOperation.Add);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -911,7 +933,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCloner_vanilla()
+	[ArTest.Test]
+	public async Task TestCloner_vanilla()
 	{
 		var clo = Lvl.UniMan.PlaceCloner(new Vector2I(1, 4), Direction.East, 2);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -923,7 +946,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, 508);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Two items slide out \_(0_0)_/
@@ -934,7 +957,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCloner_clogged()
+	[ArTest.Test]
+	public async Task TestCloner_clogged()
 	{
 		var clo = Lvl.UniMan.PlaceCloner(new Vector2I(1, 4), Direction.East, 2);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -948,7 +972,7 @@ public class UnitTests : ArTest.TestSuit
 			World.SpawnItem(tlIn, 508);
 			World.SpawnItem(tlOut0, 964); // In the way
 			World.SpawnItem(tlOut1, 212); // In the way
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Clogged
@@ -956,7 +980,7 @@ public class UnitTests : ArTest.TestSuit
 			await Lvl.Simy.TickOnceAsync(); // Clogged
 			await Lvl.Simy.TickOnceAsync(); // Clogged
 			await Lvl.Simy.TickOnceAsync(); // Clogged
-			
+
 			tlOut0.DestroyItem();
 			await Lvl.Simy.TickOnceAsync(); // Item slides out of out0
 			AssertTrue(tlOut0.HasItem());
@@ -966,13 +990,13 @@ public class UnitTests : ArTest.TestSuit
 			await Lvl.Simy.TickOnceAsync(); // Item slides out of out1
 			AssertTrue(tlOut1.HasItem());
 			AssertEq(tlOut0.Item.Value, 508);
-			
+
 			await Lvl.Simy.EndTickAsync();
 			tlOut0.DestroyItem();
 			tlOut1.DestroyItem();
 			World.SpawnItem(tlIn, -900);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
-			
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
+
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // 2 pop out baby
@@ -983,7 +1007,8 @@ public class UnitTests : ArTest.TestSuit
 		}
 	}
 
-	[ArTest.Test] public async Task TestCloner_missing_output_connections()
+	[ArTest.Test]
+	public async Task TestCloner_missing_output_connections()
 	{
 		var clo = Lvl.UniMan.PlaceCloner(new Vector2I(1, 4), Direction.East, 2);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -992,7 +1017,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			World.SpawnItem(tlIn, 508);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Clogged, or straight up disabled.
@@ -1007,7 +1032,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause()) // One output connected, other one missing
 		{
 			World.SpawnItem(tlIn, 508);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Should slide out anyway
@@ -1020,7 +1045,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause()) // The other output this time.
 		{
 			World.SpawnItem(tlIn, 508);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, clo.Dir) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, clo.Dir)]]);
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // Nothing happens
 			await Lvl.Simy.TickOnceAsync(); // Should slide out anyway
@@ -1030,7 +1055,8 @@ public class UnitTests : ArTest.TestSuit
 	}
 
 	[ArTest.Ignore]
-	[ArTest.Test] public async Task TestTeleporter_vanilla()
+	[ArTest.Test]
+	public async Task TestTeleporter_vanilla()
 	{
 		var teleIn = Lvl.UniMan.PlaceTeleInput(new Vector2I(2, 1), Direction.West, 1);
 		var teleOut = Lvl.UniMan.PlaceTeleOutput(new Vector2I(5, 1), Direction.East, 2);
@@ -1047,7 +1073,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			var it = World.SpawnItem(tlIn, -410);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, teleIn.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, teleIn.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // 1...
@@ -1060,7 +1086,8 @@ public class UnitTests : ArTest.TestSuit
 	}
 
 	[ArTest.Ignore]
-	[ArTest.Test] public async Task TestTeleporter_lone_input()
+	[ArTest.Test]
+	public async Task TestTeleporter_lone_input()
 	{
 		var teleIn = Lvl.UniMan.PlaceTeleInput(new Vector2I(2, 1), Direction.West, 1);
 		var injy = Lvl.UniMan.PlaceInjector();
@@ -1070,7 +1097,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause())
 		{
 			var it = World.SpawnItem(tlIn, 189);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, teleIn.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, teleIn.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // And never leaves...
@@ -1090,7 +1117,7 @@ public class UnitTests : ArTest.TestSuit
 		using (Lvl.Simy.StartAndPause()) // Double checking...
 		{
 			var it = World.SpawnItem(tlIn, -457);
-			injy.PendFullSequence([[ new CmdSlide(tlIn, teleIn.Dir.Invert()) ]]);
+			injy.PendFullSequence([[new CmdSlide(tlIn, teleIn.Dir.Invert())]]);
 
 			await Lvl.Simy.TickOnceAsync(); // Item slides in
 			await Lvl.Simy.TickOnceAsync(); // And never leaves...
