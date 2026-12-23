@@ -53,7 +53,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	// }
 	private void OnPressed()
 	{
-		SceneManager.MoveToEditingExistingInternalLevel(GetTree(), LevelName);
+		SceneManager.MoveToEditingExistingInternalLevel(LevelName);
 	}
 
 	private void SetLevelName(string newName)

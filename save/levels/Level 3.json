@@ -1,0 +1,83 @@
+{
+  "Hash": "6D6763954B672A87",
+  "Version": 1,
+  "Name": "Level 3",
+  "IsVerified": true,
+  "AvailableUnits": [
+    7,
+    9
+  ],
+  "UnitRestrs": [
+    {
+      "Item1": {
+        "X": 5,
+        "Y": 6
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    },
+    {
+      "Item1": {
+        "X": 1,
+        "Y": 8
+      },
+      "Item2": {
+        "CanDelete": false,
+        "CanMove": false
+      }
+    }
+  ],
+  "WorldElem": {
+    "Dimensions": {
+      "X": 15,
+      "Y": 10
+    }
+  },
+  "UniManElem": {
+    "Units": [
+      {
+        "TypeName": "UNSupplier",
+        "Elem": {
+          "Sequence": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "GL": {
+            "X": 1,
+            "Y": 8
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      },
+      {
+        "TypeName": "UNDemander",
+        "Elem": {
+          "Sequence": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12
+          ],
+          "GL": {
+            "X": 5,
+            "Y": 6
+          },
+          "Dir": 1,
+          "Rate": 1,
+          "IsLocked": false
+        }
+      }
+    ],
+    "Extensions": []
+  }
+}

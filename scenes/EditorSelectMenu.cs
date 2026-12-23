@@ -51,7 +51,7 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void OnBackButt_Pressed()
 	{
-		SceneManager.MoveToMainMenu(GetTree());
+		SceneManager.MoveToMainMenu();
 	}
 
 	private void OnAddButt_Pressed()
@@ -67,14 +67,14 @@ public partial class EditorSelectMenu : Godot.Control
 		var lvPath = PathManager.InternalLevelNameToPath(lvName);
 		Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
 
-		SaveManager.DeleteInternalLevel(lvName);
-		SaveManager.SaveStaticRegistryToDisk();
+		SaveManager.StatReg.Delete(lvName);
+		SaveManager.StatReg.SaveToDisk();
 
 		// This way if we add a level with the same name, it doesn't magically get this progress.
-		if (SaveManager.IsLevelProgressRegistered(lvName))
+		if (SaveManager.DynReg.HasLevelProgress(lvName))
 		{
-			SaveManager.DeleteLevelProgress(lvName);
-			SaveManager.SaveDynamicRegistryToDisk();
+			SaveManager.DynReg.DeleteLevelProgress(lvName);
+			SaveManager.DynReg.SaveToDisk();
 		}
 	}
 
@@ -88,7 +88,7 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void LoadFromDisk()
 	{
-		foreach (var lv in SaveManager.GetInternalLevelEditHeadersIter())
+		foreach (var lv in SaveManager.StatReg.GetEditHeadersIter())
 		{
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);

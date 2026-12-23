@@ -26,15 +26,19 @@ public partial class MainMenu : Godot.Control
 			Debug.Init(GetTree());
 			Debug.Level = Debug.DebugLevel.Verbose;
 		}
+		if (!SceneManager.IsInitialized())
+		{
+			SceneManager.Init(GetTree());
+		}
 #if TEST
 		// Otherwise you get that error with parent busy adding and removing children and stuff...
-		Callable.From(() => SceneManager.MoveToTestHandlerScene(GetTree()))
+		Callable.From(() => SceneManager.MoveToTestHandlerScene())
 			.CallDeferred();
 #endif // .TEST
 
-		EditButt.Pressed += () => SceneManager.MoveToEditorSelectMenu(GetTree());
-		PlayButt.Pressed += () => SceneManager.MoveToPlaySelectMenu(GetTree());
-		QuitButt.Pressed += () => SceneManager.QuitGame(GetTree());
+		EditButt.Pressed += () => SceneManager.MoveToEditorSelectMenu();
+		PlayButt.Pressed += () => SceneManager.MoveToPlaySelectMenu();
+		QuitButt.Pressed += () => SceneManager.QuitGame();
 
 		SaveManager.LoadEverything();
 	}

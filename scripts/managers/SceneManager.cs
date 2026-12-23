@@ -6,6 +6,11 @@ namespace ArFactory;
 
 public static class SceneManager
 {
+	private static SceneTree? ms_Tree;
+	private static SceneTree Tree => ms_Tree ?? throw new InvalidProgramException("SceneManager.Init was not called");
+	public static bool IsInitialized() => ms_Tree is not null;
+	public static void Init(SceneTree tree) => ms_Tree = tree;
+
 	#region .Scenes
 
 	public static readonly Godot.PackedScene EditorScene =
@@ -30,63 +35,67 @@ public static class SceneManager
 	#endregion .Scenes
 	#region .Transitions
 
-	public static void QuitGame(Godot.SceneTree tree)
+	public static void QuitGame()
 	{
-		tree.Quit();
+		Tree.Quit();
 	}
 
-	public static void MoveToMainMenu(Godot.SceneTree tree)
+	public static void MoveToMainMenu()
 	{
-		tree.ChangeSceneToPacked(MainMenuScene);
+		Tree.ChangeSceneToPacked(MainMenuScene);
 	}
 
-	public static void MoveToEditorSelectMenu(Godot.SceneTree tree)
+	public static void MoveToEditorSelectMenu()
 	{
-		tree.ChangeSceneToPacked(EditorSelectMenuScene);
+		Tree.ChangeSceneToPacked(EditorSelectMenuScene);
 	}
 
-	public static void MoveToPlaySelectMenu(Godot.SceneTree tree)
+	public static void MoveToPlaySelectMenu()
 	{
-		tree.ChangeSceneToPacked(PlaySelectMenuScene);
+		Tree.ChangeSceneToPacked(PlaySelectMenuScene);
 	}
 
-	public static void MoveToEditingNewInternalLevel(Godot.SceneTree tree, string lvName)
+	public static void MoveToEditingNewInternalLevel(string lvName)
 	{
 		var editor = LevelEditor.Instantiate();
-		ChangeSceneToNodeImmediately(tree, editor);
+		ChangeSceneToNodeImmediately(editor);
 		editor.SetupAfterReady(lvName, true);
 
-		SaveManager.RegisterInternalLevel(lvName);
-		SaveManager.SaveStaticRegistryToDisk();
+		SaveManager.StatReg.Register(lvName);
+		SaveManager.StatReg.SaveToDisk();
 		SaveManager.SaveInternalLevelToDisk(editor, editor.LevelFilePath);
 	}
 
-	public static bool MoveToEditingExistingInternalLevel(Godot.SceneTree tree, string lvName)
+	public static bool MoveToEditingExistingInternalLevel(string lvName)
 	{
-		var editor = TrySwitchingToEditor(tree, lvName);
-		if (editor is null) { return false; }
+		if (TrySwitchingToEditor(lvName) is not { } editor)
+		{
+			return false;
+		}
 
-		if (editor.IsVerified() != SaveManager.IsInternalLevelVerified(lvName))
+		if (editor.IsVerified() != SaveManager.StatReg.IsVerified(lvName))
 		{
 			// For levels added manually, we don't know wether the level is verified or not until we load the damn 
 			// thing.
 			// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
 			//       the level is verified or not.
-			SaveManager.SetInternalLevelVerified(lvName, editor.IsVerified());
-			SaveManager.SaveStaticRegistryToDisk();
+			SaveManager.StatReg.SetVerified(lvName, editor.IsVerified());
+			_ = SaveManager.StatReg.SaveToDisk();
 		}
 
 		return true;
 	}
 
-	public static bool MoveToPlayingLevel(Godot.SceneTree tree, string lvName)
+	public static bool MoveToPlayingLevel(string lvName)
 	{
-		var editor = TrySwitchingToEditor(tree, lvName);
-		if (editor is null) { return false; }
+		if (TrySwitchingToEditor(lvName) is not { } editor)
+		{
+			return false;
+		}
 
 		editor.SwitchToPlayInterface();
 
-		if (SaveManager.IsLevelProgressRegistered(lvName))
+		if (SaveManager.DynReg.HasLevelProgress(lvName))
 		{
 			if (!SaveManager.LoadLevelProgressFromDisk(editor))
 			{
@@ -96,14 +105,14 @@ public static class SceneManager
 				SaveManager.LoadInternalLevelFromDisk(editor);
 				_ = SaveManager.SaveLevelProgressToDisk(editor);
 
-				SaveManager.SetLevelPassed(lvName, false);
-				_ = SaveManager.SaveDynamicRegistryToDisk();
+				SaveManager.DynReg.SetPassed(lvName, false);
+				_ = SaveManager.StatReg.SaveToDisk();
 			}
 		}
 		else
 		{
-			SaveManager.RegisterLevelProgress(lvName);
-			_ = SaveManager.SaveDynamicRegistryToDisk();
+			SaveManager.DynReg.RegisterLevelProgress(lvName);
+			_ = SaveManager.StatReg.SaveToDisk();
 		}
 
 		return true;
@@ -113,30 +122,30 @@ public static class SceneManager
 	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
 	/// case there's nothing to edit...
 	/// </summary>
-	private static LevelEditor? TrySwitchingToEditor(SceneTree tree, string lvName)
+	private static LevelEditor? TrySwitchingToEditor(string lvName)
 	{
 		var editor = LevelEditor.Instantiate();
-		tree.Root.AddChild(editor);
+		Tree.Root.AddChild(editor);
 		editor.SetupAfterReady(lvName, true);
 		if (!SaveManager.LoadInternalLevelFromDisk(editor))
 		{
 			// As far as I can tell, this should be impossible now.
 			Debug.PrintError($"Couldn't load level from disk, cancelling scene switch to editor");
-			tree.Root.RemoveChild(editor);
+			Tree.Root.RemoveChild(editor);
 			editor.QueueFree();
 			return null;
 		}
 
-		tree.Root.RemoveChild(editor);
-		ChangeSceneToNodeImmediately(tree, editor);
+		Tree.Root.RemoveChild(editor);
+		ChangeSceneToNodeImmediately(editor);
 		return editor;
 	}
 
-	public static void MoveToTestHandlerScene(Godot.SceneTree tree)
+	public static void MoveToTestHandlerScene()
 	{
 		// No messages while testing please.
 		Debug.Level = Debug.DebugLevel.None;
-		tree.ChangeSceneToFile(PathManager.TestHandlerScenePath);
+		Tree.ChangeSceneToFile(PathManager.TestHandlerScenePath);
 	}
 
 	#endregion // .Transitions
@@ -147,25 +156,25 @@ public static class SceneManager
 	#endregion .Other
 	#region .Helpers
 
-	private static void ChangeSceneToNodeImmediately(Godot.SceneTree tree, Godot.Node sceneNode)
+	private static void ChangeSceneToNodeImmediately(Godot.Node sceneNode)
 	{
-		if (tree.CurrentScene is { } currScene)
+		if (Tree.CurrentScene is { } currScene)
 		{
 			currScene.GetParent()?.RemoveChild(currScene);
 			currScene.QueueFree();
 		}
-		tree.Root.AddChild(sceneNode);
-		tree.CurrentScene = sceneNode;
+		Tree.Root.AddChild(sceneNode);
+		Tree.CurrentScene = sceneNode;
 	}
 
-	private static void ChangeSceneToPackedImmediately(Godot.SceneTree tree, Godot.PackedScene newScene)
+	private static void ChangeSceneToPackedImmediately(Godot.PackedScene newScene)
 	{
-		ChangeSceneToNodeImmediately(tree, newScene.Instantiate());
+		ChangeSceneToNodeImmediately(newScene.Instantiate());
 	}
 
-	private static void ChangeSceneToFileImmediately(Godot.SceneTree tree, string filePath)
+	private static void ChangeSceneToFileImmediately(string filePath)
 	{
-		ChangeSceneToPackedImmediately(tree, GD.Load<Godot.PackedScene>(filePath));
+		ChangeSceneToPackedImmediately(GD.Load<Godot.PackedScene>(filePath));
 	}
 
 	#endregion // .Helpers

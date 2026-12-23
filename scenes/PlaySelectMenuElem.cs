@@ -37,7 +37,7 @@ public sealed partial class PlaySelectMenuElem : Godot.Button
 
 	private void OnPressed()
 	{
-		SceneManager.MoveToPlayingLevel(GetTree(), LevelName);
+		SceneManager.MoveToPlayingLevel(LevelName);
 	}
 
 	private void SetLevelName(string newName)

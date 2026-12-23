@@ -10,25 +10,11 @@ public partial class SelectionPanel : Godot.Panel
 	public static SelectionPanel Instantiate() =>
 		SceneManager.SelectionPanelScene.Instantiate<SelectionPanel>();
 
-
 	public WorldPanel World { get; private set; } = null!;
 
-	[Godot.Export] public Godot.Color NormalColor { get; set; } = Godot.Colors.DarkCyan;
-	[Godot.Export] public Godot.Color ErrorColor { get; set; } = Godot.Colors.DarkRed;
 	public Vector2I GL { get; private set; } = Vector2I.Zero;
 	public Vector2I Dimesions { get; private set; } = Vector2I.Zero;
-	public readonly List<Godot.Rect2> Rects = [];
-
 	private readonly List<Sprite2D> m_Sprites = [];
-
-	public override void _Draw()
-	{
-		foreach (var r in Rects)
-		{
-			DrawRect(r, new Color(1, 1, 0, 0.5f), filled: true);
-			DrawRect(r, Colors.Yellow, filled: false, width: 2f);
-		}
-	}
 
 	public void SetupAfterReady(WorldPanel world)
 	{
@@ -40,6 +26,11 @@ public partial class SelectionPanel : Godot.Panel
 		Modulate = Modulate with { A = 0.3f };
 
 		Hide();
+	}
+
+	private void SetColor(Godot.Color col)
+	{
+		GetStyleBox().BgColor = col;
 	}
 
 	public void ShowSprites() { foreach (var sp in m_Sprites) { sp.Show(); } }
@@ -85,12 +76,6 @@ public partial class SelectionPanel : Godot.Panel
 			AddChild(newSp);
 			m_Sprites.Add(newSp);
 		}
-	}
-
-	public void SetColorBasedOnValidity(bool bValid)
-	{
-		var styleBox = GetStyleBox();
-		styleBox.BgColor = bValid ? NormalColor : ErrorColor;
 	}
 
 	public void ClearSprites()

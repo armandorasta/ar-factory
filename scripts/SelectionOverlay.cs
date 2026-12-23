@@ -6,29 +6,50 @@ namespace ArFactory;
 
 public partial class SelectionOverlay : Godot.Node2D
 {
-	private readonly List<Godot.Rect2> m_Rects = [];
+	public readonly WorldPanel World;
+	public Vector2I GL { get; private set; } = Vector2I.Zero;
+	public Godot.Color NormalColor { get; set; } = Godot.Colors.DarkCyan;
+	public Godot.Color ErrorColor { get; set; } = Godot.Colors.DarkRed;
 
-	public SelectionOverlay()
+	private readonly List<Vector2I> m_GLs = [];
+	private Color m_CurrColor;
+
+	public SelectionOverlay(WorldPanel world)
 	{
+		World = world;
+		World.AddChild(this);
 		Hide();
-	}
-
-	public void SetSelection(IEnumerable<Unit> units)
-	{
-		m_Rects.Clear();
-		foreach (var u in units)
-		{
-			m_Rects.Add(new Rect2(u.Position, 100f * Vector2.One));
-		}
-		QueueRedraw();
 	}
 
 	public override void _Draw()
 	{
-		foreach (var r in m_Rects)
+		foreach (var v in m_GLs)
 		{
-			DrawRect(r, new Color(1, 1, 0, 0.15f), filled: true);        // soft fill
-			DrawRect(r, Colors.Yellow, filled: false, width: 2f);        // outline
+			var r = new Rect2(World.GridToWorld(v), World.CellSize);
+			DrawRect(r, new Color(1, 1, 0, 0.5f), filled: true);
+			DrawRect(r, Colors.Yellow, filled: false, width: 2f);
 		}
 	}
+
+	public void SetGL(Vector2I gloc)
+	{
+		var potGL = gloc.Clamp(Vector2I.Zero, World.Dimensions);
+		if (true || potGL != GL)
+		{
+			GL = potGL;
+			Position = World.GridToWorld(GL);
+		}
+	}
+
+	public void Clear() => m_GLs.Clear();
+	public void Add(Vector2I gloc)
+	{
+		Debug.Assert(!m_GLs.Contains(gloc));
+		m_GLs.Add(gloc);
+		QueueRedraw();
+	}
+
+	public void SetColor(Godot.Color col) => m_CurrColor = col;
+
+	public void SetColorBasedOnValidity(bool bValid) => SetColor(bValid ? NormalColor : ErrorColor);
 }

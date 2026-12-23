@@ -23,7 +23,7 @@ public partial class PlaySelectMenu : Godot.Control
 		this.BindNodesUsingReflection();
 		LoadFromDisk();
 
-		BackButt.Pressed += () => SceneManager.MoveToMainMenu(GetTree());
+		BackButt.Pressed += () => SceneManager.MoveToMainMenu();
 		DialPanel.Hide();
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
 		DialPanel.GuiInput += ev =>
@@ -47,7 +47,7 @@ public partial class PlaySelectMenu : Godot.Control
 
 	private void LoadFromDisk()
 	{
-		foreach (var lv in SaveManager.GetInternalLevelEditHeadersIter())
+		foreach (var lv in SaveManager.StatReg.GetEditHeadersIter())
 		{
 			if (lv.IsVerified)
 			{

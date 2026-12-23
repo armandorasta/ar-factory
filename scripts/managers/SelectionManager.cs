@@ -8,27 +8,41 @@ namespace ArFactory;
 
 public class SelectionManager
 {
+	public readonly LevelEditor Ed;
+	public WorldPanel World => Ed.World;
 	public readonly SelectionPanel SelePan;
-	public WorldPanel World => m_Editor.World;
+	public readonly SelectionOverlay Overlay;
 
 	public Vector2I SelectBeginGL { get; private set; } = new Vector2I(-1, -1);
 	public IReadOnlyCollection<Unit> SelectedUnits => m_SelectedUnits.AsReadOnly();
+	public IReadOnlyCollection<Unit> FilteredUnits => m_FilteredUnits.AsReadOnly();
 
-	private readonly LevelEditor m_Editor;
 	private readonly List<Unit> m_SelectedUnits = [];
+	private List<Unit> m_FilteredUnits = [];
+
 
 	public SelectionManager(LevelEditor editor)
 	{
-		this.m_Editor = editor;
+		this.Ed = editor;
+		Overlay = new(editor.World);
 
 		SelePan = SelectionPanel.Instantiate();
 		SelePan.SetupAfterReady(editor.World);
 	}
 
+	public void SetHighlightsVisibility(bool bVisible) => Overlay.Visible = bVisible;
+	public void ClearHighlights() => Overlay.Clear();
+	public void HighlightTile(Vector2I gloc) => Overlay.Add(gloc);
+
 	public void BeginRegionSelection()
 	{
-		Debug.Assert(SelectBeginGL is Vector2I(-1, -1),
-			"Called `BeginRegionSelection` more than once");
+		Debug.Assert(SelectBeginGL is Vector2I(-1, -1), "Called `BeginRegionSelection` more than once");
+
+		m_SelectedUnits.Clear();
+		m_FilteredUnits.Clear();
+		SelePan.Show();
+		ClearHighlights();
+
 		var mgloc = World.GetMouseGridLocation();
 		SelectBeginGL = mgloc;
 		// SelePan.ClearSprites();
@@ -40,14 +54,12 @@ public class SelectionManager
 
 	public void EndRegionSelection()
 	{
-		Debug.Assert(SelectBeginGL is not Vector2I(-1, -1),
-			"Called `EndRegionSelection` more than once");
-		Debug.PrintVerbose(
-			$"Selected area between {SelePan.GL} and {SelePan.GL + SelePan.Dimesions}");
+		Debug.Assert(SelectBeginGL is not Vector2I(-1, -1), "Called `EndRegionSelection` more than once");
+		Debug.PrintVerbose($"Selected area between {SelePan.GL} and {SelePan.GL + SelePan.Dimesions}");
 
 		SyncUnitsWithRegion();
 		SelectBeginGL = new Vector2I(-1, -1);
-		// SelePan.Hide();
+		SelePan.Hide();
 	}
 
 	public void ProcessFrameForRegionSelection(double _)
@@ -102,24 +114,65 @@ public class SelectionManager
 		// }
 	}
 
+	public bool IsUnitSelected(Unit u) => m_SelectedUnits.Contains(u);
+
+	public void AddUnitToSelection(Unit u)
+	{
+		Debug.Assert(!IsUnitSelected(u));
+		m_SelectedUnits.Add(u);
+		SyncHighlights();
+	}
+
+	public void FilterSelectedUnits(Func<Unit, bool> pred)
+	{
+		Debug.Assert(m_SelectedUnits.Count > 0);
+		m_FilteredUnits = [.. m_SelectedUnits.Where(pred)];
+		SyncHighlights();
+	}
+
+	public void FitRegion()
+	{
+		Debug.Assert(m_FilteredUnits.Count > 0);
+		var minVec = Vector2I.MaxValue;
+		var maxVec = Vector2I.MinValue;
+		foreach (var u in m_FilteredUnits)
+		{
+			minVec = minVec.Min(u.GLocation);
+			maxVec = maxVec.Max(u.GLocation);
+		}
+		SelePan.SetGL(minVec);
+		SelePan.SetDimensions(maxVec - minVec + Vector2I.One);
+		SyncHighlights();
+	}
+
+	private void SyncHighlights()
+	{
+		ClearHighlights();
+		foreach (var u in m_FilteredUnits)
+		{
+			HighlightTile(u.GLocation - SelePan.GL);
+		}
+	}
+
 	private void SyncUnitsWithRegion()
 	{
 		m_SelectedUnits.Clear();
 		var tl = SelePan.GL;
 		var bl = tl + SelePan.Dimesions;
-		SelePan.Rects.Clear();
 		for (var y = tl.Y; y < bl.Y; ++y)
 		{
 			for (var x = tl.X; x < bl.X; ++x)
 			{
-				if (m_Editor.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
+				if (Ed.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
 				{
-					// u.Deconstruct();
 					m_SelectedUnits.Add(u);
-					SelePan.Rects.Add(new Rect2(u.Position - SelePan.Position, 100f * Vector2.One));
 				}
 			}
 		}
-		SelePan.QueueRedraw();
+
+		if (m_SelectedUnits.Count > 0)
+		{
+			FilterSelectedUnits(_ => true);
+		}
 	}
 }

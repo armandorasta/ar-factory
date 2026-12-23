@@ -612,10 +612,16 @@ public partial class LevelEditor : Godot.Node2D
 		UpdateVerificationLabel();
 	}
 
-	public bool IsUnitRestricted(Unit u) => m_UnitRestrs.TryGetValue(u, out var r);
+	public bool IsUnitRestricted(Unit u, bool bConsiderMode = false) =>
+		(bConsiderMode && GetMode() is EditorMode.Making)
+		|| m_UnitRestrs.TryGetValue(u, out var r);
 	public UnitRestriction GetUnitRestrictions(Unit u) => m_UnitRestrs.TryGetValue(u, out var r) ? r : new();
-	public bool CanUnitBeMovedByUser(Unit u) => !m_UnitRestrs.TryGetValue(u, out var r) || r.CanMove;
-	public bool CanUnitBeDeletedByUser(Unit u) => !m_UnitRestrs.TryGetValue(u, out var r) || r.CanDelete;
+	public bool CanUnitBeMovedByUser(Unit u, bool bConsiderMode = false) =>
+		(bConsiderMode && GetMode() is EditorMode.Making)
+		|| !m_UnitRestrs.TryGetValue(u, out var r) || r.CanMove;
+	public bool CanUnitBeDeletedByUser(Unit u, bool bConsiderMode = false) =>
+		(bConsiderMode && GetMode() is EditorMode.Making)
+		|| !m_UnitRestrs.TryGetValue(u, out var r) || r.CanDelete;
 
 	public void SetUnitMovableByUser(Unit u, bool bMovable) =>
 		SetUnitRestrictions(u, new(CanMove: bMovable, CanDelete: CanUnitBeDeletedByUser(u)));
@@ -698,7 +704,7 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		return new()
 		{
-			Hash = SaveManager.GetInternalLevelHash(LevelName),
+			Hash = SaveManager.StatReg.GetHash(LevelName),
 			Version = SaveManager.CurrentVersion,
 			Name = LevelName,
 			IsPassed = IsVerified(),
@@ -717,7 +723,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void DeserializeProgressImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
-		if (data.Hash != SaveManager.GetInternalLevelHash(data.Name))
+		if (data.Hash != SaveManager.StatReg.GetHash(data.Name))
 		{
 			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
 			throw new JsonException("Hash mismatch, progress is of a different version of the level");
@@ -748,17 +754,17 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		Debug.Assert(GetMode() is EditorMode.Making);
 		if (!SaveManager.SaveInternalLevelToDisk(this)) { return false; }
-		SaveManager.SetInternalLevelVerified(LevelName, IsVerified());
-		SaveManager.SetInternalLevelHash(LevelName, ComputeHashFromState());
-		return SaveManager.SaveStaticRegistryToDisk();
+		SaveManager.StatReg.SetVerified(LevelName, IsVerified());
+		SaveManager.StatReg.SetHash(LevelName, ComputeHashFromState());
+		return SaveManager.StatReg.SaveToDisk();
 	}
 
 	private bool SaveProgress()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
 		if (!SaveManager.SaveLevelProgressToDisk(this)) { return false; }
-		SaveManager.SetLevelPassed(LevelName, IsVerified());
-		return SaveManager.SaveDynamicRegistryToDisk();
+		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
+		return SaveManager.DynReg.SaveToDisk();
 	}
 
 	#endregion // .Serialization
@@ -833,7 +839,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnTopMenuBar_Back()
 	{
 		Debug.Assert(GetMode() is EditorMode.Making);
-		SceneManager.MoveToEditorSelectMenu(GetTree());
+		SceneManager.MoveToEditorSelectMenu();
 	}
 
 	private void OnPlayButt_Pressed()
@@ -891,8 +897,8 @@ public partial class LevelEditor : Godot.Node2D
 		Debug.Assert(GetMode() is EditorMode.Solving);
 		_ = SaveManager.SaveLevelProgressToDisk(this);
 
-		SaveManager.SetLevelPassed(LevelName, IsVerified());
-		_ = SaveManager.SaveDynamicRegistryToDisk();
+		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
+		_ = SaveManager.DynReg.SaveToDisk();
 	}
 
 	private void OnMenuOptionsButt_Pressed()
@@ -906,11 +912,11 @@ public partial class LevelEditor : Godot.Node2D
 		Debug.Assert(GetMode() is EditorMode.Solving);
 		_ = SaveManager.SaveLevelProgressToDisk(this);
 
-		SaveManager.SetLevelPassed(LevelName, IsVerified());
-		_ = SaveManager.SaveDynamicRegistryToDisk();
+		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
+		_ = SaveManager.DynReg.SaveToDisk();
 
 		Debug.PrintVerbose("Moving back to play select menu...");
-		SceneManager.MoveToPlaySelectMenu(GetTree());
+		SceneManager.MoveToPlaySelectMenu();
 	}
 
 	private void OnMenuQuitButt_Pressed()
@@ -918,11 +924,11 @@ public partial class LevelEditor : Godot.Node2D
 		Debug.Assert(GetMode() is EditorMode.Solving);
 		_ = SaveManager.SaveLevelProgressToDisk(this);
 
-		SaveManager.SetLevelPassed(LevelName, IsVerified());
-		_ = SaveManager.SaveDynamicRegistryToDisk();
+		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
+		_ = SaveManager.DynReg.SaveToDisk();
 
 		Debug.PrintVerbose("Quiting the game...");
-		SceneManager.QuitGame(GetTree());
+		SceneManager.QuitGame();
 	}
 
 
@@ -1254,10 +1260,6 @@ public partial class LevelEditor : Godot.Node2D
 			{
 				SwitchTo(new ESSelectingRegion(Ed));
 			}
-			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdIndivSelect))
-			{
-				SwitchTo(new ESSelectingInvidisualUnits(Ed));
-			}
 		}
 
 		public override void SyncButtStates()
@@ -1369,13 +1371,24 @@ public partial class LevelEditor : Godot.Node2D
 			SeleMan.BeginRegionSelection();
 		}
 
+		public override void OnSwitchTo(EditorState newState)
+		{
+			SeleMan.SelePan.Hide();
+		}
+
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (InputManager.IsActionReleased(ev, InputManager.Names.EdSelect))
 			{
 				SeleMan.EndRegionSelection();
-				SwitchTo(new ESSelectionMode(Ed));
-				// SwitchTo(new ESIdle(m_Editor));
+				if (SeleMan.SelectedUnits.Count > 0)
+				{
+					SwitchTo(new ESSelectionMode(Ed));
+				}
+				else
+				{
+					SwitchTo(new ESIdle(Ed));
+				}
 			}
 		}
 
@@ -1387,65 +1400,6 @@ public partial class LevelEditor : Godot.Node2D
 		public override void OnProcess(double dt)
 		{
 			SeleMan.ProcessFrameForRegionSelection(dt);
-		}
-	}
-
-	// TODO: finish this some day
-	private class ESSelectingInvidisualUnits : EditorState
-	{
-		public SelectionManager SeleMan => Ed.SeleMan;
-		private readonly List<Unit> m_SelectedUnits = [];
-
-		public ESSelectingInvidisualUnits(LevelEditor parent) : base(parent)
-		{
-			SwitchTo(new ESIdle(Ed));
-			var some = false;
-			if (some)
-			{
-				var mgloc = World.GetMouseGridLocation();
-				// SeleMan.ClearSprites();
-				// SeleMan.Show();
-				AddUnit(mgloc);
-
-				Debug.PrintVerbose($"Selecting from {mgloc}");
-			}
-		}
-
-		public override void OnUnhandledInput(InputEvent ev)
-		{
-			if (InputManager.IsActionPressed(ev, InputManager.Names.EdCancelSelection))
-			{
-				SwitchTo(new ESIdle(Ed));
-				Debug.PrintVerbose("Cancelled selection");
-			}
-			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdIndivSelect))
-			{
-				AddUnit(Ed.World.GetMouseGridLocation());
-			}
-		}
-
-		public override void OnSwitchTo(EditorState newState)
-		{
-			// SeleMan.Hide();
-		}
-
-		public override void SyncButtStates()
-		{
-			// Inherits what's in ESIdle.
-		}
-
-		private void AddUnit(Vector2I ugloc)
-		{
-			var u = Debug.AsNonNull(Ed.UniMan.GetUnit(ugloc));
-			m_SelectedUnits.Add(u);
-			// SeleMan.SetGL(u.GLocation.Min(SeleMan.GL));
-			// SeleMan.SetDimensions(SeleMan.Dimesions.Max(u.GLocation - SeleMan.GL));
-			// SeleMan.AddSprite(u.GLocation - SeleMan.GL, u.Sprite); // Must be after changing dimesions!
-		}
-
-		private void HighlightUnit()
-		{
-
 		}
 	}
 
@@ -1467,76 +1421,62 @@ public partial class LevelEditor : Godot.Node2D
 		/// </summary>
 		private Vector2I m_DragBeginGL;
 
-		private Godot.Control.CursorShape m_DefaultCursorShape;
-		private IEnumerable<Unit> DraggedUnits
-		{
-			get
-			{
-				Debug.Assert(m_bDragging);
-				return Ed.GetMode() is EditorMode.Making
-					? SeleMan.SelectedUnits
-					: SeleMan.SelectedUnits.Where(Ed.CanUnitBeMovedByUser);
-			}
-		}
-
 		public ESSelectionMode(LevelEditor parent) : base(parent)
 		{
-			m_DefaultCursorShape = Ed.World.MouseDefaultCursorShape;
-			foreach (var u in SeleMan.SelectedUnits)
-			{
-				// u.Deconstruct();
-				// SeleMan.SelePan.AddSprite(u.GLocation - SeleMan.SelePan.GL, u.Sprite);
-			}
+			SeleMan.SelePan.Show();
+			SeleMan.SetHighlightsVisibility(true);
 		}
 
 		public override void OnSwitchTo(EditorState newState)
 		{
 			SeleMan.SelePan.Hide();
+			SeleMan.SetHighlightsVisibility(false);
 		}
 
 		public override void OnUnhandledInput(InputEvent ev)
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.EdCancelSelection))
 			{
-				// foreach (var u in m_DraggedUnits)
-				// {
-				// 	var offset = SeleMan.GL - m_DragBeginGL;
-				// 	u.SetGLocation(u.GLocation + offset);
-				// 	u.Construct();
-				// }
 				SwitchTo(new ESIdle(Ed));
 				Debug.PrintVerbose("Cancelled selection");
+			}
+			else if (InputManager.IsActionPressed(ev, InputManager.Names.EdSelect))
+			{
+				var mgloc = World.GetMouseGridLocation();
+				if (Ed.UniMan.GetUnit(mgloc) is { } u && !SeleMan.IsUnitSelected(u))
+				{
+					SeleMan.AddUnitToSelection(u);
+				}
 			}
 			else if (InputManager.IsAction(ev, InputManager.Names.LeftClick))
 			{
 				if (ev.IsPressed())
 				{
 					var mgloc = World.GetMouseGridLocation();
-					if (SeleMan.SelectedUnits.Any(u => u.IsWithin(mgloc)))
+					if (SeleMan.FilteredUnits.Any(u => u.IsWithin(mgloc) && Ed.CanUnitBeMovedByUser(u, true)))
 					{
 						m_bDragging = true;
-						// SeleMan.ShowSprites();
+						SeleMan.FilterSelectedUnits(u => Ed.CanUnitBeMovedByUser(u, true));
 						SetCursorShape(Godot.Control.CursorShape.Move);
-						m_DragBeginGL = SeleMan.SelePan.GL;
+						m_DragBeginGL = SeleMan.Overlay.GL;
 						m_DragOffset = m_DragBeginGL - mgloc;
 						Debug.PrintVerbose($"Started dragging at {mgloc}");
-						foreach (var u in DraggedUnits) { u.Deconstruct(); }
+						foreach (var u in SeleMan.FilteredUnits) { u.Deconstruct(); }
 					}
 				}
 				else if (ev.IsReleased())
 				{
 					if (m_bDragging)
 					{
-						foreach (var u in DraggedUnits) { u.Construct(); }
-						// SeleMan.HideSprites();
+						foreach (var u in SeleMan.FilteredUnits) { u.Construct(); }
 						SetCursorShape(Ed.m_DefaultCursorShape);
 						Debug.PrintVerbose("Stopped dragging");
 						if (m_bValidPlacement)
 						{
 							Ed.UndoMan.BeginNewGroup();
-							var offset = SeleMan.SelePan.GL - m_DragBeginGL;
+							var offset = SeleMan.Overlay.GL - m_DragBeginGL;
 							Ed.UndoMan.PushToLastExec(
-								new EOUnitMove(DraggedUnits.Select(u => (u.GLocation, u.GLocation + offset))));
+								new EOUnitMove(SeleMan.FilteredUnits.Select(u => (u.GLocation, u.GLocation + offset))));
 							Ed.UndoMan.EndGroup();
 						}
 						else
@@ -1545,6 +1485,7 @@ public partial class LevelEditor : Godot.Node2D
 							SetValidPlacement(true);
 						}
 						m_bDragging = false;
+						SeleMan.SelePan.QueueRedraw();
 					}
 				}
 			}
@@ -1553,7 +1494,7 @@ public partial class LevelEditor : Godot.Node2D
 				Ed.UndoMan.BeginNewGroup();
 				foreach (var u in SeleMan.SelectedUnits)
 				{
-					if (Ed.GetMode() is EditorMode.Making || Ed.CanUnitBeDeletedByUser(u))
+					if (Ed.CanUnitBeDeletedByUser(u, true))
 					{
 						Ed.UndoMan.PushToLastExec(new EOUnitDeletion(u.GLocation));
 					}
@@ -1572,7 +1513,7 @@ public partial class LevelEditor : Godot.Node2D
 				if (potGL != SeleMan.SelePan.GL)
 				{
 					ValidatePlacement(potGL);
-					SeleMan.SelePan.SetGL(potGL);
+					SeleMan.Overlay.SetGL(potGL);
 				}
 			}
 		}
@@ -1580,7 +1521,7 @@ public partial class LevelEditor : Godot.Node2D
 		private void ValidatePlacement(Vector2I potGL)
 		{
 			var offset = potGL - m_DragBeginGL;
-			SetValidPlacement(DraggedUnits.All(u => u.CanFitIn(u.GLocation + offset)));
+			SetValidPlacement(SeleMan.FilteredUnits.All(u => u.CanFitIn(u.GLocation + offset)));
 		}
 
 		private void SetValidPlacement(bool bValid, bool bForce = false)
@@ -1588,7 +1529,7 @@ public partial class LevelEditor : Godot.Node2D
 			if (bForce || bValid != m_bValidPlacement)
 			{
 				m_bValidPlacement = bValid;
-				SeleMan.SelePan.SetColorBasedOnValidity(bValid);
+				// SeleMan.SelePan.SetColorBasedOnValidity(bValid);
 			}
 		}
 
