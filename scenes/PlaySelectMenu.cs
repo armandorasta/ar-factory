@@ -28,7 +28,8 @@ public partial class PlaySelectMenu : Godot.Control
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
 		DialPanel.GuiInput += ev =>
 		{
-			if (ev is InputEventMouseButton mev && (mev.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0)
+			const Godot.MouseButtonMask lrFlag = Godot.MouseButtonMask.Left | Godot.MouseButtonMask.Right;
+			if (ev is InputEventMouseButton mev && (mev.ButtonMask & lrFlag) != 0)
 			{
 				DialPanel.Hide();
 			}
@@ -53,7 +54,8 @@ public partial class PlaySelectMenu : Godot.Control
 			{
 				var lvElem = PlaySelectMenuElem.Instantiate();
 				LvVBox.AddChild(lvElem);
-				lvElem.SetupAfterReady(lv.Name, false);
+				var bPassed = SaveManager.DynReg.HasLevelProgress(lv.Name) && SaveManager.DynReg.IsPassed(lv.Name);
+				lvElem.SetupAfterReady(lv.Name, bPassed);
 			}
 		}
 	}

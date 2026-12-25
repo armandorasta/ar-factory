@@ -7,10 +7,10 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 {
 	#region .Nodes
 
-	[NodePath("MarCon/TopHBox/TitleMarCon/TitleLabel")]
+	[NodePath("%TitleLabel")]
 	public Godot.Label TitleLabel = null!;
 
-	[NodePath("MarCon/TopHBox/DelButt")]
+	[NodePath("%DelButt")]
 	public Godot.Button DelButt = null!;
 
 	[NodePath("%VerifiedLabel")]

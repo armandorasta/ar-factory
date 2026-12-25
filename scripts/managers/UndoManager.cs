@@ -154,7 +154,7 @@ public class EOUnitPlacement(UnitTypeId utid, Vector2I gloc, Direction dir, Leve
 		Debug.Assert(UTId is not UnitTypeId.Invalid); // Make sure it's not called twice in a row.
 		var info = LevelEditor.GetUnitInfoForEditor(UTId);
 		Debug.Assert(Unit.CanFitIn(editor.World, GL, info.Dims, Dir));
-		var u = info.PlacementFunc.Invoke(editor.UniMan, GL, Dir);
+		var u = info.PlacementFunc(editor.UniMan, GL, Dir);
 		editor.SetUnitRestrictions(u, Restrictions);
 		UTId = UnitTypeId.Invalid;
 	}

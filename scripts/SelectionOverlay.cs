@@ -8,8 +8,8 @@ public partial class SelectionOverlay : Godot.Node2D
 {
 	public readonly WorldPanel World;
 	public Vector2I GL { get; private set; } = Vector2I.Zero;
-	public Godot.Color NormalColor { get; set; } = Godot.Colors.DarkCyan;
-	public Godot.Color ErrorColor { get; set; } = Godot.Colors.DarkRed;
+	public Godot.Color NormalColor = Godot.Colors.DarkCyan with { A = 0.3f };
+	public Godot.Color ErrorColor = Godot.Colors.DarkRed with { A = 0.3f };
 
 	private readonly List<Vector2I> m_GLs = [];
 	private Color m_CurrColor;
@@ -18,6 +18,8 @@ public partial class SelectionOverlay : Godot.Node2D
 	{
 		World = world;
 		World.AddChild(this);
+		TopLevel = true;
+		SetColor(NormalColor);
 		Hide();
 	}
 
@@ -26,8 +28,7 @@ public partial class SelectionOverlay : Godot.Node2D
 		foreach (var v in m_GLs)
 		{
 			var r = new Rect2(World.GridToWorld(v), World.CellSize);
-			DrawRect(r, new Color(1, 1, 0, 0.5f), filled: true);
-			DrawRect(r, Colors.Yellow, filled: false, width: 2f);
+			DrawRect(r, m_CurrColor, filled: true);
 		}
 	}
 
@@ -49,7 +50,11 @@ public partial class SelectionOverlay : Godot.Node2D
 		QueueRedraw();
 	}
 
-	public void SetColor(Godot.Color col) => m_CurrColor = col;
+	public void SetColor(Godot.Color col)
+	{
+		m_CurrColor = col;
+		QueueRedraw();
+	}
 
 	public void SetColorBasedOnValidity(bool bValid) => SetColor(bValid ? NormalColor : ErrorColor);
 }

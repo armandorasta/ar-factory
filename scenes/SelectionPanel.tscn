@@ -13,5 +13,3 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dnine")
 script = ExtResource("1_dnine")
-NormalColor = Color(0.09849886, 0.5125655, 0.6940104, 1)
-ErrorColor = Color(0.6731771, 0.27435473, 0.27435473, 1)

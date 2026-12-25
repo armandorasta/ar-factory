@@ -15,11 +15,8 @@ public class SelectionManager
 
 	public Vector2I SelectBeginGL { get; private set; } = new Vector2I(-1, -1);
 	public IReadOnlyCollection<Unit> SelectedUnits => m_SelectedUnits.AsReadOnly();
-	public IReadOnlyCollection<Unit> FilteredUnits => m_FilteredUnits.AsReadOnly();
 
-	private readonly List<Unit> m_SelectedUnits = [];
-	private List<Unit> m_FilteredUnits = [];
-
+	private List<Unit> m_SelectedUnits = [];
 
 	public SelectionManager(LevelEditor editor)
 	{
@@ -39,7 +36,6 @@ public class SelectionManager
 		Debug.Assert(SelectBeginGL is Vector2I(-1, -1), "Called `BeginRegionSelection` more than once");
 
 		m_SelectedUnits.Clear();
-		m_FilteredUnits.Clear();
 		SelePan.Show();
 		ClearHighlights();
 
@@ -115,42 +111,68 @@ public class SelectionManager
 	}
 
 	public bool IsUnitSelected(Unit u) => m_SelectedUnits.Contains(u);
-
-	public void AddUnitToSelection(Unit u)
+	public void ClearSelection()
 	{
-		Debug.Assert(!IsUnitSelected(u));
-		m_SelectedUnits.Add(u);
+		m_SelectedUnits.Clear();
 		SyncHighlights();
+	}
+
+	public bool AddUnitToSelection(Unit u)
+	{
+		var res = AddUnitToSelectionNoSync(u);
+		SyncHighlights();
+		return res;
 	}
 
 	public void FilterSelectedUnits(Func<Unit, bool> pred)
 	{
 		Debug.Assert(m_SelectedUnits.Count > 0);
-		m_FilteredUnits = [.. m_SelectedUnits.Where(pred)];
+
+		m_SelectedUnits = [.. m_SelectedUnits.Where(pred)];
 		SyncHighlights();
 	}
 
-	public void FitRegion()
+	public bool AddUnitToSelectionNoSync(Unit u)
 	{
-		Debug.Assert(m_FilteredUnits.Count > 0);
+		Debug.Assert(!IsUnitSelected(u));
+		if (Ed.CanUnitBeMovedByUser(u, true))
+		{
+			m_SelectedUnits.Add(u);
+			return true;
+		}
+		else return false;
+	}
+
+	private void FitRegion()
+	{
+		Debug.Assert(m_SelectedUnits.Count > 0);
 		var minVec = Vector2I.MaxValue;
 		var maxVec = Vector2I.MinValue;
-		foreach (var u in m_FilteredUnits)
+		foreach (var u in m_SelectedUnits)
 		{
 			minVec = minVec.Min(u.GLocation);
 			maxVec = maxVec.Max(u.GLocation);
 		}
 		SelePan.SetGL(minVec);
 		SelePan.SetDimensions(maxVec - minVec + Vector2I.One);
-		SyncHighlights();
+		// SyncHighlights();
 	}
 
 	private void SyncHighlights()
 	{
 		ClearHighlights();
-		foreach (var u in m_FilteredUnits)
+		if (m_SelectedUnits.Count == 0)
 		{
-			HighlightTile(u.GLocation - SelePan.GL);
+			return;
+		}
+
+		var minVec = Vector2I.MaxValue;
+		foreach (var u in m_SelectedUnits) { minVec = minVec.Min(u.GLocation); }
+		Overlay.SetGL(minVec);
+
+		foreach (var u in m_SelectedUnits)
+		{
+			HighlightTile(u.GLocation - Overlay.GL);
 		}
 	}
 
@@ -165,14 +187,11 @@ public class SelectionManager
 			{
 				if (Ed.UniMan.GetUnit(new Vector2I(x, y)) is { } u)
 				{
-					m_SelectedUnits.Add(u);
+					AddUnitToSelectionNoSync(u);
 				}
 			}
 		}
 
-		if (m_SelectedUnits.Count > 0)
-		{
-			FilterSelectedUnits(_ => true);
-		}
+		SyncHighlights();
 	}
 }

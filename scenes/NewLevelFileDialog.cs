@@ -30,7 +30,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 		LiEd.TextSubmitted += OnLiEd_TextSubmitted;
 		LiEd.GuiInput += ev =>
 		{
-			if (ev.IsActionPressed(InputManager.Names.UICancel, true))
+			if (InputManager.IsActionPressed(ev, InputManager.Names.UICancel))
 			{
 				Canceled?.Invoke();
 			}
@@ -47,20 +47,19 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	private void OnCreateButt_Pressed()
 	{
 		var lvName = LiEd.Text;
-		if (IsValidLevelName(lvName))
-		{
-			if (SaveManager.StatReg.Has(lvName))
-			{
-				GiveErrorMessage("Another level has that name");
-				return;
-			}
-			SceneManager.MoveToEditingNewInternalLevel(lvName);
-		}
-		else
+		if (!IsValidLevelName(lvName))
 		{
 			GiveErrorMessage("Invalid file name");
 			return;
 		}
+
+		if (SaveManager.StatReg.Has(lvName))
+		{
+			GiveErrorMessage("Another level has that name");
+			return;
+		}
+
+		SceneManager.MoveToEditingNewInternalLevel(lvName);
 	}
 
 	private void OnLiEd_TextSubmitted(string _) => OnCreateButt_Pressed();

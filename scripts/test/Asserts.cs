@@ -9,24 +9,23 @@ using System.Threading.Tasks;
 using Godot;
 
 namespace ArTest;
+
 using static AnsiColors;
 
 public static class Asserts
 {
-	public static SceneTree? TreePtr;
-	public static string? CurrTestClass;
-	public static string? CurrTestMethod;
+	public static SceneTree? TreePtr { get; set; }
+	public static string? CurrTestClass { get; set; }
+	public static string? CurrTestMethod { get; set; }
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertTrue([DoesNotReturnIf(false)] bool cond, string? msg = null)
 	{
 		HandleImpl(cond, $"Expected {Green}'true'{Reset} but got {Red}'false'{Reset}", msg);
 	}
 
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertFalse([DoesNotReturnIf(true)] bool cond, string? msg = null)
 	{
 		HandleImpl(!cond, $"Expected {Green}'false'{Reset} but got {Red}'true'{Reset}", msg);
@@ -35,8 +34,7 @@ public static class Asserts
 	/// <summary>
 	/// Asserts: <paramref name="subject"/> is an instance of <paramref name="expectedType"/>.
 	/// </summary>
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertIs(object? subject, Type expectedType, string? msg = null)
 	{
 		var typeStr = subject is null ? "null" : subject.GetType().ToString();
@@ -49,8 +47,7 @@ public static class Asserts
 	/// Asserts the <paramref name="testValue"/> is equal to <paramref name="target"/> using the
 	/// equality operator. Use <seealso cref="AssertRefEq"/> for reference comparison.
 	/// </summary>
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertEq<T>(T testValue, T target, string? msg = null)
 	{
 		HandleImpl(EqualityComparer<T>.Default.Equals(testValue, target),
@@ -58,8 +55,7 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertNotEq<T>(T? testValue, T? target, string? msg = null)
 	{
 		HandleImpl(!EqualityComparer<T>.Default.Equals(testValue, target),
@@ -67,8 +63,7 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertRefEq<T>(T? testValue, T? target, string? msg = null) where T : class
 	{
 		HandleImpl(object.ReferenceEquals(testValue, target),
@@ -76,8 +71,7 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertRefNotEq<T>(T? testValue, T? target, string? msg = null)
 	{
 		HandleImpl(!object.ReferenceEquals(testValue, target),
@@ -85,8 +79,7 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertNull(object? testValue, string? msg = null)
 	{
 		HandleImpl(testValue is null,
@@ -94,8 +87,7 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertNotNull(object? testValue, string? msg = null)
 	{
 		HandleImpl(testValue is not null,
@@ -103,16 +95,15 @@ public static class Asserts
 			msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static void AssertThrow(Action whatToDo, Type? exType = null, string? msg = null)
 	{
-		if (exType is not null && !exType.IsAssignableTo( typeof(Exception) ))
+		if (exType is not null && !exType.IsAssignableTo(typeof(Exception)))
 		{
 			throw new InvalidOperationException($"AssertThrow: Expected an exception type but got {exType}");
 		}
 
-		try { whatToDo.Invoke(); }
+		try { whatToDo(); }
 		catch (Exception ex)
 		{
 			HandleImpl(exType is null || ex.GetType() == exType,
@@ -124,16 +115,15 @@ public static class Asserts
 		HandleImpl(false, $"Expected to throw {Green}{exType}{Reset} but {Red}nothing was thrown{Reset}", msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerStepThrough]
+	[StackTraceHidden, DebuggerStepThrough]
 	public static async Task AssertThrow(Func<Task> whatToDo, Type? exType = null, string? msg = null)
 	{
-		if (exType is not null && !exType.IsAssignableTo( typeof(Exception) ))
+		if (exType is not null && !exType.IsAssignableTo(typeof(Exception)))
 		{
 			throw new InvalidOperationException($"AssertThrow: Expected an exception type but got {exType}");
 		}
 
-		try { await whatToDo.Invoke(); }
+		try { await whatToDo(); }
 		catch (Exception ex)
 		{
 			HandleImpl(exType is null || ex.GetType() == exType,
@@ -145,8 +135,7 @@ public static class Asserts
 		HandleImpl(false, $"Expected to throw {Green}{exType}{Reset} but {Red}nothing was thrown{Reset}", msg);
 	}
 
-	[StackTraceHidden]
-	[DebuggerHidden]
+	[StackTraceHidden, DebuggerHidden]
 	private static void HandleImpl(bool bMustBe, string specialMsg, string? userMsg)
 	{
 		if (bMustBe)

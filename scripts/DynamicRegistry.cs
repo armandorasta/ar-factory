@@ -193,12 +193,12 @@ public class DynamicRegistry
 
 	public record struct PlayHeader
 	{
-		public required string Name;
-		public required bool IsPassed;
+		[JsonInclude] public required string Name;
+		[JsonInclude] public required bool IsPassed;
 	}
 
 	/// <summary>
-	/// Updated all the time unlike <see cref="StaticRegistryFileSerializationData"/>.
+	/// Updated all the time in production unlike <see cref="StaticRegistrySerializationData"/>.
 	/// </summary>
 	private struct DynamicRegistrySerializationData
 	{

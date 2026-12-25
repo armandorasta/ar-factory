@@ -236,27 +236,38 @@ public record UETeleporterInputSerializationData : UnitExtensionSerializationDat
 #endregion // .UnitExtension
 #region .Other
 
+public record struct UnitRestrictionSerializationInfo(Vector2I GL, LevelEditor.UnitRestriction Restr);
+
 /// <summary>
 /// This contains the things the dev has added and nothing by the user, a fresh copy of the level you might call it.
 /// Used by the game whenever you want to start your solution over.
 /// </summary>
 public record LevelSerializationData
 {
-	/// <summary> Used to match with valid saves, depends on the content of the level. </summary>
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
 	[JsonInclude] public required string Hash;
-	/// <summary> Version of the game itself. </summary>
+	/// <summary>
+	/// Version of the game itself.
+	/// </summary>
 	[JsonInclude] public required int Version;
-	/// <summary> Name of the level. </summary>
+	/// <summary>
+	/// Name of the level.
+	/// </summary>
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsVerified;
-	/// <summary> Units player can use in the solution. </summary>
+	/// <summary>
+	/// Units player can use in the solution.
+	/// </summary>
 	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
-	/// <summary> Units player can not delete< /summary>
-	[JsonInclude] public required List<(Vector2I GL, LevelEditor.UnitRestriction Restr)> UnitRestrs = [];
+	/// <summary>
+	/// Units with restrictions on deletion and moving...
+	/// </summary>
+	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 }
-
 
 /// < summary> 
 /// This contains info related to the solution of the user in certain level.
@@ -264,15 +275,23 @@ public record LevelSerializationData
 /// </summary>
 public record LevelProgressSerializationData
 {
-	/// <summary> Used to match with valid saves, depends on the content of the level. </summary>
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
 	[JsonInclude] public required string Hash;
-	/// <summary> Version of the game itself. </summary>
+	/// <summary>
+	/// Version of the game itself.
+	/// </summary>
 	[JsonInclude] public required int Version;
-	/// <summary> Name of the level. </summary>
+	/// <summary>
+	/// Name of the level.
+	/// </summary>
 	[JsonInclude] public required string Name;
 	[JsonInclude] public required bool IsPassed;
-	/// <summary> Units player can not delete< /summary>
-	[JsonInclude] public required List<(Vector2I GL, LevelEditor.UnitRestriction Restr)> UnitRestrs = [];
+	/// <summary>
+	/// Units with restrictions on deletion and moving...
+	/// </summary>
+	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 }

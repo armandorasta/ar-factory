@@ -247,6 +247,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="CornerMenuHBox" type="HBoxContainer" parent="HUDLayer/TopPanel/HBox" unique_id=601333887]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -256,7 +257,6 @@ layout_mode = 2
 text = "Menu"
 
 [node name="MenuBar" type="MenuBar" parent="HUDLayer/TopPanel/HBox" unique_id=1438455813]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -267,6 +267,10 @@ title = "      File      "
 [node name="EditPopMen" type="PopupMenu" parent="HUDLayer/TopPanel/HBox/MenuBar" unique_id=538032357]
 oversampling_override = 1.0
 title = "      Edit      "
+
+[node name="SelectionPopMen" type="PopupMenu" parent="HUDLayer/TopPanel/HBox/MenuBar" unique_id=2090662108]
+oversampling_override = 1.0
+title = "   Selection   "
 
 [node name="PlayTestButt" type="Button" parent="HUDLayer/TopPanel/HBox" unique_id=2017987269]
 custom_minimum_size = Vector2(100, 0)
@@ -297,6 +301,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_force_pass_scroll_events = false
 
 [node name="CenCon" type="CenterContainer" parent="HUDLayer/DialPanel" unique_id=2141180647]
 layout_mode = 1

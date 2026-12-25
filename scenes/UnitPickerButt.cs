@@ -13,7 +13,7 @@ public partial class UnitPickerButt : Godot.Button
 		=> SceneManager.UnitPickerButtScene.Instantiate<UnitPickerButt>();
 
 	public UnitTypeId UTId;
-	
+
 	private UnitPlacementFunc PlacementFunc { get; set; } = null!;
 
 	public void SetupAfterReady(UnitTypeId utid, string label, UnitPlacementFunc func)
@@ -38,6 +38,6 @@ public partial class UnitPickerButt : Godot.Button
 		PlacementFunc = newFunc;
 	}
 
-	public Unit Place(UnitManager uniMan, Vector2I gloc, Direction dir) 
-		=> PlacementFunc.Invoke(uniMan, gloc, dir);
+	public Unit Place(UnitManager uniMan, Vector2I gloc, Direction dir)
+		=> PlacementFunc(uniMan, gloc, dir);
 }

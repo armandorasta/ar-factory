@@ -12,7 +12,7 @@ public sealed class CmdSlide : Command
 	public Vector2I GridFrom { get; private set; }
 	public Direction Dir { get; private set; }
 	public WeakReference<Item>? TrackedItemRef { get; private set; }
-	
+
 	private Action<Simulator.OnTickMediator>? m_StateFunc;
 
 	public CmdSlide(Vector2I gfrom, Direction dir) : base(1, true)
@@ -21,9 +21,9 @@ public sealed class CmdSlide : Command
 		Dir = dir;
 		m_StateFunc = HandleDefault;
 	}
-	
+
 	public CmdSlide(Tile tlFrom, Direction dir) : this(tlFrom.GLocation, dir) { }
-	
+
 
 	public bool IsAwaitingAnim() => m_StateFunc is null;
 	public Vector2I GetGridTo() => GridFrom + Dir.ToGrid();
@@ -33,7 +33,7 @@ public sealed class CmdSlide : Command
 	public bool CanSlideNextTick(WorldPanel world)
 	{
 		var destTl = world.GetTileOrNull(GetGridTo());
-		return destTl is not null 
+		return destTl is not null
 			&& destTl.CanItemEnter(Dir.Invert()) // No wall in the way
 			&& !destTl.IsReserved();             // No item already there/about to be there
 	}
@@ -59,7 +59,7 @@ public sealed class CmdSlide : Command
 
 	protected override void OnTick(Simulator.OnTickMediator ticker)
 	{
-		m_StateFunc!.Invoke(ticker);
+		m_StateFunc!(ticker);
 	}
 
 	protected override void DoPerFrame(Simulator.PerFrameMediator ticker)

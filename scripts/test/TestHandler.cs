@@ -74,7 +74,7 @@ public partial class TestHandler : Godot.Node
 		var testClasses = Assembly.GetExecutingAssembly().GetTypes()
 			.Where(c => c.IsSubclassOf(typeof(TestSuit)))
 			.ToArray();
-		
+
 		var runFirstClasses = testClasses
 			.Where(c => c.GetCustomAttribute<RunThisOnlyAttribute>() != null)
 			.ToArray();
@@ -86,7 +86,7 @@ public partial class TestHandler : Godot.Node
 				for (var i = 0; i < runFirstClasses.Length; ++i)
 				{
 					var clazz = runFirstClasses[i];
-					GD.Print($"[{i+1}] #{Pink}{clazz.Name}{Reset}");
+					GD.Print($"[{i + 1}] #{Pink}{clazz.Name}{Reset}");
 				}
 
 				return;
@@ -100,7 +100,7 @@ public partial class TestHandler : Godot.Node
 		var runFirstMeths = testClasses
 			.SelectMany(c => c.GetMethods().Where(m => m.GetCustomAttribute<RunThisOnlyAttribute>() != null))
 			.ToArray();
-		
+
 		MethodInfo? onlyTest = null;
 		if (runFirstMeths.Length > 0)
 		{
@@ -110,7 +110,7 @@ public partial class TestHandler : Godot.Node
 				for (var i = 0; i < runFirstMeths.Length; ++i)
 				{
 					var meth = runFirstMeths[i];
-					GD.Print($"[{i+1}] #{Cyan}{meth.Name}{Reset} from {Pink}{meth.DeclaringType!.Name}{Reset}");
+					GD.Print($"[{i + 1}] #{Cyan}{meth.Name}{Reset} from {Pink}{meth.DeclaringType!.Name}{Reset}");
 				}
 
 				return;
@@ -129,7 +129,7 @@ public partial class TestHandler : Godot.Node
 				totalIgnoredTests += tclass.GetMethods().Length;
 				continue;
 			}
-			
+
 			var tres = await HandleTestClass(tclass, onlyTest);
 			totalTestCount += tres.TestCount;
 			totalPassingTestCount += tres.PassingTestCount;
@@ -160,11 +160,11 @@ public partial class TestHandler : Godot.Node
 	{
 		var instance = tclass.GetConstructor([])!.Invoke([]);
 		var res = new TestClassResult();
-		
+
 		Asserts.CurrTestClass = tclass.Name;
 		var allMethods = tclass.GetMethods();
-		var tMethods = (onlyRunThis != null) 
-			? [onlyRunThis] 
+		var tMethods = (onlyRunThis != null)
+			? [onlyRunThis]
 			: allMethods.Where(m => m.GetCustomAttribute<TestAttribute>() != null);
 
 		// Used to print the intro before the first failing test when passing tests are not shown.
@@ -205,7 +205,7 @@ public partial class TestHandler : Godot.Node
 					throw new InvalidProgramException($"Async test {Pink}{tmeth}{Reset} must return Task");
 				}
 			}
-			else 
+			else
 			{
 				if (tmeth.ReturnType != typeof(void))
 				{
@@ -249,7 +249,7 @@ public partial class TestHandler : Godot.Node
 				}
 				else
 				{
-					PrintException(ex, $"{FormatTestName(tmeth)}"); 
+					PrintException(ex, $"{FormatTestName(tmeth)}");
 				}
 
 				bSkipFromNowOn = IsStopOnFirstFail;
@@ -257,9 +257,9 @@ public partial class TestHandler : Godot.Node
 
 			// Then call the after test stuff.
 			try { tclass.GetMethod("AfterEach")?.Invoke(instance, []); }
-			catch (Exception ex) 
-			{ 
-				PrintException(ex, $"AfterEach after {FormatTestName(tmeth)}"); 
+			catch (Exception ex)
+			{
+				PrintException(ex, $"AfterEach after {FormatTestName(tmeth)}");
 				bSkipFromNowOn = IsStopOnFirstFail;
 			}
 

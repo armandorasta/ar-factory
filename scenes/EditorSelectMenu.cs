@@ -40,7 +40,8 @@ public partial class EditorSelectMenu : Godot.Control
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
 		DialPanel.GuiInput += ev =>
 		{
-			if (ev is InputEventMouseButton mev && (mev.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0)
+			const Godot.MouseButtonMask lrFlag = Godot.MouseButtonMask.Left | Godot.MouseButtonMask.Right;
+			if (ev is InputEventMouseButton mev && (mev.ButtonMask & lrFlag) != 0)
 			{
 				DialPanel.Hide();
 			}
