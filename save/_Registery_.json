@@ -1,9 +1,11 @@
 {
   "Version": 1,
+  "NextAvailableId": 2,
   "InternalLevelEditHeaders": [
     {
-      "Name": "Level 4",
-      "Hash": "6DF1BDB29841E185",
+      "Id": 1,
+      "Name": "Level 1",
+      "Hash": "F7DB44FDFA0105B6",
       "IsVerified": true
     }
   ]

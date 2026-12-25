@@ -256,6 +256,7 @@ public record LevelSerializationData
 	/// Name of the level.
 	/// </summary>
 	[JsonInclude] public required string Name;
+	[JsonInclude] public required int Id;
 	[JsonInclude] public required bool IsVerified;
 	/// <summary>
 	/// Units player can use in the solution.
@@ -283,10 +284,7 @@ public record LevelProgressSerializationData
 	/// Version of the game itself.
 	/// </summary>
 	[JsonInclude] public required int Version;
-	/// <summary>
-	/// Name of the level.
-	/// </summary>
-	[JsonInclude] public required string Name;
+	[JsonInclude] public required int Id;
 	[JsonInclude] public required bool IsPassed;
 	/// <summary>
 	/// Units with restrictions on deletion and moving...

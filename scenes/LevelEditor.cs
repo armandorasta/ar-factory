@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
@@ -105,9 +106,10 @@ public partial class LevelEditor : Godot.Node2D
 	#region .Non-Static Fields
 
 	// Publics
-	public string LevelFilePath => PathManager.InternalLevelNameToPath(LevelName);
-	public string ProgressFilePath => PathManager.LevelNameToProgressFilePath(LevelName);
+	public string LevelFilePath => PathManager.GenerateLevelPath(LevelId, LevelName);
+	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevelId, LevelName);
 
+	public int LevelId { get; private set; } = StaticRegistry.InvalidId;
 	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
 	public Simulator Simy = null!;
@@ -200,9 +202,10 @@ public partial class LevelEditor : Godot.Node2D
 		UndoMan = new(this);
 	}
 
-	public void SetupAfterReady(string lvName, bool bDev)
+	public void SetupAfterReady(int lvId, bool bDev)
 	{
-		LevelName = lvName;
+		SetLevelId(lvId);
+		SetLevelName(SaveManager.StatReg.GetName(lvId));
 		m_Mode = bDev ? EditorMode.Making : EditorMode.Solving;
 		if (!bDev)
 		{
@@ -481,6 +484,12 @@ public partial class LevelEditor : Godot.Node2D
 	public bool IsTesting() => m_Mode is EditorMode.Testing;
 	public bool IsSolving() => m_Mode is EditorMode.Solving;
 
+	public void SetLevelId(int lvId)
+	{
+		Debug.Assert(SaveManager.StatReg.IsValidId(lvId));
+		LevelId = lvId;
+	}
+
 	public void SetLevelName(string newName)
 	{
 		LevelName = newName;
@@ -694,6 +703,29 @@ public partial class LevelEditor : Godot.Node2D
 	public string ComputeHashFromState() =>
 		Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(UniMan.SerializeToElement())))[..16];
 
+	public bool SaveLevelItself()
+	{
+		Debug.Assert(GetMode() is EditorMode.Making);
+		if (!SaveManager.SaveInternalLevelToDisk(this))
+		{
+			return false;
+		}
+		SaveManager.StatReg.SetVerified(LevelId, IsVerified());
+		SaveManager.StatReg.SetHash(LevelId, ComputeHashFromState());
+		return SaveManager.StatReg.SaveToDisk();
+	}
+
+	public bool SaveProgress()
+	{
+		Debug.Assert(GetMode() is EditorMode.Solving);
+		if (!SaveManager.SaveLevelProgressToDisk(this))
+		{
+			return false;
+		}
+		SaveManager.DynReg.SetPassed(LevelId, IsVerified());
+		return SaveManager.DynReg.SaveToDisk();
+	}
+
 	public string Serialize() => Serializer.Serialize(SerializeToElement());
 	public JsonElement SerializeToElement() => Serializer.SerializeToElement(GenerateSerializationData());
 
@@ -701,6 +733,7 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		Hash = ComputeHashFromState(),
 		Version = SaveManager.CurrentVersion,
+		Id = LevelId,
 		Name = LevelName,
 		IsVerified = IsVerified(),
 		AvailableUnits = m_AvailableUnits,
@@ -731,9 +764,9 @@ public partial class LevelEditor : Godot.Node2D
 
 	public LevelProgressSerializationData GenerateProgressSerializationData() => new()
 	{
-		Hash = SaveManager.StatReg.GetHash(LevelName),
+		Hash = SaveManager.StatReg.GetHash(LevelId),
 		Version = SaveManager.CurrentVersion,
-		Name = LevelName,
+		Id = LevelId,
 		IsPassed = IsVerified(),
 		WorldElem = World.SerializeToElement(),
 		UniManElem = UniMan.SerializeToElement(),
@@ -749,7 +782,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void DeserializeProgressImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
-		if (data.Hash != SaveManager.StatReg.GetHash(data.Name))
+		if (data.Hash != SaveManager.StatReg.GetHash(data.Id))
 		{
 			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
 			throw new JsonException("Hash mismatch, progress is of a different version of the level");
@@ -774,23 +807,6 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		Debug.Assert(m_AvailableUnits.Count is 0);
 		foreach (var au in data.AvailableUnits) { AddToAvailableUnits(au); }
-	}
-
-	private bool SaveLevelItself()
-	{
-		Debug.Assert(GetMode() is EditorMode.Making);
-		if (!SaveManager.SaveInternalLevelToDisk(this)) { return false; }
-		SaveManager.StatReg.SetVerified(LevelName, IsVerified());
-		SaveManager.StatReg.SetHash(LevelName, ComputeHashFromState());
-		return SaveManager.StatReg.SaveToDisk();
-	}
-
-	private bool SaveProgress()
-	{
-		Debug.Assert(GetMode() is EditorMode.Solving);
-		if (!SaveManager.SaveLevelProgressToDisk(this)) { return false; }
-		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
-		return SaveManager.DynReg.SaveToDisk();
 	}
 
 	#endregion // .Serialization
@@ -921,10 +937,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuSaveButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveManager.SaveLevelProgressToDisk(this);
-
-		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
-		_ = SaveManager.DynReg.SaveToDisk();
+		_ = SaveProgress();
 	}
 
 	private void OnMenuOptionsButt_Pressed()
@@ -936,11 +949,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuBackButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveManager.SaveLevelProgressToDisk(this);
-
-		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
-		_ = SaveManager.DynReg.SaveToDisk();
-
+		_ = SaveProgress();
 		Debug.PrintVerbose("Moving back to play select menu...");
 		SceneManager.MoveToPlaySelectMenu();
 	}
@@ -948,11 +957,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuQuitButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveManager.SaveLevelProgressToDisk(this);
-
-		SaveManager.DynReg.SetPassed(LevelName, IsVerified());
-		_ = SaveManager.DynReg.SaveToDisk();
-
+		_ = SaveProgress();
 		Debug.PrintVerbose("Quiting the game...");
 		SceneManager.QuitGame();
 	}
@@ -1332,7 +1337,7 @@ public partial class LevelEditor : Godot.Node2D
 			Ed.Simy.Start();
 		}
 
-		private void MakePopup(IEnumerable<(string? Name, int id)> items, Action<int> pressFunc)
+		private void MakePopup(IEnumerable<(string?, int)> items, Action<int> pressFunc)
 		{ // TODO: Reuse the same instance!
 			var men = new Godot.PopupMenu();
 			foreach (var (name, id) in items)

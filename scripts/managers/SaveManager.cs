@@ -20,7 +20,7 @@ public static class SaveManager
 
 	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
 	{
-		Debug.Assert(DynReg.HasLevelProgress(editor.LevelName));
+		Debug.Assert(DynReg.HasLevelProgressId(editor.LevelId));
 		filePath ??= editor.ProgressFilePath;
 		var gloPath = ProjectSettings.GlobalizePath(filePath);
 		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
@@ -43,13 +43,12 @@ public static class SaveManager
 			return false;
 		}
 
-		DynReg.SetPassed(editor.LevelName, editor.IsVerified());
 		return true;
 	}
 
 	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
 	{
-		Debug.Assert(DynReg.HasLevelProgress(editor.LevelName));
+		Debug.Assert(DynReg.HasLevelProgressId(editor.LevelId));
 		filePath ??= editor.ProgressFilePath;
 		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
 		if (!Godot.FileAccess.FileExists(filePath))
@@ -77,6 +76,30 @@ public static class SaveManager
 		return true;
 	}
 
+	/// <summary>
+	/// There are many things that can fail in this function, but it only returns <see langword="false"/> if deleting
+	/// the file fails.
+	/// </summary>
+	public static bool DeleteLevel(int lvId, string lvName)
+	{
+		var lvPath = PathManager.GenerateLevelPath(lvId, lvName);
+		var res = Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
+		if (res is not Error.Ok)
+		{
+			return false;
+		}
+
+		StatReg.Delete(lvId);
+		_ = StatReg.SaveToDisk();
+
+		if (SaveManager.DynReg.HasLevelProgressId(lvId))
+		{
+			SaveManager.DynReg.DeleteLevelProgress(lvId);
+			_ = SaveManager.DynReg.SaveToDisk();
+		}
+
+		return true;
+	}
 
 	#region .Internal Levels
 

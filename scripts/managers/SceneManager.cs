@@ -59,60 +59,55 @@ public static class SceneManager
 	{
 		var editor = LevelEditor.Instantiate();
 		ChangeSceneToNodeImmediately(editor);
-		editor.SetupAfterReady(lvName, true);
+		var id = SaveManager.StatReg.Register(lvName);
+		editor.SetupAfterReady(id, true);
 
-		SaveManager.StatReg.Register(lvName);
 		SaveManager.StatReg.SaveToDisk();
 		SaveManager.SaveInternalLevelToDisk(editor, editor.LevelFilePath);
 	}
 
-	public static bool MoveToEditingExistingInternalLevel(string lvName)
+	public static bool MoveToEditingExistingInternalLevel(int lvId)
 	{
-		if (TrySwitchingToEditor(lvName) is not { } editor)
+		if (TrySwitchingToEditor(lvId) is not { } editor)
 		{
 			return false;
 		}
 
-		if (editor.IsVerified() != SaveManager.StatReg.IsVerified(lvName))
+		if (editor.IsVerified() != SaveManager.StatReg.IsVerified(lvId))
 		{
 			// For levels added manually, we don't know wether the level is verified or not until we load the damn 
 			// thing.
 			// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
 			//       the level is verified or not.
-			SaveManager.StatReg.SetVerified(lvName, editor.IsVerified());
+			SaveManager.StatReg.SetVerified(lvId, editor.IsVerified());
 			_ = SaveManager.StatReg.SaveToDisk();
 		}
 
 		return true;
 	}
 
-	public static bool MoveToPlayingLevel(string lvName)
+	public static bool MoveToPlayingLevel(int lvId)
 	{
-		if (TrySwitchingToEditor(lvName) is not { } editor)
+		if (TrySwitchingToEditor(lvId) is not { } editor)
 		{
 			return false;
 		}
 
 		editor.SwitchToPlayInterface();
 
-		if (SaveManager.DynReg.HasLevelProgress(lvName))
+		if (!SaveManager.DynReg.HasLevelProgressId(lvId))
 		{
-			if (!SaveManager.LoadLevelProgressFromDisk(editor))
-			{
-				Debug.PrintError($"Failed to load progress for level {lvName}; starting fresh...");
-
-				// Bring the level back to a valid state (default state)
-				SaveManager.LoadInternalLevelFromDisk(editor);
-				_ = SaveManager.SaveLevelProgressToDisk(editor);
-
-				SaveManager.DynReg.SetPassed(lvName, false);
-				_ = SaveManager.StatReg.SaveToDisk();
-			}
-		}
-		else
-		{
-			SaveManager.DynReg.RegisterLevelProgress(lvName);
+			SaveManager.DynReg.RegisterLevelProgress(lvId);
+			editor.SetVerified(false); // The level is verified not passed! Update then save.
 			_ = SaveManager.StatReg.SaveToDisk();
+		}
+		else if (!SaveManager.LoadLevelProgressFromDisk(editor))
+		{
+			Debug.PrintError($"Failed to load progress for level {lvId}; starting fresh...");
+
+			// Bring the level back to a valid state (default state)
+			SaveManager.LoadInternalLevelFromDisk(editor);
+			_ = editor.SaveProgress();
 		}
 
 		return true;
@@ -122,11 +117,11 @@ public static class SceneManager
 	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
 	/// case there's nothing to edit...
 	/// </summary>
-	private static LevelEditor? TrySwitchingToEditor(string lvName)
+	private static LevelEditor? TrySwitchingToEditor(int lvId)
 	{
 		var editor = LevelEditor.Instantiate();
 		Tree.Root.AddChild(editor);
-		editor.SetupAfterReady(lvName, true);
+		editor.SetupAfterReady(lvId, true);
 		if (!SaveManager.LoadInternalLevelFromDisk(editor))
 		{
 			// As far as I can tell, this should be impossible now.

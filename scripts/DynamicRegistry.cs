@@ -13,7 +13,7 @@ namespace ArFactory;
 /// </summary>
 public class DynamicRegistry
 {
-	private Dictionary<string, PlayHeader> m_PlayHeaders = null!;
+	private Dictionary<int, PlayHeader> m_PlayHeaders = null!;
 
 	#region .Loading and Saving
 
@@ -23,7 +23,7 @@ public class DynamicRegistry
 	/// </summary>
 	public bool SaveToDisk()
 	{
-		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
+		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicRegistryFilePath);
 		Debug.PrintInfo($"Saving dynamic save to: '{gloPath}'...");
 
 		if (!SaveManager.MakeSureFolderExists(PathManager.ExternalSaveFolderPath))
@@ -31,7 +31,7 @@ public class DynamicRegistry
 			return false;
 		}
 
-		using var file = Godot.FileAccess.Open(PathManager.DynamicSaveFilePath, Godot.FileAccess.ModeFlags.Write);
+		using var file = Godot.FileAccess.Open(PathManager.DynamicRegistryFilePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
 			Debug.PrintError($"Could not open dynamic save file.");
@@ -46,23 +46,21 @@ public class DynamicRegistry
 	{
 		Debug.Assert(!IsLoaded());
 
-		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicSaveFilePath);
-		if (!Godot.FileAccess.FileExists(PathManager.DynamicSaveFilePath))
+		var gloPath = ProjectSettings.GlobalizePath(PathManager.DynamicRegistryFilePath);
+		if (!Godot.FileAccess.FileExists(PathManager.DynamicRegistryFilePath))
 		{
 			Debug.PrintWarning($"Tried to load dynamic save file '{gloPath}', but there wasn't any; starting fresh");
 			return false;
 		}
-		else
+
+		Debug.PrintInfo($"Loading dynamic save file '{gloPath}'...");
+		var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicRegistryFilePath);
+		Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
+		try { DeserializeDynamicRegistry(fileContents); }
+		catch (JsonException ex)
 		{
-			Debug.PrintInfo($"Loading dynamic save file '{gloPath}'...");
-			var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicSaveFilePath);
-			Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
-			try { DeserializeDynamicRegistry(fileContents); }
-			catch (JsonException ex)
-			{
-				Debug.PrintError($"Could not dynamic registry '{gloPath}' with error:\n{ex.Message}");
-				return false;
-			}
+			Debug.PrintError($"Could not dynamic registry '{gloPath}' with error:\n{ex.Message}");
+			return false;
 		}
 
 		Debug.PrintVerbose($"Dynamic registry has progress for a total of {m_PlayHeaders!.Count} levels");
@@ -84,27 +82,46 @@ public class DynamicRegistry
 			return false;
 		}
 
-		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
-
 		bRegistryModified = false;
-		var diskLvNames = dir.GetFiles()
-			.Where(static fn => fn.EndsWith(PathManager.LevelProgressFileExtension))
-			.Select(static fn => fn[..^PathManager.LevelProgressFileExtension.Length]);
-		foreach (var diskLvName in diskLvNames)
+		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
+		var fileNames = dir.GetFiles();
+		foreach (var fileName in fileNames)
 		{
-			if (!m_PlayHeaders.ContainsKey(diskLvName))
+			if (!System.IO.Path.HasExtension(PathManager.LevelProgressFileExtension))
 			{
-				WriteHeader(diskLvName, false);
-				Debug.PrintWarning($"Progress for level '{diskLvName}' was added manually it seems");
+				continue;
+			}
+
+			var baseName = System.IO.Path.GetFileNameWithoutExtension(fileName);
+			if (!PathManager.TryParseLevelProgressFileName(baseName, out var lvId, out var diskLvName))
+			{
+				Debug.PrintVerbose($"Found invalid level progress file name: {baseName}");
+				continue;
+			}
+			if (!HasLevelProgressId(lvId))
+			{
+				WriteHeader(lvId, false);
+				Debug.PrintWarning($"Progress for level '{diskLvName}' with id {lvId} was added manually it seems");
 				bRegistryModified = true;
 			}
 		}
-		foreach (var regLvName in m_PlayHeaders.Keys.ToArray())
+
+		foreach (var header in m_PlayHeaders.Values.ToArray())
 		{
-			if (!diskLvNames.Contains(regLvName))
+			if (!SaveManager.StatReg.HasId(header.Id)) // Does the level itself actually exist?
 			{
-				Debug.PrintWarning($"Progress for level '{regLvName}' was deleted manually it seems");
-				DeleteHeader(regLvName);
+				Debug.PrintWarning($"Level with id {header.Id} was deleted manually it seems, removing its progress as well");
+				DeleteHeader(header.Id);
+				bRegistryModified = true;
+				continue;
+			}
+
+			var regLvName = SaveManager.StatReg.GetName(header.Id);
+			if (!fileNames.Contains(PathManager.GenerateLevelProgressFileName(header.Id, regLvName)))
+			{
+				Debug.PrintWarning($"Progress for level '{regLvName}' with id {header.Id} was deleted manually it seems;"
+					+ " removing it from registry...");
+				DeleteHeader(header.Id);
 				bRegistryModified = true;
 			}
 		}
@@ -120,8 +137,7 @@ public class DynamicRegistry
 	private JsonElement SerializeDynamicRegistryToElement() =>
 		Serializer.SerializeToElement(GetSerializationData());
 
-	private string Serialize() =>
-		Serializer.Serialize(GetSerializationData());
+	private string Serialize() => Serializer.Serialize(GetSerializationData());
 
 	private DynamicRegistrySerializationData GetSerializationData()
 	{
@@ -139,61 +155,63 @@ public class DynamicRegistry
 		var data = Serializer.Deserialize<DynamicRegistrySerializationData>(infoStr);
 		foreach (var header in data.PlayHeaders)
 		{
-			m_PlayHeaders.Add(header.Name, header);
+			m_PlayHeaders.Add(header.Id, header);
 		}
 	}
 
 	#endregion .Loading and Saving
 	#region .General Interface
 
-	public bool HasLevelProgress(string lvName)
+	public bool HasLevelProgressId(int lvId)
 	{
-		return m_PlayHeaders.ContainsKey(lvName);
+		return m_PlayHeaders.ContainsKey(lvId);
 	}
 
-	public bool IsPassed(string lvName)
+	public bool IsPassed(int lvId)
 	{
-		Debug.Assert(HasLevelProgress(lvName));
-		return m_PlayHeaders[lvName].IsPassed;
+		Debug.Assert(HasLevelProgressId(lvId));
+		return m_PlayHeaders[lvId].IsPassed;
 	}
 
-	public void RegisterLevelProgress(string lvName)
+	public void RegisterLevelProgress(int lvId)
 	{
-		Debug.Assert(!HasLevelProgress(lvName));
-		WriteHeader(lvName, false);
+		Debug.Assert(!HasLevelProgressId(lvId));
+		WriteHeader(lvId, false);
 	}
 
-	public void DeleteLevelProgress(string lvName)
-		=> DeleteHeader(lvName);
+	public void DeleteLevelProgress(int lvId) => DeleteHeader(lvId);
 
-	public void SetPassed(string lvName, bool bPassed)
+	public void SetPassed(int lvId, bool bPassed)
 	{
-		Debug.Assert(HasLevelProgress(lvName));
-		WriteHeader(lvName, bPassed);
+		Debug.Assert(HasLevelProgressId(lvId));
+		WriteHeader(lvId, bPassed);
 	}
 
-	private void WriteHeader(string lvName, bool bVerified)
+	private void WriteHeader(int lvId, bool bPassed)
 	{
-		m_PlayHeaders[lvName] = new PlayHeader { Name = lvName, IsPassed = bVerified };
+		m_PlayHeaders[lvId] = new PlayHeader { Id = lvId, IsPassed = bPassed };
 	}
 
-	private bool TryWriteHeader(string lvName, bool bVerified)
+	private bool TryWriteHeader(int lvId, bool bVerified)
 	{
-		return m_PlayHeaders.TryAdd(lvName, new() { Name = lvName, IsPassed = bVerified });
+		return m_PlayHeaders.TryAdd(lvId, new() { Id = lvId, IsPassed = bVerified });
 	}
 
-	private void DeleteHeader(string lvName)
+	private void DeleteHeader(int lvId)
 	{
-		Debug.Assert(HasLevelProgress(lvName));
-		m_PlayHeaders.Remove(lvName);
+		Debug.Assert(HasLevelProgressId(lvId));
+		m_PlayHeaders.Remove(lvId);
 	}
 
 	#endregion .General Interface
 	#region .Inner Classes
 
+	/// <summary>
+	/// This one is much lighter than <see cref="EditHeader"/> because we just look up the stuff there immediately xd.
+	/// </summary>
 	public record struct PlayHeader
 	{
-		[JsonInclude] public required string Name;
+		[JsonInclude] public required int Id;
 		[JsonInclude] public required bool IsPassed;
 	}
 

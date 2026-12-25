@@ -11,59 +11,75 @@ namespace ArFactory;
 /// <summary>
 /// Can only be mutated during dev, and is read-only in production. <br/>
 /// This thing only has info about internal levels that come with the game and nothing else, so 
-/// functions like <see cref="Has"/> only check internal levels and <see cref="Register"/> only
+/// functions like <see cref="_HasName"/> only check internal levels and <see cref="Register"/> only
 /// registers a new internal level.
 /// </summary>
 public class StaticRegistry
 {
+	public const int InvalidId = -1;
+
 	/// <summary>
 	/// Internal levels only.
 	/// </summary>
-	private Dictionary<string, EditHeader> m_Headers = null!;
+	private Dictionary<int, EditHeader> m_Headers = null!;
+	private int m_NextAvailableId = 1;
 
 	#region .General Interface
 
-	public bool Has(string lvName)
+	public bool HasId(int lvId) => m_Headers.ContainsKey(lvId);
+	public bool IsValidId(int lvId) => lvId > 0;
+	public bool IsValidLevelName(string lvName) => lvName.IsValidFileName();
+
+	public bool HasName(string lvName) => m_Headers.Values.Any(h => h.Name == lvName);
+
+	public bool IsVerified(int lvId)
 	{
-		return m_Headers.ContainsKey(lvName);
+		Debug.Assert(HasId(lvId));
+		return m_Headers[lvId].IsVerified;
 	}
 
-	public bool IsVerified(string lvName)
+	public string GetName(int lvId)
 	{
-		Debug.Assert(Has(lvName));
-		return m_Headers[lvName].IsVerified;
+		Debug.Assert(HasId(lvId));
+		return m_Headers[lvId].Name;
 	}
 
-	public string GetHash(string lvName)
+	public string GetHash(int lvId)
 	{
-		Debug.Assert(Has(lvName));
-		return m_Headers[lvName].Hash;
+		Debug.Assert(HasId(lvId));
+		return m_Headers[lvId].Hash;
 	}
 
-	public void Register(string lvName)
+	/// <summary>
+	/// Returns the id of the level.
+	/// </summary>
+	public int Register(string lvName)
 	{
-		Debug.Assert(!Has(lvName));
-		Debug.PrintVerbose($"Registering new level '{lvName}'");
-		WriteHeader(lvName, SaveManager.DefaultHash, false);
+		Debug.Assert(!HasName(lvName));
+
+		var id = GenerateId();
+		Debug.PrintVerbose($"Registering new level '{lvName}' with new id {id}");
+		WriteHeader(id, lvName, SaveManager.DefaultHash, false);
+		return id;
 	}
 
-	public void Delete(string lvName)
+	public void Delete(int id)
 	{
-		Debug.Assert(Has(lvName));
-		Debug.PrintVerbose($"Deleting level '{lvName}'");
-		DeleteHeader(lvName);
+		Debug.Assert(HasId(id));
+		Debug.PrintVerbose($"Deleting level '{GetName(id)}' with id {id}");
+		DeleteHeader(id);
 	}
 
-	public void SetVerified(string lvName, bool bVerified)
+	public void SetVerified(int id, bool bVerified)
 	{
-		Debug.Assert(Has(lvName));
-		WriteHeader(lvName, GetHash(lvName), bVerified);
+		Debug.Assert(HasId(id));
+		WriteHeader(id, GetName(id), GetHash(id), bVerified);
 	}
 
-	public void SetHash(string lvName, string hash)
+	public void SetHash(int id, string hash)
 	{
-		Debug.Assert(Has(lvName));
-		WriteHeader(lvName, hash, IsVerified(lvName));
+		Debug.Assert(HasId(id));
+		WriteHeader(id, GetName(id), hash, IsVerified(id));
 	}
 
 	public IEnumerable<EditHeader> GetEditHeadersIter()
@@ -76,10 +92,10 @@ public class StaticRegistry
 
 	public bool SaveToDisk()
 	{
-		using var file = Godot.FileAccess.Open(PathManager.StaticSaveFilePath, Godot.FileAccess.ModeFlags.Write);
+		using var file = Godot.FileAccess.Open(PathManager.StaticRegistryFilePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Could not open static save at: {PathManager.StaticSaveFilePath}");
+			Debug.PrintError($"Could not open static save at: {PathManager.StaticRegistryFilePath}");
 			return false;
 		}
 		return file.StoreString(Serialize());
@@ -90,15 +106,15 @@ public class StaticRegistry
 	public bool LoadFromDisk()
 	{
 		Debug.Assert(!IsLoaded());
-		var filePath = PathManager.StaticSaveFilePath;
-		if (!Godot.FileAccess.FileExists(PathManager.StaticSaveFilePath))
+		var filePath = PathManager.StaticRegistryFilePath;
+		if (!Godot.FileAccess.FileExists(PathManager.StaticRegistryFilePath))
 		{
 			Debug.PrintWarning($"Tried to load static save file at '{filePath}', but there wasn't any; starting fresh");
 			return false;
 		}
 
 		Debug.PrintInfo($"Loading static save file '{filePath}'...");
-		var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticSaveFilePath);
+		var fileContents = Godot.FileAccess.GetFileAsString(PathManager.StaticRegistryFilePath);
 		Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
 		try { Deserialize(fileContents); }
 		catch (JsonException ex)
@@ -134,24 +150,34 @@ public class StaticRegistry
 
 		bRegistryModified = false;
 		using var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-		var diskLvNames = dir.GetFiles()
-			.Where(fn => fn.EndsWith(PathManager.LevelFileExtension))
-			.Select(fn => fn.GetBaseName());
-		foreach (var diskLvName in diskLvNames)
+		var fileNames = dir.GetFiles();
+		foreach (var fileName in fileNames)
 		{
-			if (!m_Headers.ContainsKey(diskLvName))
+			if (!System.IO.Path.HasExtension(PathManager.LevelFileExtension))
 			{
-				WriteHeader(diskLvName, SaveManager.DefaultHash, false);
-				Debug.PrintWarning($"Level '{diskLvName}' was added manually it seems");
+				continue;
+			}
+
+			if (!PathManager.TryParseLevelFileName(fileName, out var lvId, out var diskLvName))
+			{
+				Debug.PrintVerbose($"Found invalid level file name: {fileName}");
+				continue;
+			}
+
+			if (!HasId(lvId))
+			{
+				WriteHeader(lvId, diskLvName, SaveManager.DefaultHash, false);
+				Debug.PrintWarning($"Level '{diskLvName}' with id {lvId} was added manually it seems");
 				bRegistryModified = true;
 			}
 		}
-		foreach (var regLvName in m_Headers.Keys.ToArray())
+
+		foreach (var header in m_Headers.Values.ToArray())
 		{
-			if (!diskLvNames.Contains(regLvName))
+			if (!fileNames.Contains(PathManager.GenerateLevelFileName(header.Id, header.Name)))
 			{
-				Debug.PrintWarning($"Level '{regLvName}' was deleted manually it seems");
-				DeleteHeader(regLvName);
+				Debug.PrintWarning($"Level '{header.Name}' with id {header.Id} was deleted manually it seems");
+				DeleteHeader(header.Id);
 				bRegistryModified = true;
 			}
 		}
@@ -165,37 +191,44 @@ public class StaticRegistry
 	}
 #endif // CAN_MODIFY_INTERNALS
 
+	private int GenerateId() => m_NextAvailableId++;
+
 	/// <summary>
 	/// Adds a new element, or overrides the old one.
 	/// </summary>
-	private void WriteHeader(string lvName, string hash, bool bVerified)
+	private void WriteHeader(int id, string lvName, string hash, bool bVerified)
 	{
 		Debug.Assert(hash.Length is 16);
-		m_Headers[lvName] = new EditHeader { Name = lvName, Hash = hash, IsVerified = bVerified };
+		Debug.Assert(!string.IsNullOrEmpty(lvName));
+		m_Headers[id] = new EditHeader { Id = id, Name = lvName, Hash = hash, IsVerified = bVerified };
 	}
 
 	/// <summary>
 	/// Adds a new element, or does nothing if the element was already there.
 	/// </summary>
-	private bool TryWriteHeader(string lvName, string hash, bool bVerified)
+	private bool TryWriteHeader(int id, string lvName, string hash, bool bVerified)
 	{
-		return m_Headers.TryAdd(lvName, new() { Name = lvName, Hash = hash, IsVerified = bVerified });
+		return m_Headers.TryAdd(id, new() { Id = id, Name = lvName, Hash = hash, IsVerified = bVerified });
 	}
 
-	private void DeleteHeader(string lvName)
+	private void DeleteHeader(int id)
 	{
-		Debug.Assert(Has(lvName));
-		m_Headers.Remove(lvName);
+		Debug.Assert(HasId(id));
+		m_Headers.Remove(id);
 	}
 
 	private void Deserialize(string infoStr)
 	{
+		var data = Serializer.Deserialize<StaticRegistrySerializationData>(infoStr);
+
+		Debug.Assert(data.NextAvailableId > 0);
+		m_NextAvailableId = data.NextAvailableId;
+
 		m_Headers ??= [];
 		m_Headers.Clear();
-		var data = Serializer.Deserialize<StaticRegistryFileSerializationData>(infoStr);
 		foreach (var header in data.InternalLevelEditHeaders)
 		{
-			m_Headers.Add(header.Name, header);
+			m_Headers.Add(header.Id, header);
 		}
 	}
 
@@ -205,11 +238,12 @@ public class StaticRegistry
 	private string Serialize() =>
 		Serializer.Serialize(GenerateSerializationData());
 
-	private StaticRegistryFileSerializationData GenerateSerializationData()
+	private StaticRegistrySerializationData GenerateSerializationData()
 	{
-		return new StaticRegistryFileSerializationData
+		return new()
 		{
 			Version = SaveManager.CurrentVersion,
+			NextAvailableId = m_NextAvailableId,
 			InternalLevelEditHeaders = [.. m_Headers.Values],
 		};
 	}
@@ -217,19 +251,27 @@ public class StaticRegistry
 	#endregion .Loading and Saving
 	#region .Inner Classes
 
+	/// <summary>
+	/// The core info of this is the id, other stuff are kept there for quick access without having to load the ENTIRE 
+	/// level.
+	/// Name and IsVerified is for display in the editor menu.
+	/// Hash is for checking when we load the level from the user prespective.
+	/// </summary>
 	public record struct EditHeader
 	{
-		public required string Name;
-		public required string Hash;
-		public required bool IsVerified;
+		[JsonInclude] public required int Id;
+		[JsonInclude] public required string Name;
+		[JsonInclude] public required string Hash;
+		[JsonInclude] public required bool IsVerified;
 	}
 
 	/// <summary>
 	/// Updated only during development.
 	/// </summary>
-	private struct StaticRegistryFileSerializationData
+	private struct StaticRegistrySerializationData
 	{
 		[JsonInclude] public required int Version;
+		[JsonInclude] public required int NextAvailableId;
 		[JsonInclude] public required EditHeader[] InternalLevelEditHeaders;
 	}
 

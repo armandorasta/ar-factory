@@ -1,26 +1,18 @@
 {
-  "Hash": "6DF1BDB29841E185",
+  "Hash": "F7DB44FDFA0105B6",
   "Version": 1,
-  "Name": "Level 4",
+  "Name": "Level 1",
+  "Id": 1,
   "IsVerified": true,
   "AvailableUnits": [
+    9,
     7
   ],
   "UnitRestrs": [
     {
       "GL": {
-        "X": 2,
-        "Y": 6
-      },
-      "Restr": {
-        "CanDelete": false,
-        "CanMove": false
-      }
-    },
-    {
-      "GL": {
         "X": 10,
-        "Y": 6
+        "Y": 5
       },
       "Restr": {
         "CanDelete": false,
@@ -29,8 +21,8 @@
     },
     {
       "GL": {
-        "X": 6,
-        "Y": 6
+        "X": 4,
+        "Y": 5
       },
       "Restr": {
         "CanDelete": false,
@@ -58,24 +50,11 @@
             6
           ],
           "GL": {
-            "X": 2,
-            "Y": 6
+            "X": 4,
+            "Y": 5
           },
           "Dir": 1,
           "Rate": 1,
-          "IsLocked": false
-        }
-      },
-      {
-        "TypeName": "UNUpdater",
-        "Elem": {
-          "UpType": 0,
-          "GL": {
-            "X": 6,
-            "Y": 6
-          },
-          "Dir": 1,
-          "Rate": 2,
           "IsLocked": false
         }
       },
@@ -92,7 +71,7 @@
           ],
           "GL": {
             "X": 10,
-            "Y": 6
+            "Y": 5
           },
           "Dir": 3,
           "Rate": 1,

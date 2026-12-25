@@ -47,13 +47,13 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	private void OnCreateButt_Pressed()
 	{
 		var lvName = LiEd.Text;
-		if (!IsValidLevelName(lvName))
+		if (!SaveManager.StatReg.IsValidLevelName(lvName))
 		{
 			GiveErrorMessage("Invalid file name");
 			return;
 		}
 
-		if (SaveManager.StatReg.Has(lvName))
+		if (SaveManager.StatReg.HasName(lvName))
 		{
 			GiveErrorMessage("Another level has that name");
 			return;
@@ -65,12 +65,6 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	private void OnLiEd_TextSubmitted(string _) => OnCreateButt_Pressed();
 
 	#endregion .Signal Handlers
-
-
-	private bool IsValidLevelName(string lvName)
-	{
-		return lvName.IsValidFileName();
-	}
 
 	private void GiveErrorMessage(string msg)
 	{

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Godot;
 
 namespace ArFactory;
@@ -51,27 +52,90 @@ public static class PathManager
 	/// External stuff are mutable, so basically everything besides internal levels:
 	/// - Internal level progress.
 	/// - External levels.
-	/// - External level progress.
+	// - External level progress.
 
+	/// <summary>
+	/// Save folder for stuff that don't change in producation.
+	/// </summary>
 	public const string InternalSaveFolderPath = "res://save";
+	/// <summary>
+	/// Save folder for stuff that change constantly in producation.
+	/// </summary>
 	public const string ExternalSaveFolderPath = "user://save";
+	/// <summary>
+	/// Folder where all the internal levels go, that is assuming user levels are actually gonna exist.
+	/// </summary>
 	public const string InternalLevelsFolderPath = $"{InternalSaveFolderPath}/levels";
+	/// <summary>
+	/// Folder where all the user levels go, assuming these actually become a thing.
+	/// </summary>
 	public const string UserLevelsFolderPath = $"{ExternalSaveFolderPath}/user levels";
+	/// <summary>
+	/// The dot is included!
+	/// </summary>
 	public const string LevelFileExtension = ".json";
+	/// <summary>
+	/// The dot is included!
+	/// </summary>
 	public const string LevelProgressFileExtension = ".prog.json";
 
-	public const string StaticSaveFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
-	public const string DynamicSaveFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";
+	public const string StaticRegistryFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
+	public const string DynamicRegistryFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";
 	public const string LevelProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
 
-	public static string InternalLevelNameToPath(string lvName)
-		=> $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
+	public static string GenerateLevelFileName(int lvId, string lvName) =>
+		$"lv[{lvName}]{lvId}{LevelFileExtension}";
 
-	public static string UserLevelNameToPath(string lvName)
-		=> $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
+	public static string GenerateLevelProgressFileName(int lvId, string lvName)
+		=> $"prog[{lvName}]{lvId}{LevelProgressFileExtension}";
 
-	public static string LevelNameToProgressFilePath(string lvName)
-		=> $"{LevelProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
+	public static string GenerateLevelPath(int lvId, string lvName)
+		=> $"{InternalLevelsFolderPath}/{GenerateLevelFileName(lvId, lvName)}";
+
+	public static string GenerateLevelProgressPath(int lvId, string lvName)
+		=> $"{LevelProgressFolderPath}/{GenerateLevelProgressFileName(lvId, lvName)}";
+
+	/// <summary>
+	/// This does not validate the level name.
+	/// </summary>
+	public static bool TryParseLevelFileName(string lvFileName, out int lvId, out string lvName) =>
+		TryParseFileName(lvFileName, $"""lv\[(.+?)\](.+?)\{LevelFileExtension}""", out lvId, out lvName);
+
+	/// <summary>
+	/// This does not validate the level name.
+	/// </summary>
+	public static bool TryParseLevelProgressFileName(string lvFileName, out int lvId, out string lvName) =>
+		TryParseFileName(lvFileName, $"""prog\[(.+?)\](.+?)\{LevelProgressFileExtension}""", out lvId, out lvName);
+
+	private static bool TryParseFileName(string lvFileName, string pattern, out int lvId, out string lvName)
+	{
+		var match = Regex.Match(lvFileName, pattern);
+		if (!match.Success)
+		{
+			lvId = StaticRegistry.InvalidId;
+			lvName = "";
+			return false;
+		}
+
+		lvName = match.Groups[1].Value;
+
+		if (!int.TryParse(match.Groups[2].Value, out lvId))
+		{
+			return false;
+		}
+
+		Debug.Assert(SaveManager.StatReg.IsValidLevelName(lvName));
+		return true;
+	}
+
+	// public static string InternalLevelNameToPath(string lvName)
+	// 	=> $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
+
+	// public static string UserLevelNameToPath(string lvName)
+	// 	=> $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
+
+	// public static string LevelNameToProgressFilePath(string lvName)
+	// 	=> $"{LevelProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
 
 	#endregion .Level
 }
