@@ -9,6 +9,8 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	[NodePath("%TitleLabel")]
 	public Godot.Label TitleLabel = null!;
+	[NodePath("%IdLabel")]
+	public Godot.Label IdLabel = null!;
 
 	[NodePath("%DelButt")]
 	public Godot.Button DelButt = null!;
@@ -28,7 +30,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		=> SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
 
 	public string LevelName => TitleLabel.Text;
-	public int LevelId { get; private set; }
+	public LevelId LevId { get; private set; }
 
 	public override void _Ready()
 	{
@@ -39,7 +41,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		VerifiedLabel.Hide();
 	}
 
-	public void SetupAfterReady(int lvId, bool bVerified)
+	public void SetupAfterReady(LevelId lvId, bool bVerified)
 	{
 		SetLevelId(lvId);
 		SetLevelName(SaveManager.StatReg.GetName(lvId));
@@ -55,13 +57,13 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	// }
 	private void OnPressed()
 	{
-		SceneManager.MoveToEditingExistingInternalLevel(LevelId);
+		Debug.PrintError("Doesn't do anything yet");
 	}
 
-	private void SetLevelId(int lvId)
+	private void SetLevelId(LevelId lvId)
 	{
-		Debug.Assert(SaveManager.StatReg.IsValidId(lvId));
-		LevelId = lvId;
+		LevId = lvId;
+		IdLabel.Text = lvId.ToString();
 	}
 
 	private void SetLevelName(string newName)

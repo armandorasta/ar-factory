@@ -7,30 +7,25 @@ namespace ArFactory;
 public static class SceneManager
 {
 	private static SceneTree? ms_Tree;
+#if DEBUG
 	private static SceneTree Tree => ms_Tree ?? throw new InvalidProgramException("SceneManager.Init was not called");
+#else
+	private static SceneTree Tree => ms_Tree!;
+#endif
 	public static bool IsInitialized() => ms_Tree is not null;
 	public static void Init(SceneTree tree) => ms_Tree = tree;
 
 	#region .Scenes
 
-	public static readonly Godot.PackedScene EditorScene =
-		GD.Load<Godot.PackedScene>(PathManager.EditorScenePath);
-	public static readonly Godot.PackedScene MainMenuScene =
-		GD.Load<Godot.PackedScene>(PathManager.MainMenuScenePath);
-	public static readonly Godot.PackedScene EditorSelectMenuScene =
-		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuScenePath);
-	public static readonly Godot.PackedScene EditorSelectMenuElemScene =
-		GD.Load<Godot.PackedScene>(PathManager.EditorSelectMenuElemScenePath);
-	public static readonly Godot.PackedScene PlaySelectMenuScene =
-		GD.Load<Godot.PackedScene>(PathManager.PlaySelectMenuScenePath);
-	public static readonly Godot.PackedScene PlaySelectMenuElemScene =
-		GD.Load<Godot.PackedScene>(PathManager.PlaySelectMenuElemScenePath);
-	public static readonly Godot.PackedScene ItemScene =
-		GD.Load<Godot.PackedScene>("uid://b6xq57m5popir");
-	public static readonly Godot.PackedScene UnitPickerButtScene =
-		GD.Load<Godot.PackedScene>("uid://dl2fwj48pssj6");
-	public static readonly Godot.PackedScene SelectionPanelScene =
-		GD.Load<Godot.PackedScene>(PathManager.SelectionPanelScenePath);
+	public static readonly Godot.PackedScene EditorScene = LoadScene(PathManager.EditorScenePath);
+	public static readonly Godot.PackedScene MainMenuScene = LoadScene(PathManager.MainMenuScenePath);
+	public static readonly Godot.PackedScene EditorSelectMenuScene = LoadScene(PathManager.EditorSelectMenuScenePath);
+	public static readonly Godot.PackedScene EditorSelectMenuElemScene = LoadScene(PathManager.EditorSelectMenuElemScenePath);
+	public static readonly Godot.PackedScene PlaySelectMenuScene = LoadScene(PathManager.PlaySelectMenuScenePath);
+	public static readonly Godot.PackedScene PlaySelectMenuElemScene = LoadScene(PathManager.PlaySelectMenuElemScenePath);
+	public static readonly Godot.PackedScene ItemScene = LoadScene(PathManager.ItemScenePath);
+	public static readonly Godot.PackedScene UnitPickerButtScene = LoadScene(PathManager.UnitPickerButtScenePath);
+	public static readonly Godot.PackedScene SelectionPanelScene = LoadScene(PathManager.SelectionPanelScenePath);
 
 	#endregion .Scenes
 	#region .Transitions
@@ -59,14 +54,14 @@ public static class SceneManager
 	{
 		var editor = LevelEditor.Instantiate();
 		ChangeSceneToNodeImmediately(editor);
-		var id = SaveManager.StatReg.Register(lvName);
-		editor.SetupAfterReady(id, true);
+		var lvId = SaveManager.StatReg.Register(lvName);
+		editor.SetupAfterReady(lvId, true);
 
 		SaveManager.StatReg.SaveToDisk();
 		SaveManager.SaveInternalLevelToDisk(editor, editor.LevelFilePath);
 	}
 
-	public static bool MoveToEditingExistingInternalLevel(int lvId)
+	public static bool MoveToEditingExistingInternalLevel(LevelId lvId)
 	{
 		if (TrySwitchingToEditor(lvId) is not { } editor)
 		{
@@ -86,18 +81,19 @@ public static class SceneManager
 		return true;
 	}
 
-	public static bool MoveToPlayingLevel(int lvId)
+	public static bool MoveToPlayingLevel(LevelId lvId, int slotIndex)
 	{
 		if (TrySwitchingToEditor(lvId) is not { } editor)
 		{
 			return false;
 		}
 
+		editor.SetSlotIndex(slotIndex);
 		editor.SwitchToPlayInterface();
 
 		if (!SaveManager.DynReg.HasLevelProgressId(lvId))
 		{
-			SaveManager.DynReg.RegisterLevelProgress(lvId);
+			SaveManager.DynReg.RegisterLevelSolution(lvId);
 			editor.SetVerified(false); // The level is verified not passed! Update then save.
 			_ = SaveManager.StatReg.SaveToDisk();
 		}
@@ -113,11 +109,13 @@ public static class SceneManager
 		return true;
 	}
 
+	private static Godot.PackedScene LoadScene(string scenePath) => GD.Load<Godot.PackedScene>(scenePath);
+
 	/// <summary>
 	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
 	/// case there's nothing to edit...
 	/// </summary>
-	private static LevelEditor? TrySwitchingToEditor(int lvId)
+	private static LevelEditor? TrySwitchingToEditor(LevelId lvId)
 	{
 		var editor = LevelEditor.Instantiate();
 		Tree.Root.AddChild(editor);
@@ -153,6 +151,7 @@ public static class SceneManager
 
 	private static void ChangeSceneToNodeImmediately(Godot.Node sceneNode)
 	{
+		Debug.Assert(sceneNode.GetParent() is null);
 		if (Tree.CurrentScene is { } currScene)
 		{
 			currScene.GetParent()?.RemoveChild(currScene);

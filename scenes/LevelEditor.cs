@@ -99,17 +99,18 @@ public partial class LevelEditor : Godot.Node2D
 
 	#endregion .Non-Node Children
 
-	public static Godot.Color FreezeTaint => Godot.Colors.DarkGray;
+	public static Godot.Color UnitRestrTaintColor => Godot.Colors.DarkGray;
 
 	public static LevelEditor Instantiate() => SceneManager.EditorScene.Instantiate<LevelEditor>();
 
 	#region .Non-Static Fields
 
 	// Publics
-	public string LevelFilePath => PathManager.GenerateLevelPath(LevelId, LevelName);
-	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevelId, LevelName);
+	public string LevelFilePath => PathManager.GenerateLevelPath(LevId, LevelName);
+	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevId, LevelName);
 
-	public int LevelId { get; private set; } = StaticRegistry.InvalidId;
+	public LevelId LevId { get; private set; } = LevelId.Invalid;
+	public int SlotIndex { get; private set; } = 0;
 	public string LevelName { get; private set; } = "";
 	public float DefaultTickMillis = 300.0f;
 	public Simulator Simy = null!;
@@ -202,7 +203,7 @@ public partial class LevelEditor : Godot.Node2D
 		UndoMan = new(this);
 	}
 
-	public void SetupAfterReady(int lvId, bool bDev)
+	public void SetupAfterReady(LevelId lvId, bool bDev)
 	{
 		SetLevelId(lvId);
 		SetLevelName(SaveManager.StatReg.GetName(lvId));
@@ -484,10 +485,15 @@ public partial class LevelEditor : Godot.Node2D
 	public bool IsTesting() => m_Mode is EditorMode.Testing;
 	public bool IsSolving() => m_Mode is EditorMode.Solving;
 
-	public void SetLevelId(int lvId)
+	public void SetLevelId(LevelId newLvId)
 	{
-		Debug.Assert(SaveManager.StatReg.IsValidId(lvId));
-		LevelId = lvId;
+		LevId = newLvId;
+	}
+
+	public void SetSlotIndex(int slotIndex)
+	{
+		Debug.Assert(DynamicRegistry.IsValidSlotIndex(slotIndex));
+		SlotIndex = slotIndex;
 	}
 
 	public void SetLevelName(string newName)
@@ -684,7 +690,7 @@ public partial class LevelEditor : Godot.Node2D
 		}
 		else
 		{
-			u.Sprite.Modulate *= FreezeTaint;
+			u.Sprite.Modulate *= UnitRestrTaintColor;
 		}
 	}
 
@@ -692,7 +698,7 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		if (m_UnitRestrs.Remove(u))
 		{
-			u.Sprite.Modulate /= FreezeTaint;
+			u.Sprite.Modulate /= UnitRestrTaintColor;
 		}
 	}
 
@@ -710,8 +716,8 @@ public partial class LevelEditor : Godot.Node2D
 		{
 			return false;
 		}
-		SaveManager.StatReg.SetVerified(LevelId, IsVerified());
-		SaveManager.StatReg.SetHash(LevelId, ComputeHashFromState());
+		SaveManager.StatReg.SetVerified(LevId, IsVerified());
+		SaveManager.StatReg.SetHash(LevId, ComputeHashFromState());
 		return SaveManager.StatReg.SaveToDisk();
 	}
 
@@ -722,7 +728,7 @@ public partial class LevelEditor : Godot.Node2D
 		{
 			return false;
 		}
-		SaveManager.DynReg.SetPassed(LevelId, IsVerified());
+		SaveManager.DynReg.SetSlotPassed(LevId, SlotIndex, IsVerified());
 		return SaveManager.DynReg.SaveToDisk();
 	}
 
@@ -733,7 +739,7 @@ public partial class LevelEditor : Godot.Node2D
 	{
 		Hash = ComputeHashFromState(),
 		Version = SaveManager.CurrentVersion,
-		Id = LevelId,
+		LevId = LevId,
 		Name = LevelName,
 		IsVerified = IsVerified(),
 		AvailableUnits = m_AvailableUnits,
@@ -764,9 +770,7 @@ public partial class LevelEditor : Godot.Node2D
 
 	public LevelProgressSerializationData GenerateProgressSerializationData() => new()
 	{
-		Hash = SaveManager.StatReg.GetHash(LevelId),
 		Version = SaveManager.CurrentVersion,
-		Id = LevelId,
 		IsPassed = IsVerified(),
 		WorldElem = World.SerializeToElement(),
 		UniManElem = UniMan.SerializeToElement(),
@@ -782,11 +786,11 @@ public partial class LevelEditor : Godot.Node2D
 	private void DeserializeProgressImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
-		if (data.Hash != SaveManager.StatReg.GetHash(data.Id))
-		{
-			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
-			throw new JsonException("Hash mismatch, progress is of a different version of the level");
-		}
+		// if (data.Hash != SaveManager.StatReg.GetHash(data.Id))
+		// {
+		// 	Debug.PrintError("Hash mismatch, progress is of a different version of the level");
+		// 	throw new JsonException("Hash mismatch, progress is of a different version of the level");
+		// }
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
 		DeserializeRestrictedUnits(data.UnitRestrs);

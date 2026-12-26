@@ -47,7 +47,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 	private void OnCreateButt_Pressed()
 	{
 		var lvName = LiEd.Text;
-		if (!SaveManager.StatReg.IsValidLevelName(lvName))
+		if (!StaticRegistry.IsValidLevelName(lvName))
 		{
 			GiveErrorMessage("Invalid file name");
 			return;

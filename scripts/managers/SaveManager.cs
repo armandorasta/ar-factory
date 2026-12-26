@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Intrinsics.X86;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -17,91 +18,6 @@ public static class SaveManager
 	public static readonly StaticRegistry StatReg = new();
 	public static readonly DynamicRegistry DynReg = new();
 
-
-	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
-	{
-		Debug.Assert(DynReg.HasLevelProgressId(editor.LevelId));
-		filePath ??= editor.ProgressFilePath;
-		var gloPath = ProjectSettings.GlobalizePath(filePath);
-		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
-
-		if (!MakeSureFolderExists(PathManager.LevelProgressFolderPath))
-		{
-			return false;
-		}
-
-		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
-		if (file is null)
-		{
-			Debug.PrintError($"Saving progress failed, couldn't open save file for reading.");
-			return false;
-		}
-
-		if (!file.StoreString(editor.SerializeProgress()))
-		{
-			Debug.PrintError($"StoreString failed with error:\n{file.GetError()}");
-			return false;
-		}
-
-		return true;
-	}
-
-	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
-	{
-		Debug.Assert(DynReg.HasLevelProgressId(editor.LevelId));
-		filePath ??= editor.ProgressFilePath;
-		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
-		if (!Godot.FileAccess.FileExists(filePath))
-		{
-			Debug.PrintWarning($"Couldn't find progress save file...");
-			return false;
-		}
-
-		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
-		if (string.IsNullOrEmpty(fileContents))
-		{
-			Debug.PrintWarning($"Something happaned while loading the file.");
-			return false;
-		}
-
-		editor.World.Clear();
-		Debug.PrintVerbose("Cleared the world");
-
-		try { editor.DeserializeProgress(fileContents); }
-		catch (JsonException ex)
-		{
-			Debug.PrintError($"Could not deserialize level progress with error:\n{ex.Message}");
-			return false;
-		}
-		return true;
-	}
-
-	/// <summary>
-	/// There are many things that can fail in this function, but it only returns <see langword="false"/> if deleting
-	/// the file fails.
-	/// </summary>
-	public static bool DeleteLevel(int lvId, string lvName)
-	{
-		var lvPath = PathManager.GenerateLevelPath(lvId, lvName);
-		var res = Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(lvPath));
-		if (res is not Error.Ok)
-		{
-			return false;
-		}
-
-		StatReg.Delete(lvId);
-		_ = StatReg.SaveToDisk();
-
-		if (SaveManager.DynReg.HasLevelProgressId(lvId))
-		{
-			SaveManager.DynReg.DeleteLevelProgress(lvId);
-			_ = SaveManager.DynReg.SaveToDisk();
-		}
-
-		return true;
-	}
-
-	#region .Internal Levels
 
 	public static bool SaveInternalLevelToDisk(LevelEditor editor, string? filePath = null)
 	{
@@ -158,7 +74,120 @@ public static class SaveManager
 		return true;
 	}
 
-	#endregion .Internal Levels
+	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
+	{
+		Debug.Assert(DynReg.HasLevelProgressId(editor.LevId));
+		filePath ??= editor.ProgressFilePath;
+		var gloPath = ProjectSettings.GlobalizePath(filePath);
+		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
+
+		if (!MakeSureFolderExists(PathManager.LevelProgressFolderPath))
+		{
+			return false;
+		}
+
+		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
+		if (file is null)
+		{
+			Debug.PrintError($"Saving progress failed, couldn't open save file for reading.");
+			return false;
+		}
+
+		if (!file.StoreString(editor.SerializeProgress()))
+		{
+			Debug.PrintError($"StoreString failed with error:\n{file.GetError()}");
+			return false;
+		}
+
+		return true;
+	}
+
+	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
+	{
+		Debug.Assert(DynReg.HasLevelProgressId(editor.LevId));
+		filePath ??= editor.ProgressFilePath;
+		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
+		if (!Godot.FileAccess.FileExists(filePath))
+		{
+			Debug.PrintWarning($"Couldn't find progress save file...");
+			return false;
+		}
+
+		var fileContents = Godot.FileAccess.GetFileAsString(filePath);
+		if (string.IsNullOrEmpty(fileContents))
+		{
+			Debug.PrintWarning($"Something happaned while loading the file.");
+			return false;
+		}
+
+		editor.World.Clear();
+		Debug.PrintVerbose("Cleared the world");
+
+		try { editor.DeserializeProgress(fileContents); }
+		catch (JsonException ex)
+		{
+			Debug.PrintError($"Could not deserialize level progress with error:\n{ex.Message}");
+			return false;
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// Returns <see langword="false"/> if deleting the level file fails.
+	/// If the level does not exist in the first place, it returns <see langword="true"/> anyway and does nothing.
+	/// </summary>
+	public static bool DeleteLevelFile(LevelId lvId)
+	{
+		using var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
+		foreach (var fileName in dir.GetFiles())
+		{
+			if (PathManager.TryParseLevelFileName(fileName, out var currLvId, out var currLvName))
+			{
+				if (currLvId == lvId)
+				{
+					Debug.PrintInfo($"Deleting level {currLvName} with id {currLvId}...");
+					var path = $"{PathManager.InternalLevelsFolderPath}/{fileName}";
+					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
+					{
+						Debug.PrintError("Failed to move level to trash");
+						return false;
+					}
+
+					return true; // Bombed successfully.
+				}
+			}
+		}
+
+		return true; // Not found.
+	}
+
+	/// <summary> 
+	/// It does nothing when there's no progress and returns <see langword="true"/> in that case.
+	/// </summary>
+	public static bool DeleteLevelProgressFile(LevelId lvId)
+	{
+		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
+		foreach (var fileName in dir.GetFiles())
+		{
+			if (PathManager.TryParseLevelProgressFileName(fileName, out var currLvId, out var currLvName))
+			{
+				if (currLvId == lvId)
+				{
+					Debug.PrintVerbose($"Deleting progress for level '{currLvName}' with id {currLvId}...");
+					var path = $"{PathManager.LevelProgressFolderPath}/{fileName}";
+					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
+					{
+						Debug.PrintError("Failed to move level progress to trash");
+						return false;
+					}
+
+					return true; // Bombed successfully.
+				}
+			}
+		}
+
+		return true; // Not found.
+	}
 
 	public static void LoadEverything()
 	{
@@ -231,4 +260,70 @@ public static class SaveManager
 	}
 
 	#endregion .General Helpers
+}
+
+public record struct UnitRestrictionSerializationInfo(Vector2I GL, LevelEditor.UnitRestriction Restr);
+
+/// <summary>
+/// This contains the things the dev has added and nothing by the user, a fresh copy of the level you might call it.
+/// Used by the game whenever you want to start your solution all over.
+/// </summary>
+public record LevelSerializationData
+{
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
+	[JsonInclude] public required string Hash;
+	/// <summary>
+	/// Version of the game itself.
+	/// </summary>
+	[JsonInclude] public required int Version;
+	/// <summary>
+	/// Name of the level.
+	/// </summary>
+	[JsonInclude] public required string Name;
+	[JsonInclude] public required LevelId LevId;
+	[JsonInclude] public required bool IsVerified;
+	/// <summary>
+	/// Units player can use in the solution.
+	/// </summary>
+	[JsonInclude] public required List<UnitTypeId> AvailableUnits = [];
+	[JsonInclude] public required JsonElement WorldElem;
+	[JsonInclude] public required JsonElement UniManElem;
+	/// <summary>
+	/// Units with restrictions on deletion and moving...
+	/// </summary>
+	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
+}
+
+/// < summary> 
+/// This contains info related to the solution of the user in certain level.
+/// This here won't be loaded by the dev editor... Well probably not.
+/// </summary>
+public record LevelProgressSerializationData
+{
+	/// <summary>
+	/// Version of the game itself.
+	/// </summary>
+	[JsonInclude] public required int Version;
+	[JsonInclude] public required bool IsPassed;
+	[JsonInclude] public required JsonElement WorldElem;
+	[JsonInclude] public required JsonElement UniManElem;
+	/// <summary>
+	/// Units with restrictions on deletion and moving...
+	/// </summary>
+	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
+}
+
+/// < summary> 
+/// Contains info about all solutions slots, essentially a collection of <see cref="LevelProgressSerializationData"/>.
+/// </summary>
+public record LevelSolutionSerializationData
+{
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
+	[JsonInclude] public required string Hash;
+	[JsonInclude] public required int LevelId;
+	[JsonInclude] public required List<LevelProgressSerializationData> Slots;
 }

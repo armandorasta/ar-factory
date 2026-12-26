@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.IO;
 using System.Linq;
+using System.Linq.Expressions;
 
 namespace ArFactory;
 
@@ -64,7 +65,17 @@ public partial class EditorSelectMenu : Godot.Control
 	private void OnLevel_Deleted(EditorSelectMenuElem elem)
 	{
 		LvVBox.RemoveChild(elem);
-		SaveManager.DeleteLevel(elem.LevelId, elem.LevelName);
+
+		_ = SaveManager.DeleteLevelFile(elem.LevId);
+		SaveManager.StatReg.Unregister(elem.LevId);
+		_ = SaveManager.StatReg.SaveToDisk();
+
+		if (SaveManager.DynReg.HasLevelProgressId(elem.LevId))
+		{
+			_ = SaveManager.DeleteLevelProgressFile(elem.LevId);
+			SaveManager.DynReg.UnregisterLevelSolution(elem.LevId);
+			_ = SaveManager.DynReg.SaveToDisk();
+		}
 	}
 
 	private void OnNewLevelDial_Canceled()
@@ -81,7 +92,7 @@ public partial class EditorSelectMenu : Godot.Control
 		{
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);
-			lvElem.SetupAfterReady(lv.Id, lv.IsVerified);
+			lvElem.SetupAfterReady(lv.LvId, lv.IsVerified);
 			lvElem.LevelDeleted += OnLevel_Deleted;
 		}
 	}

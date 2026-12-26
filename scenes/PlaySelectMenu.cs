@@ -54,8 +54,9 @@ public partial class PlaySelectMenu : Godot.Control
 			{
 				var lvElem = PlaySelectMenuElem.Instantiate();
 				LvVBox.AddChild(lvElem);
-				var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.Id) && SaveManager.DynReg.IsPassed(lv.Id);
-				lvElem.SetupAfterReady(lv.Id, bPassed);
+				// var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.LvId) && SaveManager.DynReg.IsPassed(lv.LvId);
+				var bPassed = false;
+				lvElem.SetupAfterReady(lv.LvId, bPassed);
 			}
 		}
 	}

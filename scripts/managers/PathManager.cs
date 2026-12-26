@@ -31,6 +31,9 @@ public static class PathManager
 
 	public const string SelectionPanelScenePath = "uid://0k2hqs0jlujs";
 
+	public const string ItemScenePath = "uid://b6xq57m5popir";
+	public const string UnitPickerButtScenePath = "uid://dl2fwj48pssj6";
+
 	#endregion .Scenes
 	#region .Sprites
 
@@ -79,63 +82,56 @@ public static class PathManager
 	/// </summary>
 	public const string LevelProgressFileExtension = ".prog.json";
 
-	public const string StaticRegistryFilePath = $"{InternalSaveFolderPath}/_Registery_.json";
-	public const string DynamicRegistryFilePath = $"{ExternalSaveFolderPath}/_Registery_.json";
+	public const string StaticRegistryFilePath = $"{InternalSaveFolderPath}/registry.json";
+	public const string DynamicRegistryFilePath = $"{ExternalSaveFolderPath}/registry.json";
 	public const string LevelProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
 
-	public static string GenerateLevelFileName(int lvId, string lvName) =>
+	public static string GenerateLevelFileName(LevelId lvId, string lvName) =>
 		$"lv[{lvName}]{lvId}{LevelFileExtension}";
 
-	public static string GenerateLevelProgressFileName(int lvId, string lvName)
+	public static string GenerateLevelProgressFileName(LevelId lvId, string lvName)
 		=> $"prog[{lvName}]{lvId}{LevelProgressFileExtension}";
 
-	public static string GenerateLevelPath(int lvId, string lvName)
+	public static string GenerateLevelPath(LevelId lvId, string lvName)
 		=> $"{InternalLevelsFolderPath}/{GenerateLevelFileName(lvId, lvName)}";
 
-	public static string GenerateLevelProgressPath(int lvId, string lvName)
+	public static string GenerateLevelProgressPath(LevelId lvId, string lvName)
 		=> $"{LevelProgressFolderPath}/{GenerateLevelProgressFileName(lvId, lvName)}";
 
 	/// <summary>
 	/// This does not validate the level name.
 	/// </summary>
-	public static bool TryParseLevelFileName(string lvFileName, out int lvId, out string lvName) =>
+	public static bool TryParseLevelFileName(string lvFileName, out LevelId lvId, out string lvName) =>
 		TryParseFileName(lvFileName, $"""lv\[(.+?)\](.+?)\{LevelFileExtension}""", out lvId, out lvName);
 
 	/// <summary>
 	/// This does not validate the level name.
 	/// </summary>
-	public static bool TryParseLevelProgressFileName(string lvFileName, out int lvId, out string lvName) =>
+	public static bool TryParseLevelProgressFileName(string lvFileName, out LevelId lvId, out string lvName) =>
 		TryParseFileName(lvFileName, $"""prog\[(.+?)\](.+?)\{LevelProgressFileExtension}""", out lvId, out lvName);
 
-	private static bool TryParseFileName(string lvFileName, string pattern, out int lvId, out string lvName)
+	private static bool TryParseFileName(string lvFileName, string pattern, out LevelId lvId, out string lvName)
 	{
 		var match = Regex.Match(lvFileName, pattern);
 		if (!match.Success)
 		{
-			lvId = StaticRegistry.InvalidId;
+			lvId = LevelId.Invalid;
 			lvName = "";
 			return false;
 		}
 
 		lvName = match.Groups[1].Value;
+		Debug.Assert(StaticRegistry.IsValidLevelName(lvName));
 
-		if (!int.TryParse(match.Groups[2].Value, out lvId))
+		if (!int.TryParse(match.Groups[2].Value, out var idVal))
 		{
+			lvId = LevelId.Invalid;
 			return false;
 		}
 
-		Debug.Assert(SaveManager.StatReg.IsValidLevelName(lvName));
+		lvId = new LevelId(idVal);
 		return true;
 	}
-
-	// public static string InternalLevelNameToPath(string lvName)
-	// 	=> $"{InternalLevelsFolderPath}/{lvName}{LevelFileExtension}";
-
-	// public static string UserLevelNameToPath(string lvName)
-	// 	=> $"{UserLevelsFolderPath}/{lvName}{LevelFileExtension}";
-
-	// public static string LevelNameToProgressFilePath(string lvName)
-	// 	=> $"{LevelProgressFolderPath}/{lvName}{LevelProgressFileExtension}";
 
 	#endregion .Level
 }

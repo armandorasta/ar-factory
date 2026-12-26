@@ -1,8 +1,15 @@
 [gd_scene format=3 uid="uid://bqy6i0q3by1qo"]
 
 [ext_resource type="Script" uid="uid://bgn7fikeaw416" path="res://scenes/PlaySelectMenu.cs" id="1_hxg6p"]
+[ext_resource type="PackedScene" uid="uid://b5lv4hv3hc2on" path="res://scenes/SoluSlot.tscn" id="2_gbvb8"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lpw6g"]
+bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h4qsp"]
+bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
 
 [node name="PlaySelectMenu" type="Control" unique_id=2126389932]
 layout_mode = 3
@@ -80,6 +87,54 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_lpw6g")
+
+[node name="TabCon" type="TabContainer" parent="VBox/HBox/DetPanel" unique_id=1238342568]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/side_margin = 0
+current_tab = 1
+tab_0/title = "    Mail    "
+tab_1/title = "    Solution    "
+
+[node name="EmailsPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=1058160081]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
+metadata/_tab_index = 0
+metadata/_tab_name = "    Mail    "
+
+[node name="SlotsPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=679537123]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
+metadata/_tab_index = 1
+metadata/_tab_name = "    Solution    "
+
+[node name="MarCon" type="MarginContainer" parent="VBox/HBox/DetPanel/TabCon/SlotsPan" unique_id=1348316870]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="GridCon" type="GridContainer" parent="VBox/HBox/DetPanel/TabCon/SlotsPan/MarCon" unique_id=588547644]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="SoluSlot0" parent="VBox/HBox/DetPanel/TabCon/SlotsPan/MarCon/GridCon" unique_id=797710611 instance=ExtResource("2_gbvb8")]
+visible = false
+layout_mode = 2
 
 [node name="DialPanel" type="Panel" parent="." unique_id=1700721778]
 unique_name_in_owner = true
