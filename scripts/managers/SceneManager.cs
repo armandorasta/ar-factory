@@ -23,6 +23,7 @@ public static class SceneManager
 	public static readonly Godot.PackedScene EditorSelectMenuElemScene = LoadScene(PathManager.EditorSelectMenuElemScenePath);
 	public static readonly Godot.PackedScene PlaySelectMenuScene = LoadScene(PathManager.PlaySelectMenuScenePath);
 	public static readonly Godot.PackedScene PlaySelectMenuElemScene = LoadScene(PathManager.PlaySelectMenuElemScenePath);
+	public static readonly Godot.PackedScene SoluSlotScene = LoadScene(PathManager.SoluSlotScenePath);
 	public static readonly Godot.PackedScene ItemScene = LoadScene(PathManager.ItemScenePath);
 	public static readonly Godot.PackedScene UnitPickerButtScene = LoadScene(PathManager.UnitPickerButtScenePath);
 	public static readonly Godot.PackedScene SelectionPanelScene = LoadScene(PathManager.SelectionPanelScenePath);
@@ -54,55 +55,60 @@ public static class SceneManager
 	{
 		var editor = LevelEditor.Instantiate();
 		ChangeSceneToNodeImmediately(editor);
-		var lvId = SaveManager.StatReg.Register(lvName);
-		editor.SetupAfterReady(lvId, true);
+		var lvid = SaveManager.StatReg.Register(lvName);
+		editor.SetupAfterReady(lvid, true);
 
 		SaveManager.StatReg.SaveToDisk();
 		SaveManager.SaveInternalLevelToDisk(editor, editor.LevelFilePath);
 	}
 
-	public static bool MoveToEditingExistingInternalLevel(LevelId lvId)
+	public static bool MoveToEditingExistingInternalLevel(LevelId lvid)
 	{
-		if (TrySwitchingToEditor(lvId) is not { } editor)
+		if (TrySwitchingToEditor(lvid) is not { } editor)
 		{
 			return false;
 		}
 
-		if (editor.IsVerified() != SaveManager.StatReg.IsVerified(lvId))
+		if (editor.IsVerified() != SaveManager.StatReg.IsVerified(lvid))
 		{
 			// For levels added manually, we don't know wether the level is verified or not until we load the damn 
 			// thing.
 			// TODO: Check the level file size, and if it's small enough, just load the damn thing just to see whether
 			//       the level is verified or not.
-			SaveManager.StatReg.SetVerified(lvId, editor.IsVerified());
+			SaveManager.StatReg.SetVerified(lvid, editor.IsVerified());
 			_ = SaveManager.StatReg.SaveToDisk();
 		}
 
 		return true;
 	}
 
-	public static bool MoveToPlayingLevel(LevelId lvId, int slotIndex)
+	public static bool MoveToPlayingLevel(LevelId lvid, int slotIndex)
 	{
-		if (TrySwitchingToEditor(lvId) is not { } editor)
+		if (TrySwitchingToEditor(lvid) is not { } editor)
 		{
 			return false;
 		}
 
 		editor.SetSlotIndex(slotIndex);
+		// Side-effect from having the `verification` and `passing` flags be the same but different 
+		// depending on context.
+		editor.SetVerified(false);
 		editor.SwitchToPlayInterface();
 
-		if (!SaveManager.DynReg.HasLevelProgressId(lvId))
+		if (!SaveManager.DynReg.IsSlotPopulated(lvid, slotIndex))
 		{
-			SaveManager.DynReg.RegisterLevelSolution(lvId);
-			editor.SetVerified(false); // The level is verified not passed! Update then save.
-			_ = SaveManager.StatReg.SaveToDisk();
+			SaveManager.DynReg.SetSlotPopulated(lvid, slotIndex, true);
+			_ = editor.SaveProgress();
 		}
 		else if (!SaveManager.LoadLevelProgressFromDisk(editor))
 		{
-			Debug.PrintError($"Failed to load progress for level {lvId}; starting fresh...");
+			Debug.PrintError(
+				$"Failed to load progress for level {SaveManager.FmtLvName(lvid, editor.LevelName, slotIndex)};"
+				+ " starting fresh...");
 
 			// Bring the level back to a valid state (default state)
 			SaveManager.LoadInternalLevelFromDisk(editor);
+			editor.SetVerified(false); // Verified not passed.
 			_ = editor.SaveProgress();
 		}
 
@@ -115,11 +121,11 @@ public static class SceneManager
 	/// Returns <see langword="null"/> on failure, it fails when loading the level from disk fails, because in that
 	/// case there's nothing to edit...
 	/// </summary>
-	private static LevelEditor? TrySwitchingToEditor(LevelId lvId)
+	private static LevelEditor? TrySwitchingToEditor(LevelId lvid)
 	{
 		var editor = LevelEditor.Instantiate();
 		Tree.Root.AddChild(editor);
-		editor.SetupAfterReady(lvId, true);
+		editor.SetupAfterReady(lvid, true);
 		if (!SaveManager.LoadInternalLevelFromDisk(editor))
 		{
 			// As far as I can tell, this should be impossible now.

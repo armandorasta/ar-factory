@@ -24,7 +24,7 @@ public class SelectionManager
 		Overlay = new(editor.World);
 
 		SelePan = SelectionPanel.Instantiate();
-		SelePan.SetupAfterReady(editor.World);
+		SelePan.Setup(editor.World);
 	}
 
 	public void SetHighlightsVisibility(bool bVisible) => Overlay.Visible = bVisible;

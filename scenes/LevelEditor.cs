@@ -107,7 +107,7 @@ public partial class LevelEditor : Godot.Node2D
 
 	// Publics
 	public string LevelFilePath => PathManager.GenerateLevelPath(LevId, LevelName);
-	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevId, LevelName);
+	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevId, LevelName, SlotIndex);
 
 	public LevelId LevId { get; private set; } = LevelId.Invalid;
 	public int SlotIndex { get; private set; } = 0;
@@ -203,10 +203,11 @@ public partial class LevelEditor : Godot.Node2D
 		UndoMan = new(this);
 	}
 
-	public void SetupAfterReady(LevelId lvId, bool bDev)
+	public void SetupAfterReady(LevelId lvid, bool bDev)
 	{
-		SetLevelId(lvId);
-		SetLevelName(SaveManager.StatReg.GetName(lvId));
+		Debug.Assert(GetParent() is not null);
+		SetLevelId(lvid);
+		SetLevelName(SaveManager.StatReg.GetName(lvid));
 		m_Mode = bDev ? EditorMode.Making : EditorMode.Solving;
 		if (!bDev)
 		{
@@ -485,9 +486,9 @@ public partial class LevelEditor : Godot.Node2D
 	public bool IsTesting() => m_Mode is EditorMode.Testing;
 	public bool IsSolving() => m_Mode is EditorMode.Solving;
 
-	public void SetLevelId(LevelId newLvId)
+	public void SetLevelId(LevelId newlvid)
 	{
-		LevId = newLvId;
+		LevId = newlvid;
 	}
 
 	public void SetSlotIndex(int slotIndex)
@@ -706,7 +707,7 @@ public partial class LevelEditor : Godot.Node2D
 	#endregion .Dev Specific
 	#region .Serialization
 
-	public string ComputeHashFromState() =>
+	public string GenerateHashFromState() =>
 		Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(UniMan.SerializeToElement())))[..16];
 
 	public bool SaveLevelItself()
@@ -717,7 +718,7 @@ public partial class LevelEditor : Godot.Node2D
 			return false;
 		}
 		SaveManager.StatReg.SetVerified(LevId, IsVerified());
-		SaveManager.StatReg.SetHash(LevId, ComputeHashFromState());
+		SaveManager.StatReg.SetHash(LevId, GenerateHashFromState());
 		return SaveManager.StatReg.SaveToDisk();
 	}
 
@@ -732,12 +733,12 @@ public partial class LevelEditor : Godot.Node2D
 		return SaveManager.DynReg.SaveToDisk();
 	}
 
-	public string Serialize() => Serializer.Serialize(SerializeToElement());
+	public string Serialize() => Serializer.Serialize(GenerateSerializationData());
 	public JsonElement SerializeToElement() => Serializer.SerializeToElement(GenerateSerializationData());
 
 	public LevelSerializationData GenerateSerializationData() => new()
 	{
-		Hash = ComputeHashFromState(),
+		Hash = GenerateHashFromState(),
 		Version = SaveManager.CurrentVersion,
 		LevId = LevId,
 		Name = LevelName,
@@ -762,6 +763,7 @@ public partial class LevelEditor : Godot.Node2D
 		DeserializeRestrictedUnits(data.UnitRestrs);
 		DeserializeAvailableUnits(data);
 		SetVerified(data.IsVerified);
+		SetLevelId(data.LevId);
 		SetLevelName(data.Name);
 	}
 
@@ -771,6 +773,9 @@ public partial class LevelEditor : Godot.Node2D
 	public LevelProgressSerializationData GenerateProgressSerializationData() => new()
 	{
 		Version = SaveManager.CurrentVersion,
+		LevId = LevId,
+		SlotIndex = SlotIndex,
+		Hash = GenerateHashFromState(),
 		IsPassed = IsVerified(),
 		WorldElem = World.SerializeToElement(),
 		UniManElem = UniMan.SerializeToElement(),
@@ -794,6 +799,7 @@ public partial class LevelEditor : Godot.Node2D
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
 		DeserializeRestrictedUnits(data.UnitRestrs);
+		SetSlotIndex(data.SlotIndex);
 		SetVerified(data.IsPassed);
 		// SetLevelName(progress.Name);	// Not needed.
 	}

@@ -19,7 +19,7 @@ public class DynamicRegistry
 
 
 	private Dictionary<LevelId, PlayHeader> m_PlayHeaders = null!;
-	private List<SolutionSlot> m_SolutionSlots = [];
+	private readonly List<SolutionSlot> m_SolutionSlots = [];
 
 	public bool IsLoaded() => m_PlayHeaders is not null;
 
@@ -59,7 +59,6 @@ public class DynamicRegistry
 	}
 
 	#region .Loading and Saving
-
 
 	/// <summary>
 	/// Dynamic registry contains level progress, and generally all the stuff that can change while playing the game
@@ -110,15 +109,19 @@ public class DynamicRegistry
 				continue;
 			}
 
-			if (!PathManager.TryParseLevelProgressFileName(fileName, out var lvId, out var diskLvName))
+			if (!PathManager.TryParseLevelProgressFileName(fileName,
+				out var diskLvId, out var diskLvName, out var diskSlotIndex))
 			{
 				Debug.PrintVerbose($"Found invalid level progress file name: {fileName}");
 				continue;
 			}
-			if (!HasLevelProgressId(lvId))
+			if (!HasLevelProgressId(diskLvId))
 			{
-				Debug.PrintWarning($"Progress for level '{diskLvName}' with id {lvId} was added manually it seems");
-				RegisterLevelSolution(lvId);
+				Debug.Assert(diskLvName == SaveManager.StatReg.GetName(diskLvId));
+				Debug.PrintWarning(
+					$"Progress for level {SaveManager.FmtLvName(diskLvId, diskLvName, diskSlotIndex)}"
+					+ " was added manually it seems");
+				RegisterLevelSolution(diskLvId);
 				bRegistryModified = true;
 			}
 		}
@@ -133,12 +136,21 @@ public class DynamicRegistry
 				continue;
 			}
 
-			var regLvName = SaveManager.StatReg.GetName(header.LevId);
-			if (!fileNames.Contains(PathManager.GenerateLevelProgressFileName(header.LevId, regLvName)))
+			for (var si = 0; si < header.Slots.Count; ++si)
 			{
-				Debug.PrintWarning($"Progress for level '{regLvName}' with id {header.LevId} was deleted manually it seems");
-				UnregisterLevelSolution(header.LevId);
-				bRegistryModified = true;
+				if (!header.Slots[si].IsPopulated)
+				{
+					continue;
+				}
+
+				var regLvName = SaveManager.StatReg.GetName(header.LevId);
+				if (!fileNames.Contains(PathManager.GenerateLevelProgressFileName(header.LevId, regLvName, si)))
+				{
+					Debug.PrintWarning(
+						$"Progress for level {SaveManager.FmtLvName(header.LevId, regLvName, si)} was deleted manually it seems");
+					header.Slots[si] = header.Slots[si] with { IsPassed = false, IsPopulated = false };
+					bRegistryModified = true;
+				}
 			}
 		}
 
@@ -150,10 +162,8 @@ public class DynamicRegistry
 		return true;
 	}
 
-	private JsonElement SerializeDynamicRegistryToElement() =>
-		Serializer.SerializeToElement(GetSerializationData());
-
 	private string Serialize() => Serializer.Serialize(GetSerializationData());
+	private JsonElement SerializeToElement() => Serializer.SerializeToElement(GetSerializationData());
 
 	private DynamicRegistrySerializationData GetSerializationData()
 	{
@@ -178,53 +188,75 @@ public class DynamicRegistry
 	#endregion .Loading and Saving
 	#region .General Interface
 
-	public bool HasLevelProgressId(LevelId lvId)
+	public bool HasLevelProgressId(LevelId lvid)
 	{
-		return m_PlayHeaders.ContainsKey(lvId);
+		return m_PlayHeaders.ContainsKey(lvid);
 	}
 
-	public void RegisterLevelSolution(LevelId lvId)
+	public bool IsSlotPopulated(LevelId lvid, int slotIndex)
 	{
-		Debug.PrintVerbose($"Registering progress for level with id {lvId}");
-		Debug.Assert(!HasLevelProgressId(lvId));
-		m_PlayHeaders.Add(lvId, new PlayHeader(lvId));
-	}
-
-	public void UnregisterLevelSolution(LevelId lvId)
-	{
-		Debug.PrintVerbose($"Unregistering progress for level with id {lvId}");
-		Debug.Assert(HasLevelProgressId(lvId));
-		m_PlayHeaders.Remove(lvId);
-	}
-
-	public bool IsSlotPassed(LevelId lvId, int slotIndex)
-	{
-		Debug.Assert(HasLevelProgressId(lvId));
+		Debug.Assert(HasLevelProgressId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
-		return m_PlayHeaders[lvId].Slots[slotIndex].IsPassed;
+		return m_PlayHeaders[lvid].Slots[slotIndex].IsPopulated;
 	}
 
-	public void SetSlotPassed(LevelId lvId, int slotIndex, bool bPassed)
+	public bool IsSlotPassed(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvId));
+		Debug.Assert(HasLevelProgressId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
-		var slots = m_PlayHeaders[lvId].Slots;
+		return m_PlayHeaders[lvid].Slots[slotIndex].IsPassed;
+	}
+
+	public string GetSlotTitle(LevelId lvid, int slotIndex)
+	{
+		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(IsValidSlotIndex(slotIndex));
+		return m_PlayHeaders[lvid].Slots[slotIndex].Title;
+	}
+
+	public void RegisterLevelSolution(LevelId lvid)
+	{
+		Debug.PrintVerbose($"Registering progress for level with id {lvid}");
+		Debug.Assert(!HasLevelProgressId(lvid));
+		m_PlayHeaders.Add(lvid, new PlayHeader(lvid));
+	}
+
+	public void UnregisterLevelSolution(LevelId lvid)
+	{
+		Debug.PrintVerbose($"Unregistering progress for level with id {lvid}");
+		Debug.Assert(HasLevelProgressId(lvid));
+		m_PlayHeaders.Remove(lvid);
+	}
+
+	public void SetSlotPopulated(LevelId lvid, int slotIndex, bool bPopulated)
+	{
+		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(IsValidSlotIndex(slotIndex));
+		var slots = m_PlayHeaders[lvid].Slots;
+		slots[slotIndex] = slots[slotIndex] with { IsPopulated = bPopulated };
+	}
+
+	public void SetSlotPassed(LevelId lvid, int slotIndex, bool bPassed)
+	{
+		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(IsValidSlotIndex(slotIndex));
+		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { IsPassed = bPassed };
 	}
 
-	public void SetSlotTitle(LevelId lvId, int slotIndex, string tit)
+	public void SetSlotTitle(LevelId lvid, int slotIndex, string tit)
 	{
-		Debug.Assert(HasLevelProgressId(lvId));
+		Debug.Assert(HasLevelProgressId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
-		var slots = m_PlayHeaders[lvId].Slots;
+		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { Title = tit };
 	}
 
-	public void ResetSlot(LevelId lvId, int slotIndex)
+	public void ResetSlot(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvId));
+		Debug.Assert(HasLevelProgressId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
-		var slots = m_PlayHeaders[lvId].Slots;
+		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { IsPassed = false };
 	}
 
@@ -234,10 +266,12 @@ public class DynamicRegistry
 	public record struct SolutionSlot
 	{
 		[JsonInclude] public string Title;
+		[JsonInclude] public bool IsPopulated;
 		[JsonInclude] public bool IsPassed;
 
-		public SolutionSlot(int index, bool bPassed = false)
+		public SolutionSlot(int index, bool bPassed, bool bPopulated)
 		{
+			Debug.Assert(bPassed is false || bPopulated is true); // If it's passed, it's populated as well!
 			Title = $"Slot #{index + 1}";
 			IsPassed = bPassed;
 		}
@@ -251,13 +285,13 @@ public class DynamicRegistry
 		[JsonInclude] public LevelId LevId;
 		[JsonInclude] public List<SolutionSlot> Slots;
 
-		public PlayHeader(LevelId lvId)
+		public PlayHeader(LevelId lvid)
 		{
-			LevId = lvId;
+			LevId = lvid;
 			Slots = [];
 			for (var i = 0; i < SlotCount; ++i)
 			{
-				Slots.Add(new SolutionSlot(i, false));
+				Slots.Add(new SolutionSlot(i, false, false));
 			}
 		}
 	}

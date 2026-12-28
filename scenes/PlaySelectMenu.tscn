@@ -3,13 +3,24 @@
 [ext_resource type="Script" uid="uid://bgn7fikeaw416" path="res://scenes/PlaySelectMenu.cs" id="1_hxg6p"]
 [ext_resource type="PackedScene" uid="uid://b5lv4hv3hc2on" path="res://scenes/SoluSlot.tscn" id="2_gbvb8"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gbvb8"]
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lpw6g"]
-bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hxg6p"]
+bg_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h4qsp"]
-bg_color = Color(0.23046875, 0.23046875, 0.23046875, 1)
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_top = 2
+border_width_right = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
 
 [node name="PlaySelectMenu" type="Control" unique_id=2126389932]
 layout_mode = 3
@@ -27,10 +38,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 0
 
 [node name="TopPanel" type="Panel" parent="VBox" unique_id=1391493387]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
 
 [node name="TopMarCon" type="MarginContainer" parent="VBox/TopPanel" unique_id=754633976]
 layout_mode = 1
@@ -65,10 +78,12 @@ text = "Play Select Menu"
 [node name="HBox" type="HBoxContainer" parent="VBox" unique_id=1830484863]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 0
 
 [node name="LvPanel" type="Panel" parent="VBox/HBox" unique_id=638708523]
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
 
 [node name="ScrollCon" type="ScrollContainer" parent="VBox/HBox/LvPanel" unique_id=1221894338]
 layout_mode = 1
@@ -87,34 +102,44 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_lpw6g")
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
 
-[node name="TabCon" type="TabContainer" parent="VBox/HBox/DetPanel" unique_id=1238342568]
+[node name="MarginContainer" type="MarginContainer" parent="VBox/HBox/DetPanel" unique_id=1793346787]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="TabCon" type="TabContainer" parent="VBox/HBox/DetPanel/MarginContainer" unique_id=1238342568]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_selected_color = Color(0, 0, 0, 1)
 theme_override_constants/side_margin = 0
+theme_override_styles/tab_selected = SubResource("StyleBoxFlat_hxg6p")
 current_tab = 1
 tab_0/title = "    Mail    "
 tab_1/title = "    Solution    "
 
-[node name="EmailsPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=1058160081]
+[node name="EmailsPan" type="Panel" parent="VBox/HBox/DetPanel/MarginContainer/TabCon" unique_id=1058160081]
 visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
 metadata/_tab_index = 0
 metadata/_tab_name = "    Mail    "
 
-[node name="SlotsPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=679537123]
+[node name="SlotsPan" type="Panel" parent="VBox/HBox/DetPanel/MarginContainer/TabCon" unique_id=679537123]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
 metadata/_tab_index = 1
 metadata/_tab_name = "    Solution    "
 
-[node name="MarCon" type="MarginContainer" parent="VBox/HBox/DetPanel/TabCon/SlotsPan" unique_id=1348316870]
+[node name="MarCon" type="MarginContainer" parent="VBox/HBox/DetPanel/MarginContainer/TabCon/SlotsPan" unique_id=1348316870]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -126,13 +151,14 @@ theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="GridCon" type="GridContainer" parent="VBox/HBox/DetPanel/TabCon/SlotsPan/MarCon" unique_id=588547644]
+[node name="SlotsGrid" type="GridContainer" parent="VBox/HBox/DetPanel/MarginContainer/TabCon/SlotsPan/MarCon" unique_id=588547644]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 2
 
-[node name="SoluSlot0" parent="VBox/HBox/DetPanel/TabCon/SlotsPan/MarCon/GridCon" unique_id=797710611 instance=ExtResource("2_gbvb8")]
+[node name="SoluSlot0" parent="VBox/HBox/DetPanel/MarginContainer/TabCon/SlotsPan/MarCon/SlotsGrid" unique_id=797710611 instance=ExtResource("2_gbvb8")]
 visible = false
 layout_mode = 2
 

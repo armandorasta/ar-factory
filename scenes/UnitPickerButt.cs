@@ -18,6 +18,7 @@ public partial class UnitPickerButt : Godot.Button
 
 	public void SetupAfterReady(UnitTypeId utid, string label, UnitPlacementFunc func)
 	{
+		Debug.Assert(GetParent() is not null);
 		Text = label;
 		CustomMinimumSize = new Vector2I(0, 90);
 		ButtonGroup = UnitPickerButt.ButtGroup;

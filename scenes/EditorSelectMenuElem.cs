@@ -41,10 +41,11 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		VerifiedLabel.Hide();
 	}
 
-	public void SetupAfterReady(LevelId lvId, bool bVerified)
+	public void SetupAfterReady(LevelId lvid, bool bVerified)
 	{
-		SetLevelId(lvId);
-		SetLevelName(SaveManager.StatReg.GetName(lvId));
+		Debug.Assert(GetParent() is not null);
+		SetLevelId(lvid);
+		SetLevelName(SaveManager.StatReg.GetName(lvid));
 		SetVerified(bVerified);
 	}
 
@@ -57,13 +58,13 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	// }
 	private void OnPressed()
 	{
-		Debug.PrintError("Doesn't do anything yet");
+		SceneManager.MoveToEditingExistingInternalLevel(LevId);
 	}
 
-	private void SetLevelId(LevelId lvId)
+	private void SetLevelId(LevelId lvid)
 	{
-		LevId = lvId;
-		IdLabel.Text = lvId.ToString();
+		LevId = lvid;
+		IdLabel.Text = lvid.ToString();
 	}
 
 	private void SetLevelName(string newName)

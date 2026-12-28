@@ -20,31 +20,31 @@ public class StaticRegistry
 	/// Internal levels only.
 	/// </summary>
 	private Dictionary<LevelId, EditHeader> m_Headers = null!;
-	private int m_NextAvailableId = DynamicRegistry.SlotCount;
+	private int m_NextAvailableId = LevelId.MinValue;
 
 	#region .General Interface
 
-	public bool HasId(LevelId lvId) => m_Headers.ContainsKey(lvId);
+	public bool HasId(LevelId lvid) => m_Headers.ContainsKey(lvid);
 	public static bool IsValidLevelName(string lvName) => lvName.IsValidFileName();
 
 	public bool HasName(string lvName) => m_Headers.Values.Any(h => h.Name == lvName);
 
-	public bool IsVerified(LevelId lvId)
+	public bool IsVerified(LevelId lvid)
 	{
-		Debug.Assert(HasId(lvId));
-		return m_Headers[lvId].IsVerified;
+		Debug.Assert(HasId(lvid));
+		return m_Headers[lvid].IsVerified;
 	}
 
-	public string GetName(LevelId lvId)
+	public string GetName(LevelId lvid)
 	{
-		Debug.Assert(HasId(lvId));
-		return m_Headers[lvId].Name;
+		Debug.Assert(HasId(lvid));
+		return m_Headers[lvid].Name;
 	}
 
-	public string GetHash(LevelId lvId)
+	public string GetHash(LevelId lvid)
 	{
-		Debug.Assert(HasId(lvId));
-		return m_Headers[lvId].Hash;
+		Debug.Assert(HasId(lvid));
+		return m_Headers[lvid].Hash;
 	}
 
 	/// <summary>
@@ -54,29 +54,29 @@ public class StaticRegistry
 	{
 		Debug.Assert(!HasName(lvName));
 
-		var lvId = GenerateId();
-		Debug.PrintVerbose($"Registering new level '{lvName}' with new id {lvId}");
-		WriteHeader(lvId, lvName, SaveManager.DefaultHash, false);
-		return lvId;
+		var lvid = GenerateId();
+		Debug.PrintVerbose($"Registering new level '{lvName}' with new id {lvid}");
+		WriteHeader(lvid, lvName, SaveManager.DefaultHash, false);
+		return lvid;
 	}
 
-	public void Unregister(LevelId lvId)
+	public void Unregister(LevelId lvid)
 	{
-		Debug.Assert(HasId(lvId));
-		Debug.PrintVerbose($"Unregistering level '{GetName(lvId)}' with id {lvId}");
-		DeleteHeader(lvId);
+		Debug.Assert(HasId(lvid));
+		Debug.PrintVerbose($"Unregistering level '{GetName(lvid)}' with id {lvid}");
+		DeleteHeader(lvid);
 	}
 
-	public void SetVerified(LevelId lvId, bool bVerified)
+	public void SetVerified(LevelId lvid, bool bVerified)
 	{
-		Debug.Assert(HasId(lvId));
-		WriteHeader(lvId, GetName(lvId), GetHash(lvId), bVerified);
+		Debug.Assert(HasId(lvid));
+		WriteHeader(lvid, GetName(lvid), GetHash(lvid), bVerified);
 	}
 
-	public void SetHash(LevelId lvId, string hash)
+	public void SetHash(LevelId lvid, string hash)
 	{
-		Debug.Assert(HasId(lvId));
-		WriteHeader(lvId, GetName(lvId), hash, IsVerified(lvId));
+		Debug.Assert(HasId(lvid));
+		WriteHeader(lvid, GetName(lvid), hash, IsVerified(lvid));
 	}
 
 	public IEnumerable<EditHeader> GetEditHeadersIter()
@@ -155,26 +155,30 @@ public class StaticRegistry
 				continue;
 			}
 
-			if (!PathManager.TryParseLevelFileName(fileName, out var lvId, out var diskLvName))
+			if (!PathManager.TryParseLevelFileName(fileName, out var disklvid, out var diskLvName))
 			{
 				Debug.PrintVerbose($"Found invalid level file name: {fileName}");
 				continue;
 			}
 
-			if (!HasId(lvId))
+			if (!HasId(disklvid))
 			{
-				WriteHeader(lvId, diskLvName, SaveManager.DefaultHash, false);
-				Debug.PrintWarning($"Level '{diskLvName}' with id {lvId} was added manually it seems");
+				if (!StaticRegistry.IsValidLevelName(diskLvName))
+				{
+					diskLvName = "INVALID_LV_NAME";
+				}
+				WriteHeader(disklvid, diskLvName, SaveManager.DefaultHash, false);
+				Debug.PrintWarning($"Level '{diskLvName}' with id {disklvid} was added manually it seems");
 				bRegistryModified = true;
 			}
 		}
 
 		foreach (var header in m_Headers.Values.ToArray())
 		{
-			if (!fileNames.Contains(PathManager.GenerateLevelFileName(header.LvId, header.Name)))
+			if (!fileNames.Contains(PathManager.GenerateLevelFileName(header.LevId, header.Name)))
 			{
-				Debug.PrintWarning($"Level '{header.Name}' with id {header.LvId} was deleted manually it seems");
-				DeleteHeader(header.LvId);
+				Debug.PrintWarning($"Level '{header.Name}' with id {header.LevId} was deleted manually it seems");
+				DeleteHeader(header.LevId);
 				bRegistryModified = true;
 			}
 		}
@@ -188,44 +192,42 @@ public class StaticRegistry
 	}
 #endif // CAN_MODIFY_INTERNALS
 
-	private LevelId GenerateId() => new LevelId(m_NextAvailableId++);
+	private LevelId GenerateId() => new(m_NextAvailableId++);
 
 	/// <summary>
 	/// Adds a new element, or overrides the old one.
 	/// </summary>
-	private void WriteHeader(LevelId lvId, string lvName, string hash, bool bVerified)
+	private void WriteHeader(LevelId lvid, string lvName, string hash, bool bVerified)
 	{
 		Debug.Assert(hash.Length is 16);
 		Debug.Assert(!string.IsNullOrEmpty(lvName));
-		m_Headers[lvId] = new EditHeader { LvId = lvId, Name = lvName, Hash = hash, IsVerified = bVerified };
+		m_Headers[lvid] = new EditHeader { LevId = lvid, Name = lvName, Hash = hash, IsVerified = bVerified };
 	}
 
 	/// <summary>
 	/// Adds a new element, or does nothing if the element was already there.
 	/// </summary>
-	private bool TryWriteHeader(LevelId lvId, string lvName, string hash, bool bVerified)
+	private bool TryWriteHeader(LevelId lvid, string lvName, string hash, bool bVerified)
 	{
-		return m_Headers.TryAdd(lvId, new() { LvId = lvId, Name = lvName, Hash = hash, IsVerified = bVerified });
+		return m_Headers.TryAdd(lvid, new() { LevId = lvid, Name = lvName, Hash = hash, IsVerified = bVerified });
 	}
 
-	private void DeleteHeader(LevelId lvId)
+	private void DeleteHeader(LevelId lvid)
 	{
-		Debug.Assert(HasId(lvId));
-		m_Headers.Remove(lvId);
+		Debug.Assert(HasId(lvid));
+		m_Headers.Remove(lvid);
 	}
 
 	private void Deserialize(string infoStr)
 	{
 		var data = Serializer.Deserialize<StaticRegistrySerializationData>(infoStr);
-
-		Debug.Assert(data.NextAvailableId > 0);
-		m_NextAvailableId = data.NextAvailableId;
+		m_NextAvailableId = Math.Clamp(data.NextAvailableId, LevelId.MinValue, LevelId.MaxValue);
 
 		m_Headers ??= [];
 		m_Headers.Clear();
 		foreach (var header in data.InternalLevelEditHeaders)
 		{
-			m_Headers.Add(header.LvId, header);
+			m_Headers.Add(header.LevId, header);
 		}
 	}
 
@@ -256,7 +258,7 @@ public class StaticRegistry
 	/// </summary>
 	public record struct EditHeader
 	{
-		[JsonInclude] public required LevelId LvId;
+		[JsonInclude] public required LevelId LevId;
 		[JsonInclude] public required string Name;
 		[JsonInclude] public required string Hash;
 		[JsonInclude] public required bool IsVerified;

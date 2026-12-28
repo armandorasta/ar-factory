@@ -10,19 +10,19 @@ public partial class EditorSelectMenu : Godot.Control
 {
 	#region .Nodes
 
-	[NodePath("VBox/TopPanel/TopMarCon/HBox/BackButt")]
+	[NodePath("%BackButt")]
 	public Godot.Button BackButt = null!;
 
-	[NodePath("VBox/TopPanel/TopMarCon/HBox/AddButt")]
+	[NodePath("%AddButt")]
 	public Godot.Button AddButt = null!;
 
-	[NodePath("VBox/HBox/LvPanel/ScrollCon/LvVBox")]
+	[NodePath("%LvVBox")]
 	public Godot.VBoxContainer LvVBox = null!;
 
-	[NodePath("DialPanel")]
+	[NodePath("%DialPanel")]
 	public Godot.Panel DialPanel = null!;
 
-	[NodePath("DialPanel/CenCon/NewLevelFileDialog")]
+	[NodePath("%NewLevelFileDialog")]
 	public NewLevelFileDialog NewLevelDial = null!;
 
 	#endregion .Nodes
@@ -72,7 +72,13 @@ public partial class EditorSelectMenu : Godot.Control
 
 		if (SaveManager.DynReg.HasLevelProgressId(elem.LevId))
 		{
-			_ = SaveManager.DeleteLevelProgressFile(elem.LevId);
+			for (var si = 0; si < DynamicRegistry.SlotCount; ++si)
+			{
+				if (SaveManager.DynReg.IsSlotPopulated(elem.LevId, si))
+				{
+					_ = SaveManager.DeleteLevelProgressFile(elem.LevId, si);
+				}
+			}
 			SaveManager.DynReg.UnregisterLevelSolution(elem.LevId);
 			_ = SaveManager.DynReg.SaveToDisk();
 		}
@@ -92,7 +98,7 @@ public partial class EditorSelectMenu : Godot.Control
 		{
 			var lvElem = EditorSelectMenuElem.Instantiate();
 			LvVBox.AddChild(lvElem);
-			lvElem.SetupAfterReady(lv.LvId, lv.IsVerified);
+			lvElem.SetupAfterReady(lv.LevId, lv.IsVerified);
 			lvElem.LevelDeleted += OnLevel_Deleted;
 		}
 	}

@@ -74,6 +74,9 @@ public static class SaveManager
 		return true;
 	}
 
+	/// <summary>
+	/// Must be called after <see cref="LoadInternalLevelFromDisk"/>.
+	/// </summary>
 	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
 	{
 		Debug.Assert(DynReg.HasLevelProgressId(editor.LevId));
@@ -133,19 +136,21 @@ public static class SaveManager
 	}
 
 	/// <summary>
+	/// This is a brute-force search in the disk, it doesn't check the <see cref="StaticRegistry"/> at all.
 	/// Returns <see langword="false"/> if deleting the level file fails.
 	/// If the level does not exist in the first place, it returns <see langword="true"/> anyway and does nothing.
 	/// </summary>
-	public static bool DeleteLevelFile(LevelId lvId)
+	public static bool DeleteLevelFile(LevelId lvid)
 	{
 		using var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
 		foreach (var fileName in dir.GetFiles())
 		{
-			if (PathManager.TryParseLevelFileName(fileName, out var currLvId, out var currLvName))
+			if (PathManager.TryParseLevelFileName(fileName, out var currlvid, out var currLvName))
 			{
-				if (currLvId == lvId)
+				if (currlvid == lvid)
 				{
-					Debug.PrintInfo($"Deleting level {currLvName} with id {currLvId}...");
+					Debug.Assert(currLvName == StatReg.GetName(lvid));
+					Debug.PrintInfo($"Deleting level {currLvName} with id {currlvid}...");
 					var path = $"{PathManager.InternalLevelsFolderPath}/{fileName}";
 					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
 					{
@@ -162,18 +167,21 @@ public static class SaveManager
 	}
 
 	/// <summary> 
+	/// This is a brute-force search in the disk, it doesn't check the <see cref="DynamicRegistry"/> at all.
 	/// It does nothing when there's no progress and returns <see langword="true"/> in that case.
 	/// </summary>
-	public static bool DeleteLevelProgressFile(LevelId lvId)
+	public static bool DeleteLevelProgressFile(LevelId lvid, int slotIndex)
 	{
 		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
 		foreach (var fileName in dir.GetFiles())
 		{
-			if (PathManager.TryParseLevelProgressFileName(fileName, out var currLvId, out var currLvName))
+			if (PathManager.TryParseLevelProgressFileName(fileName,
+				out var diskLvId, out var diskLvName, out var diskSlotIndex))
 			{
-				if (currLvId == lvId)
+				if (diskLvId == lvid)
 				{
-					Debug.PrintVerbose($"Deleting progress for level '{currLvName}' with id {currLvId}...");
+					Debug.Assert(diskLvName == SaveManager.StatReg.GetName(diskLvId));
+					Debug.PrintVerbose($"Deleting progress for {FmtLvName(diskLvId, diskLvName, diskSlotIndex)}...");
 					var path = $"{PathManager.LevelProgressFolderPath}/{fileName}";
 					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
 					{
@@ -259,6 +267,17 @@ public static class SaveManager
 		else return true;
 	}
 
+	public static string FmtLvName(LevelId lvid, string lvName, int slotIndex = -1)
+	{
+		var slotStr = "";
+		if (slotIndex >= 0)
+		{
+			slotStr = $", slot: {slotIndex}";
+		}
+		return $"'{lvName}' (id: {lvid}{slotStr})";
+	}
+
+
 	#endregion .General Helpers
 }
 
@@ -306,7 +325,13 @@ public record LevelProgressSerializationData
 	/// Version of the game itself.
 	/// </summary>
 	[JsonInclude] public required int Version;
+	[JsonInclude] public required int SlotIndex;
+	/// <summary>
+	/// Used to match with valid saves, depends on the content of the level.
+	/// </summary>
+	[JsonInclude] public required string Hash;
 	[JsonInclude] public required bool IsPassed;
+	[JsonInclude] public required LevelId LevId;
 	[JsonInclude] public required JsonElement WorldElem;
 	[JsonInclude] public required JsonElement UniManElem;
 	/// <summary>
@@ -316,14 +341,14 @@ public record LevelProgressSerializationData
 }
 
 /// < summary> 
-/// Contains info about all solutions slots, essentially a collection of <see cref="LevelProgressSerializationData"/>.
+/// Contains info about all solution slots, essentially a collection of <see cref="LevelProgressSerializationData"/>.
 /// </summary>
-public record LevelSolutionSerializationData
-{
-	/// <summary>
-	/// Used to match with valid saves, depends on the content of the level.
-	/// </summary>
-	[JsonInclude] public required string Hash;
-	[JsonInclude] public required int LevelId;
-	[JsonInclude] public required List<LevelProgressSerializationData> Slots;
-}
+// public record LevelSolutionSerializationData
+// {
+// 	/// <summary>
+// 	/// Used to match with valid saves, depends on the content of the level.
+// 	/// </summary>
+// 	[JsonInclude] public required string Hash;
+// 	[JsonInclude] public required LevelId LevId;
+// 	[JsonInclude] public required List<LevelProgressSerializationData> Slots;
+// }

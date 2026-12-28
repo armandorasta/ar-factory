@@ -1,11 +1,14 @@
 [gd_scene format=3 uid="uid://b5lv4hv3hc2on"]
 
-[node name="SoluSlot" type="Panel" unique_id=797710611]
+[ext_resource type="Script" uid="uid://0t55ya2buht4" path="res://scenes/SoluSlot.cs" id="1_yhvej"]
+
+[node name="SoluSlot" type="Button" unique_id=530106682]
 custom_minimum_size = Vector2(150, 100)
 offset_right = 486.0
 offset_bottom = 371.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
+script = ExtResource("1_yhvej")
 
 [node name="VBox" type="VBoxContainer" parent="." unique_id=161994541]
 layout_mode = 1
@@ -15,7 +18,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TitLabel" type="Label" parent="VBox" unique_id=879159867]
+[node name="TitleLabel" type="Label" parent="VBox" unique_id=879159867]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24

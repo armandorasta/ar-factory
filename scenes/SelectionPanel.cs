@@ -16,7 +16,7 @@ public partial class SelectionPanel : Godot.Panel
 	public Vector2I Dimesions { get; private set; } = Vector2I.Zero;
 	private readonly List<Sprite2D> m_Sprites = [];
 
-	public void SetupAfterReady(WorldPanel world)
+	public void Setup(WorldPanel world)
 	{
 		World = world;
 		World.AddChild(this);

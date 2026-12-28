@@ -17,7 +17,7 @@ public class Serializer
 		var options = new JsonSerializerOptions
 		{
 			IncludeFields = true,
-			WriteIndented = true,
+			// WriteIndented = true,
 		};
 
 		// foreach (var tp in Assembly.GetExecutingAssembly().GetTypes())

@@ -19,32 +19,31 @@ public sealed partial class PlaySelectMenuElem : Godot.Button
 	public static PlaySelectMenuElem Instantiate()
 		=> SceneManager.PlaySelectMenuElemScene.Instantiate<PlaySelectMenuElem>();
 
+	public event Action<LevelId> Selected = null!;
+
 	public string LevelName => TitleLabel.Text;
 	public LevelId LevId { get; private set; }
 
 	public override void _Ready()
 	{
-		this.BindNodesUsingReflection();
-		Pressed += OnPressed;
+		void InvokeSelectedEvent() => Selected(LevId);
 
+		this.BindNodesUsingReflection();
+		Pressed += InvokeSelectedEvent;
 		PassedLabel.Hide();
 	}
 
-	public void SetupAfterReady(LevelId lvId, bool bPassed)
+	public void SetupAfterReady(LevelId lvid, bool bPassed)
 	{
-		SetLevelId(lvId);
-		SetLevelName(SaveManager.StatReg.GetName(lvId));
+		Debug.Assert(GetParent() is not null);
+		SetLevelId(lvid);
+		SetLevelName(SaveManager.StatReg.GetName(lvid));
 		SetPassed(bPassed);
 	}
 
-	private void OnPressed()
+	private void SetLevelId(LevelId lvid)
 	{
-		Debug.PrintError("Doesn't do anything yet");
-	}
-
-	private void SetLevelId(LevelId lvId)
-	{
-		LevId = lvId;
+		LevId = lvid;
 	}
 
 	private void SetLevelName(string newName)

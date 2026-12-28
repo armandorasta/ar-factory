@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace ArFactory;
@@ -15,8 +16,15 @@ public partial class PlaySelectMenu : Godot.Control
 	[NodePath("%DialPanel")]
 	public Godot.Panel DialPanel = null!;
 
+	[NodePath("%TabCon")]
+	public Godot.TabContainer TabCon = null!;
+
+	[NodePath("%SlotsGrid")]
+	public Godot.GridContainer SlotsGrid = null!;
+
 	#endregion .Nodes
 
+	private LevelId m_SelectedLevId = LevelId.Invalid;
 
 	public override void _Ready()
 	{
@@ -34,6 +42,15 @@ public partial class PlaySelectMenu : Godot.Control
 				DialPanel.Hide();
 			}
 		};
+
+		TabCon.Hide();
+		for (var i = 0; i < DynamicRegistry.SlotCount; ++i)
+		{
+			var slot = SoluSlot.Instantiate();
+			SlotsGrid.AddChild(slot);
+			slot.SetupAfterReady(i);
+			slot.Selected += OnSoluSlot_Selected;
+		}
 	}
 
 	#region .Signal Handlers
@@ -41,6 +58,31 @@ public partial class PlaySelectMenu : Godot.Control
 	private void OnNewLevelDial_Canceled()
 	{
 		DialPanel.Hide();
+	}
+
+	private void Elem_Selected(LevelId lvid)
+	{
+		TabCon.Show();
+		TabCon.CurrentTab = 0;
+		m_SelectedLevId = lvid;
+
+		if (!SaveManager.DynReg.HasLevelProgressId(lvid))
+		{
+			SaveManager.DynReg.RegisterLevelSolution(lvid);
+		}
+
+		foreach (var ch in SlotsGrid.GetChildren())
+		{
+			if (ch is SoluSlot slot)
+			{
+				slot.SelectLevel(lvid);
+			}
+		}
+	}
+
+	private void OnSoluSlot_Selected(int slotIndex)
+	{
+		SceneManager.MoveToPlayingLevel(m_SelectedLevId, slotIndex);
 	}
 
 	#endregion .Signal Handlers
@@ -54,9 +96,10 @@ public partial class PlaySelectMenu : Godot.Control
 			{
 				var lvElem = PlaySelectMenuElem.Instantiate();
 				LvVBox.AddChild(lvElem);
-				// var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.LvId) && SaveManager.DynReg.IsPassed(lv.LvId);
+				lvElem.Selected += Elem_Selected;
+				// var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.lvid) && SaveManager.DynReg.IsPassed(lv.lvid);
 				var bPassed = false;
-				lvElem.SetupAfterReady(lv.LvId, bPassed);
+				lvElem.SetupAfterReady(lv.LevId, bPassed);
 			}
 		}
 	}
