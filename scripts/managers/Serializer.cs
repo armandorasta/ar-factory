@@ -38,21 +38,29 @@ public class Serializer
 
 	public static string Serialize<T>(T obj)
 		=> JsonSerializer.Serialize<T>(obj, sc_Options);
+
+	/// <summary>
+	/// This crashes on failure and only returns null when the serialized value itself is entirely just a 
+	/// <see langword="null"/>.
+	/// </summary>
 	public static T? Deserialize<T>(string infoStr)
 		=> JsonSerializer.Deserialize<T>(infoStr, sc_Options);
+
+	/// <summary>
+	/// Unlike <see cref="Deserialize"/>, this returns <see langword="false"/> and prints a message on failure,
+	/// as opposed to throwing.
+	/// </summary>
 	public static bool TryDeserialize<T>(string infoStr, out T? outVal)
 	{
-		try
-		{
-			outVal = JsonSerializer.Deserialize<T>(infoStr, sc_Options);
-			return true;
-		}
+		try { outVal = JsonSerializer.Deserialize<T>(infoStr, sc_Options); }
 		catch (JsonException ex)
 		{
 			outVal = default;
-			Debug.PrintWarning($"Deseriliazation of type {nameof(T)} failed, message: {ex.Message}");
+			Debug.PrintWarning($"Deseriliazation of type {nameof(T)} failed, message:\n\\{ex.Message}");
 			return false;
 		}
+
+		return true;
 	}
 
 	public static JsonElement SerializeToElement<T>(T obj)

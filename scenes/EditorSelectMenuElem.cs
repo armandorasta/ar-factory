@@ -41,12 +41,17 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 		VerifiedLabel.Hide();
 	}
 
-	public void SetupAfterReady(LevelId lvid, bool bVerified)
+	public void SetupAfterReady(LevelId lvid)
 	{
 		Debug.Assert(GetParent() is not null);
 		SetLevelId(lvid);
-		SetLevelName(SaveManager.StatReg.GetName(lvid));
-		SetVerified(bVerified);
+		SyncWithRegistry();
+	}
+
+	public void SyncWithRegistry()
+	{
+		SetLevelName(SaveManager.StatReg.GetName(LevId));
+		SetVerified(SaveManager.StatReg.IsVerified(LevId));
 	}
 
 	// public override void _GuiInput(InputEvent ev)

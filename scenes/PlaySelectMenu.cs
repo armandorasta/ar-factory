@@ -5,6 +5,9 @@ namespace ArFactory;
 
 public partial class PlaySelectMenu : Godot.Control
 {
+	public static PlaySelectMenu Instantiate() =>
+		SceneManager.PlaySelectMenuScene.Instantiate<PlaySelectMenu>();
+
 	#region .Nodes
 
 	[NodePath("%BackButt")]
@@ -49,7 +52,9 @@ public partial class PlaySelectMenu : Godot.Control
 			var slot = SoluSlot.Instantiate();
 			SlotsGrid.AddChild(slot);
 			slot.SetupAfterReady(i);
+			slot.Added += OnSoluSlot_Added;
 			slot.Selected += OnSoluSlot_Selected;
+			slot.Deleted += OnSoluSlot_Deleted;
 		}
 	}
 
@@ -63,12 +68,13 @@ public partial class PlaySelectMenu : Godot.Control
 	private void Elem_Selected(LevelId lvid)
 	{
 		TabCon.Show();
-		TabCon.CurrentTab = 0;
 		m_SelectedLevId = lvid;
 
-		if (!SaveManager.DynReg.HasLevelProgressId(lvid))
+		if (!SaveManager.DynReg.HasSolutionId(lvid))
 		{
-			SaveManager.DynReg.RegisterLevelSolution(lvid);
+			// Only switch back to the mails tab if the level is still fresh for the player.
+			TabCon.CurrentTab = 0;
+			SaveManager.DynReg.RegisterSolution(lvid);
 		}
 
 		foreach (var ch in SlotsGrid.GetChildren())
@@ -80,9 +86,28 @@ public partial class PlaySelectMenu : Godot.Control
 		}
 	}
 
-	private void OnSoluSlot_Selected(int slotIndex)
+	private void OnSoluSlot_Added(SoluSlot slot)
 	{
-		SceneManager.MoveToPlayingLevel(m_SelectedLevId, slotIndex);
+		Debug.Assert(SaveManager.DynReg.IsSlotPopulated(m_SelectedLevId, slot.Index) is false);
+		SaveManager.DynReg.SetSlotPopulated(m_SelectedLevId, slot.Index, true);
+		// We have to do that to get the solution on disk...
+		slot.SelectLevel(m_SelectedLevId);
+		SceneManager.MoveToPlayingLevel(m_SelectedLevId, slot.Index);
+	}
+
+	private void OnSoluSlot_Selected(SoluSlot slot)
+	{
+		Debug.Assert(SaveManager.DynReg.IsSlotPopulated(m_SelectedLevId, slot.Index));
+		SceneManager.MoveToPlayingLevel(m_SelectedLevId, slot.Index);
+	}
+
+	private void OnSoluSlot_Deleted(SoluSlot slot)
+	{
+		SaveManager.DeleteLevelProgressFile(m_SelectedLevId, slot.Index);
+		SaveManager.DynReg.SetSlotPassed(m_SelectedLevId, slot.Index, false);
+		SaveManager.DynReg.SetSlotPopulated(m_SelectedLevId, slot.Index, false);
+		SaveManager.DynReg.SaveToDisk();
+		slot.SelectLevel(m_SelectedLevId);
 	}
 
 	#endregion .Signal Handlers
@@ -90,16 +115,16 @@ public partial class PlaySelectMenu : Godot.Control
 
 	private void LoadFromDisk()
 	{
-		foreach (var lv in SaveManager.StatReg.GetEditHeadersIter())
+		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
 		{
-			if (lv.IsVerified)
+			if (SaveManager.StatReg.IsVerified(lvid))
 			{
 				var lvElem = PlaySelectMenuElem.Instantiate();
 				LvVBox.AddChild(lvElem);
 				lvElem.Selected += Elem_Selected;
 				// var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.lvid) && SaveManager.DynReg.IsPassed(lv.lvid);
 				var bPassed = false;
-				lvElem.SetupAfterReady(lv.LevId, bPassed);
+				lvElem.SetupAfterReady(lvid, bPassed);
 			}
 		}
 	}

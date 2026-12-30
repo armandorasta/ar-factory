@@ -18,17 +18,54 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TitleLabel" type="Label" parent="VBox" unique_id=879159867]
+[node name="TopMarCon" type="MarginContainer" parent="VBox" unique_id=1270267631]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 0
+
+[node name="HBox" type="HBoxContainer" parent="VBox/TopMarCon" unique_id=336077087]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="VBox/TopMarCon/HBox" unique_id=879159867]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
 text = "Slot 0"
 horizontal_alignment = 1
 
+[node name="CopyButt" type="Button" parent="VBox/TopMarCon/HBox" unique_id=2115978601]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+tooltip_text = "Delete solution in slot"
+text = "🖖"
+
+[node name="DelButt" type="Button" parent="VBox/TopMarCon/HBox" unique_id=2038346967]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+tooltip_text = "Delete solution in slot"
+text = "🗑️"
+
 [node name="PassedLabel" type="Label" parent="VBox" unique_id=2072598891]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_vertical = 6
 theme_override_font_sizes/font_size = 50
 text = "✅"
 horizontal_alignment = 1
+
+[node name="CenCon" type="CenterContainer" parent="VBox" unique_id=1804938147]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AddButt" type="Button" parent="VBox/CenCon" unique_id=1065025835]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 200)
+layout_mode = 2
+size_flags_vertical = 3
+text = "NEW SOLUTION"

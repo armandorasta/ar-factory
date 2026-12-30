@@ -8,6 +8,9 @@ namespace ArFactory;
 
 public partial class EditorSelectMenu : Godot.Control
 {
+	public static EditorSelectMenu Instantiate() =>
+		SceneManager.EditorSelectMenuScene.Instantiate<EditorSelectMenu>();
+
 	#region .Nodes
 
 	[NodePath("%BackButt")]
@@ -27,15 +30,23 @@ public partial class EditorSelectMenu : Godot.Control
 
 	#endregion .Nodes
 
+	public override void _EnterTree()
+	{
+		if (IsNodeReady())
+		{
+			SyncWithRegistry();
+		}
+	}
 
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
-		LoadFromDisk();
+		SyncWithRegistry();
 
 		BackButt.Pressed += OnBackButt_Pressed;
 		AddButt.Pressed += OnAddButt_Pressed;
 
+		NewLevelDial.Accepted += OnNewLevelDial_Accepted;
 		NewLevelDial.Canceled += OnNewLevelDial_Canceled;
 		DialPanel.Hide();
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
@@ -70,7 +81,7 @@ public partial class EditorSelectMenu : Godot.Control
 		SaveManager.StatReg.Unregister(elem.LevId);
 		_ = SaveManager.StatReg.SaveToDisk();
 
-		if (SaveManager.DynReg.HasLevelProgressId(elem.LevId))
+		if (SaveManager.DynReg.HasSolutionId(elem.LevId))
 		{
 			for (var si = 0; si < DynamicRegistry.SlotCount; ++si)
 			{
@@ -79,9 +90,17 @@ public partial class EditorSelectMenu : Godot.Control
 					_ = SaveManager.DeleteLevelProgressFile(elem.LevId, si);
 				}
 			}
-			SaveManager.DynReg.UnregisterLevelSolution(elem.LevId);
+			SaveManager.DynReg.UnregisterSolution(elem.LevId);
 			_ = SaveManager.DynReg.SaveToDisk();
 		}
+	}
+
+	private void OnNewLevelDial_Accepted(string lvName)
+	{
+		var lvid = SaveManager.StatReg.Register(lvName);
+		DialPanel.Hide();
+		AddLevelElem(lvid);
+		SceneManager.MoveToEditingNewInternalLevel(lvName, lvid);
 	}
 
 	private void OnNewLevelDial_Canceled()
@@ -92,14 +111,28 @@ public partial class EditorSelectMenu : Godot.Control
 	#endregion .Signal Handlers
 	#region .Misc
 
-	private void LoadFromDisk()
+	private void AddLevelElem(LevelId lvid)
 	{
-		foreach (var lv in SaveManager.StatReg.GetEditHeadersIter())
+		var lvElem = EditorSelectMenuElem.Instantiate();
+		LvVBox.AddChild(lvElem);
+		lvElem.LevelDeleted += OnLevel_Deleted;
+		lvElem.SetupAfterReady(lvid);
+	}
+
+	private void SyncWithRegistry()
+	{
+		if (LvVBox.GetChildCount() is 0)
 		{
-			var lvElem = EditorSelectMenuElem.Instantiate();
-			LvVBox.AddChild(lvElem);
-			lvElem.SetupAfterReady(lv.LevId, lv.IsVerified);
-			lvElem.LevelDeleted += OnLevel_Deleted;
+			foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
+			{
+				AddLevelElem(lvid);
+			}
+			return;
+		}
+
+		foreach (var ch in LvVBox.GetChildren())
+		{
+			if (ch is EditorSelectMenuElem elem) { elem.SyncWithRegistry(); }
 		}
 	}
 

@@ -775,7 +775,7 @@ public partial class LevelEditor : Godot.Node2D
 		Version = SaveManager.CurrentVersion,
 		LevId = LevId,
 		SlotIndex = SlotIndex,
-		Hash = GenerateHashFromState(),
+		Hash = SaveManager.StatReg.GetHash(LevId),
 		IsPassed = IsVerified(),
 		WorldElem = World.SerializeToElement(),
 		UniManElem = UniMan.SerializeToElement(),
@@ -791,11 +791,11 @@ public partial class LevelEditor : Godot.Node2D
 	private void DeserializeProgressImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
-		// if (data.Hash != SaveManager.StatReg.GetHash(data.Id))
-		// {
-		// 	Debug.PrintError("Hash mismatch, progress is of a different version of the level");
-		// 	throw new JsonException("Hash mismatch, progress is of a different version of the level");
-		// }
+		if (data.Hash != SaveManager.StatReg.GetHash(data.LevId))
+		{
+			Debug.PrintError("Hash mismatch, progress is of a different version of the level");
+			throw new JsonException("Hash mismatch, progress is of a different version of the level");
+		}
 		World.DeserializeAfterReady(data.WorldElem);
 		UniMan.Deserialize(data.UniManElem);
 		DeserializeRestrictedUnits(data.UnitRestrs);

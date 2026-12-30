@@ -6,15 +6,6 @@ namespace ArFactory;
 
 public static class SceneManager
 {
-	private static SceneTree? ms_Tree;
-#if DEBUG
-	private static SceneTree Tree => ms_Tree ?? throw new InvalidProgramException("SceneManager.Init was not called");
-#else
-	private static SceneTree Tree => ms_Tree!;
-#endif
-	public static bool IsInitialized() => ms_Tree is not null;
-	public static void Init(SceneTree tree) => ms_Tree = tree;
-
 	#region .Scenes
 
 	public static readonly Godot.PackedScene EditorScene = LoadScene(PathManager.EditorScenePath);
@@ -29,6 +20,28 @@ public static class SceneManager
 	public static readonly Godot.PackedScene SelectionPanelScene = LoadScene(PathManager.SelectionPanelScenePath);
 
 	#endregion .Scenes
+	#region .State
+
+	private static SceneTree? ms_Tree;
+#if DEBUG
+	private static SceneTree Tree => ms_Tree ?? throw new InvalidProgramException("SceneManager.Init was not called");
+#else
+	private static SceneTree Tree => ms_Tree!;
+#endif
+	public static bool IsInitialized() => ms_Tree is not null;
+	public static void Init(SceneTree tree) => ms_Tree = tree;
+
+
+	private static EditorSelectMenu EditorSelectMenuNode =>
+		m_EditorSelectMenuNode ??= EditorSelectMenu.Instantiate();
+	private static PlaySelectMenu PlaySelectMenuNode =>
+		m_PlaySelectMenuNode ??= PlaySelectMenu.Instantiate();
+
+
+	private static EditorSelectMenu? m_EditorSelectMenuNode;
+	private static PlaySelectMenu? m_PlaySelectMenuNode;
+
+	#endregion .State
 	#region .Transitions
 
 	public static void QuitGame()
@@ -38,24 +51,33 @@ public static class SceneManager
 
 	public static void MoveToMainMenu()
 	{
-		Tree.ChangeSceneToPacked(MainMenuScene);
+		var currScene = Tree.CurrentScene;
+		if (currScene is EditorSelectMenu or PlaySelectMenu)
+		{
+			ChangeSceneToPackedNoFree(MainMenuScene);
+		}
+		else
+		{
+			ChangeSceneToPackedImmediately(MainMenuScene);
+		}
 	}
 
 	public static void MoveToEditorSelectMenu()
 	{
-		Tree.ChangeSceneToPacked(EditorSelectMenuScene);
+		Tree.ChangeSceneToNode(EditorSelectMenuNode);
 	}
 
 	public static void MoveToPlaySelectMenu()
 	{
-		Tree.ChangeSceneToPacked(PlaySelectMenuScene);
+		Tree.ChangeSceneToNode(PlaySelectMenuNode);
 	}
 
-	public static void MoveToEditingNewInternalLevel(string lvName)
+	public static void MoveToEditingNewInternalLevel(string lvName, LevelId lvid)
 	{
+		Debug.Assert(Tree.CurrentScene is EditorSelectMenu);
+
 		var editor = LevelEditor.Instantiate();
-		ChangeSceneToNodeImmediately(editor);
-		var lvid = SaveManager.StatReg.Register(lvName);
+		ChangeSceneToNodeNoFree(editor);
 		editor.SetupAfterReady(lvid, true);
 
 		SaveManager.StatReg.SaveToDisk();
@@ -64,6 +86,7 @@ public static class SceneManager
 
 	public static bool MoveToEditingExistingInternalLevel(LevelId lvid)
 	{
+		Debug.Assert(Tree.CurrentScene is EditorSelectMenu);
 		if (TrySwitchingToEditor(lvid) is not { } editor)
 		{
 			return false;
@@ -84,6 +107,7 @@ public static class SceneManager
 
 	public static bool MoveToPlayingLevel(LevelId lvid, int slotIndex)
 	{
+		Debug.Assert(Tree.CurrentScene is PlaySelectMenu);
 		if (TrySwitchingToEditor(lvid) is not { } editor)
 		{
 			return false;
@@ -136,7 +160,7 @@ public static class SceneManager
 		}
 
 		Tree.Root.RemoveChild(editor);
-		ChangeSceneToNodeImmediately(editor);
+		ChangeSceneToNodeNoFree(editor);
 		return editor;
 	}
 
@@ -175,6 +199,26 @@ public static class SceneManager
 	private static void ChangeSceneToFileImmediately(string filePath)
 	{
 		ChangeSceneToPackedImmediately(GD.Load<Godot.PackedScene>(filePath));
+	}
+
+	/// <summary>
+	/// Changes immediately to the next scene, but does not free the old scene and returns it.
+	/// </summary>
+	/// <param name="sceneNode"></param>
+	/// <returns></returns>
+	private static Node? ChangeSceneToNodeNoFree(Godot.Node sceneNode)
+	{
+		Debug.Assert(sceneNode.GetParent() is null);
+		var currScene = Tree.CurrentScene;
+		currScene.GetParent()?.RemoveChild(currScene);
+		Tree.Root.AddChild(sceneNode);
+		Tree.CurrentScene = sceneNode;
+		return currScene;
+	}
+
+	private static void ChangeSceneToPackedNoFree(Godot.PackedScene newScene)
+	{
+		ChangeSceneToNodeNoFree(newScene.Instantiate());
 	}
 
 	#endregion // .Helpers

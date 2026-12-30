@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://k52jlmlygu0k"]
 
 [ext_resource type="Script" uid="uid://0oetou4kbx5w" path="res://scenes/EditorSelectMenu.cs" id="1_1s3mw"]
-[ext_resource type="PackedScene" uid="uid://cqgaahd23eygu" path="res://scenes/EditorSelectMenuElem.tscn" id="2_owyon"]
 [ext_resource type="PackedScene" uid="uid://bq4phm6pbl5r7" path="res://scenes/NewLevelFileDialog.tscn" id="2_pofck"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
@@ -83,10 +82,7 @@ grow_vertical = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="Panel" parent="VBox/HBox/LvPanel/ScrollCon/LvVBox" unique_id=8125343 instance=ExtResource("2_owyon")]
-visible = false
-layout_mode = 2
+size_flags_vertical = 3
 
 [node name="DetPanel" type="Panel" parent="VBox/HBox" unique_id=1284899278]
 custom_minimum_size = Vector2(400, 0)

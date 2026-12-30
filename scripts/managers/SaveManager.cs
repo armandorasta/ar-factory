@@ -79,7 +79,7 @@ public static class SaveManager
 	/// </summary>
 	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
 	{
-		Debug.Assert(DynReg.HasLevelProgressId(editor.LevId));
+		Debug.Assert(DynReg.HasSolutionId(editor.LevId));
 		filePath ??= editor.ProgressFilePath;
 		var gloPath = ProjectSettings.GlobalizePath(filePath);
 		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
@@ -107,7 +107,7 @@ public static class SaveManager
 
 	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
 	{
-		Debug.Assert(DynReg.HasLevelProgressId(editor.LevId));
+		Debug.Assert(DynReg.HasSolutionId(editor.LevId));
 		filePath ??= editor.ProgressFilePath;
 		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
 		if (!Godot.FileAccess.FileExists(filePath))
@@ -339,16 +339,3 @@ public record LevelProgressSerializationData
 	/// </summary>
 	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
 }
-
-/// < summary> 
-/// Contains info about all solution slots, essentially a collection of <see cref="LevelProgressSerializationData"/>.
-/// </summary>
-// public record LevelSolutionSerializationData
-// {
-// 	/// <summary>
-// 	/// Used to match with valid saves, depends on the content of the level.
-// 	/// </summary>
-// 	[JsonInclude] public required string Hash;
-// 	[JsonInclude] public required LevelId LevId;
-// 	[JsonInclude] public required List<LevelProgressSerializationData> Slots;
-// }

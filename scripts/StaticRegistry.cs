@@ -3,6 +3,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -79,10 +80,7 @@ public class StaticRegistry
 		WriteHeader(lvid, GetName(lvid), hash, IsVerified(lvid));
 	}
 
-	public IEnumerable<EditHeader> GetEditHeadersIter()
-	{
-		return m_Headers.Values;
-	}
+	public IEnumerable<LevelId> GetAllLevelIds() => m_Headers.Keys;
 
 	#endregion .General Interface
 	#region .Loading and Saving

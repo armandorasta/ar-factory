@@ -19,7 +19,7 @@ public class DynamicRegistry
 
 
 	private Dictionary<LevelId, PlayHeader> m_PlayHeaders = null!;
-	private readonly List<SolutionSlot> m_SolutionSlots = [];
+	private readonly List<SolutionSlotInfo> m_SolutionSlots = [];
 
 	public bool IsLoaded() => m_PlayHeaders is not null;
 
@@ -39,7 +39,7 @@ public class DynamicRegistry
 		Debug.PrintInfo($"Loading dynamic save file '{gloPath}'...");
 		var fileContents = Godot.FileAccess.GetFileAsString(PathManager.DynamicRegistryFilePath);
 		Debug.Assert(fileContents is not null, Godot.FileAccess.GetOpenError().ToString());
-		try { DeserializeDynamicRegistry(fileContents); }
+		try { Deserialize(fileContents); }
 		catch (JsonException ex)
 		{
 			Debug.PrintError($"Could not dynamic registry '{gloPath}' with error:\n{ex.Message}");
@@ -54,7 +54,7 @@ public class DynamicRegistry
 	{
 		for (var i = 0; i < SlotCount; ++i)
 		{
-			m_SolutionSlots.Add(new() { Title = $"Slot {i + 1}", IsPassed = false });
+			m_SolutionSlots.Add(new() { Title = $"Slot {i + 1}" });
 		}
 	}
 
@@ -115,13 +115,13 @@ public class DynamicRegistry
 				Debug.PrintVerbose($"Found invalid level progress file name: {fileName}");
 				continue;
 			}
-			if (!HasLevelProgressId(diskLvId))
+			if (!HasSolutionId(diskLvId))
 			{
 				Debug.Assert(diskLvName == SaveManager.StatReg.GetName(diskLvId));
 				Debug.PrintWarning(
 					$"Progress for level {SaveManager.FmtLvName(diskLvId, diskLvName, diskSlotIndex)}"
 					+ " was added manually it seems");
-				RegisterLevelSolution(diskLvId);
+				RegisterSolution(diskLvId);
 				bRegistryModified = true;
 			}
 		}
@@ -131,7 +131,7 @@ public class DynamicRegistry
 			if (!SaveManager.StatReg.HasId(header.LevId)) // Does the level itself actually exist?
 			{
 				Debug.PrintWarning($"Level with id {header.LevId} was deleted manually it seems");
-				UnregisterLevelSolution(header.LevId);
+				UnregisterSolution(header.LevId);
 				bRegistryModified = true;
 				continue;
 			}
@@ -174,7 +174,7 @@ public class DynamicRegistry
 		};
 	}
 
-	private void DeserializeDynamicRegistry(string infoStr)
+	private void Deserialize(string infoStr)
 	{
 		m_PlayHeaders ??= [];
 		m_PlayHeaders.Clear();
@@ -188,49 +188,49 @@ public class DynamicRegistry
 	#endregion .Loading and Saving
 	#region .General Interface
 
-	public bool HasLevelProgressId(LevelId lvid)
+	public bool HasSolutionId(LevelId lvid)
 	{
 		return m_PlayHeaders.ContainsKey(lvid);
 	}
 
 	public bool IsSlotPopulated(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		return m_PlayHeaders[lvid].Slots[slotIndex].IsPopulated;
 	}
 
 	public bool IsSlotPassed(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		return m_PlayHeaders[lvid].Slots[slotIndex].IsPassed;
 	}
 
 	public string GetSlotTitle(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		return m_PlayHeaders[lvid].Slots[slotIndex].Title;
 	}
 
-	public void RegisterLevelSolution(LevelId lvid)
+	public void RegisterSolution(LevelId lvid)
 	{
 		Debug.PrintVerbose($"Registering progress for level with id {lvid}");
-		Debug.Assert(!HasLevelProgressId(lvid));
+		Debug.Assert(!HasSolutionId(lvid));
 		m_PlayHeaders.Add(lvid, new PlayHeader(lvid));
 	}
 
-	public void UnregisterLevelSolution(LevelId lvid)
+	public void UnregisterSolution(LevelId lvid)
 	{
 		Debug.PrintVerbose($"Unregistering progress for level with id {lvid}");
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		m_PlayHeaders.Remove(lvid);
 	}
 
 	public void SetSlotPopulated(LevelId lvid, int slotIndex, bool bPopulated)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { IsPopulated = bPopulated };
@@ -238,15 +238,16 @@ public class DynamicRegistry
 
 	public void SetSlotPassed(LevelId lvid, int slotIndex, bool bPassed)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
+		Debug.Assert(IsSlotPopulated(lvid, slotIndex) is true); // Can't pass a non-existing level can ya?
 		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { IsPassed = bPassed };
 	}
 
 	public void SetSlotTitle(LevelId lvid, int slotIndex, string tit)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { Title = tit };
@@ -254,7 +255,7 @@ public class DynamicRegistry
 
 	public void ResetSlot(LevelId lvid, int slotIndex)
 	{
-		Debug.Assert(HasLevelProgressId(lvid));
+		Debug.Assert(HasSolutionId(lvid));
 		Debug.Assert(IsValidSlotIndex(slotIndex));
 		var slots = m_PlayHeaders[lvid].Slots;
 		slots[slotIndex] = slots[slotIndex] with { IsPassed = false };
@@ -263,18 +264,11 @@ public class DynamicRegistry
 	#endregion .General Interface
 	#region .Inner Classes
 
-	public record struct SolutionSlot
+	public record struct SolutionSlotInfo()
 	{
-		[JsonInclude] public string Title;
-		[JsonInclude] public bool IsPopulated;
-		[JsonInclude] public bool IsPassed;
-
-		public SolutionSlot(int index, bool bPassed, bool bPopulated)
-		{
-			Debug.Assert(bPassed is false || bPopulated is true); // If it's passed, it's populated as well!
-			Title = $"Slot #{index + 1}";
-			IsPassed = bPassed;
-		}
+		[JsonInclude] public required string Title;
+		[JsonInclude] public bool IsPopulated = false;
+		[JsonInclude] public bool IsPassed = false;
 	}
 
 	/// <summary>
@@ -283,7 +277,16 @@ public class DynamicRegistry
 	public record PlayHeader
 	{
 		[JsonInclude] public LevelId LevId;
-		[JsonInclude] public List<SolutionSlot> Slots;
+		[JsonInclude] public List<SolutionSlotInfo> Slots;
+
+		/// <summary>
+		/// Should be used by the JSON serializer only.
+		/// </summary>
+		public PlayHeader()
+		{
+			LevId = LevelId.Invalid;
+			Slots = [];
+		}
 
 		public PlayHeader(LevelId lvid)
 		{
@@ -291,7 +294,7 @@ public class DynamicRegistry
 			Slots = [];
 			for (var i = 0; i < SlotCount; ++i)
 			{
-				Slots.Add(new SolutionSlot(i, false, false));
+				Slots.Add(new() { Title = $"Slot #{i + 1}" });
 			}
 		}
 	}

@@ -21,7 +21,8 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 
 	#endregion .Nodes
 
-	public event Action? Canceled;
+	public event Action Canceled = null!;
+	public event Action<string> Accepted = null!;
 
 	public override void _Ready()
 	{
@@ -32,7 +33,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 		{
 			if (InputManager.IsActionPressed(ev, InputManager.Names.UICancel))
 			{
-				Canceled?.Invoke();
+				Canceled();
 			}
 		};
 	}
@@ -59,7 +60,7 @@ public sealed partial class NewLevelFileDialog : Godot.Panel
 			return;
 		}
 
-		SceneManager.MoveToEditingNewInternalLevel(lvName);
+		Accepted(lvName);
 	}
 
 	private void OnLiEd_TextSubmitted(string _) => OnCreateButt_Pressed();
