@@ -33,6 +33,9 @@ public partial class SoluSlot : Godot.Button
 		Index = index;
 	}
 
+	/// <summary>
+	/// Use this to sync the entire visual aspect with the state of the game.
+	/// </summary>
 	public void SelectLevel(LevelId lvid)
 	{
 		if (SaveManager.DynReg.IsSlotPopulated(lvid, Index))
@@ -40,12 +43,14 @@ public partial class SoluSlot : Godot.Button
 			Disabled = false;
 			DelButt.Show();
 			AddButt.Hide();
+			PassedLabel.Show();
 		}
 		else
 		{
 			Disabled = true;
 			DelButt.Hide();
 			AddButt.Show();
+			PassedLabel.Hide();
 		}
 
 		TitleLabel.Text = SaveManager.DynReg.GetSlotTitle(lvid, Index);

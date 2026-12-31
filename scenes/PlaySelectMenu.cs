@@ -29,12 +29,29 @@ public partial class PlaySelectMenu : Godot.Control
 
 	private LevelId m_SelectedLevId = LevelId.Invalid;
 
+	public override void _EnterTree()
+	{
+		if (IsNodeReady())
+		{
+			CatchUpWithChanges();
+		}
+	}
+
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
-		LoadFromDisk();
+		InitElems();
+		InitDialPanel();
+		InitSlots();
 
 		BackButt.Pressed += () => SceneManager.MoveToMainMenu();
+
+		TabCon.CurrentTab = 0;
+		TabCon.Hide();
+	}
+
+	private void InitDialPanel()
+	{
 		DialPanel.Hide();
 		DialPanel.MouseFilter = MouseFilterEnum.Stop;
 		DialPanel.GuiInput += ev =>
@@ -45,16 +62,32 @@ public partial class PlaySelectMenu : Godot.Control
 				DialPanel.Hide();
 			}
 		};
+	}
 
-		TabCon.Hide();
+	private void InitSlots()
+	{
 		for (var i = 0; i < DynamicRegistry.SlotCount; ++i)
 		{
 			var slot = SoluSlot.Instantiate();
-			SlotsGrid.AddChild(slot);
-			slot.SetupAfterReady(i);
 			slot.Added += OnSoluSlot_Added;
 			slot.Selected += OnSoluSlot_Selected;
 			slot.Deleted += OnSoluSlot_Deleted;
+			SlotsGrid.AddChild(slot);
+			slot.SetupAfterReady(i);
+		}
+	}
+
+	private void InitElems()
+	{
+		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
+		{
+			if (SaveManager.StatReg.IsVerified(lvid))
+			{
+				var lvElem = PlaySelectMenuElem.Instantiate();
+				lvElem.Selected += Elem_Selected;
+				LvVBox.AddChild(lvElem);
+				lvElem.SetupAfterReady(lvid);
+			}
 		}
 	}
 
@@ -65,26 +98,7 @@ public partial class PlaySelectMenu : Godot.Control
 		DialPanel.Hide();
 	}
 
-	private void Elem_Selected(LevelId lvid)
-	{
-		TabCon.Show();
-		m_SelectedLevId = lvid;
-
-		if (!SaveManager.DynReg.HasSolutionId(lvid))
-		{
-			// Only switch back to the mails tab if the level is still fresh for the player.
-			TabCon.CurrentTab = 0;
-			SaveManager.DynReg.RegisterSolution(lvid);
-		}
-
-		foreach (var ch in SlotsGrid.GetChildren())
-		{
-			if (ch is SoluSlot slot)
-			{
-				slot.SelectLevel(lvid);
-			}
-		}
-	}
+	private void Elem_Selected(LevelId lvid) => SelectLevel(lvid);
 
 	private void OnSoluSlot_Added(SoluSlot slot)
 	{
@@ -113,19 +127,53 @@ public partial class PlaySelectMenu : Godot.Control
 	#endregion .Signal Handlers
 	#region .Misc
 
-	private void LoadFromDisk()
+	private void CatchUpWithChanges()
 	{
-		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
+		SyncElemsWithRegistry();
+		SelectLevel(m_SelectedLevId);
+	}
+
+	private void SelectLevel(LevelId newLvId, bool bForce = false)
+	{
+		if (!bForce && newLvId == m_SelectedLevId)
 		{
-			if (SaveManager.StatReg.IsVerified(lvid))
-			{
-				var lvElem = PlaySelectMenuElem.Instantiate();
-				LvVBox.AddChild(lvElem);
-				lvElem.Selected += Elem_Selected;
-				// var bPassed = SaveManager.DynReg.HasLevelProgressId(lv.lvid) && SaveManager.DynReg.IsPassed(lv.lvid);
-				var bPassed = false;
-				lvElem.SetupAfterReady(lvid, bPassed);
-			}
+			return;
+		}
+
+		m_SelectedLevId = newLvId;
+
+		if (newLvId == LevelId.Invalid)
+		{
+			TabCon.Hide();
+			return;
+		}
+
+		TabCon.Show();
+		SyncSoluSlots(newLvId);
+	}
+
+	private void SyncSoluSlots(LevelId newLvId)
+	{
+		if (!SaveManager.DynReg.HasSolutionId(newLvId))
+		{
+			SaveManager.DynReg.RegisterSolution(newLvId);
+			// Only switch back to the mails tab if the level is still fresh for the player.
+			TabCon.CurrentTab = 0;
+		}
+
+		foreach (var ch in SlotsGrid.GetChildren())
+		{
+			if (ch is SoluSlot slot) { slot.SelectLevel(newLvId); }
+		}
+	}
+
+
+	private void SyncElemsWithRegistry()
+	{
+		Debug.Assert(LvVBox.GetChildCount() > 0);
+		foreach (var ch in LvVBox.GetChildren())
+		{
+			if (ch is PlaySelectMenuElem elem) { elem.SyncWithRegistry(); }
 		}
 	}
 

@@ -12,7 +12,7 @@ namespace ArFactory;
 public class Simulator : IDestroyable
 {
 	public event Action? SimulationStarted;
-	
+
 	/// <summary>
 	/// Passes in a boolean indicating a win when <see langword="true"/>, a crash when <see langword="false"/>.
 	/// </summary>
@@ -25,7 +25,7 @@ public class Simulator : IDestroyable
 	private State m_CurrState = State.Off;
 	private readonly CommandRunner m_Runner = new();
 
-	
+
 	public Simulator(WorldPanel world, UnitManager uniMan)
 	{
 		this.World = world;
@@ -77,7 +77,7 @@ public class Simulator : IDestroyable
 				throw new NotImplementedException("New ExecState.Status?");
 		}
 
-		switch (CheckWorldForErrorsThisTick()) 
+		switch (CheckWorldForErrorsThisTick())
 		{
 			case WorldTickResult.NothingSus:
 				break;
@@ -107,11 +107,11 @@ public class Simulator : IDestroyable
 		{
 			return WorldTickResult.SuccessfulRun;
 		}
-		
+
 		// We will check if there are any suppliers in the first place, because we don't want to crash the  simulation 
 		// for invalid levels, aka the ones constructed in tests...
-		if (suppliers.Any(_ => true) 
-			&& suppliers.All(s => s.IsDoneWithInputSeq()) 
+		if (suppliers.Any(_ => true)
+			&& suppliers.All(s => s.IsDoneWithInputSeq())
 			&& World.GetTilesIter().All(tl => !tl.HasItem()))
 		{
 			return WorldTickResult.RanOutOfItems;
@@ -281,7 +281,7 @@ public class Simulator : IDestroyable
 		{
 			u.Reset();
 		}
-		
+
 		foreach (var tl in World.GetTilesIter())
 		{
 			tl?.DestroyItem(true, true);
@@ -325,7 +325,7 @@ public class Simulator : IDestroyable
 			NothingSus,
 			IncorrectValue,
 		}
-		
+
 		public Kind StateKind = Kind.NothingSus;
 		public int ExpectedValue = Item.InvalidValue;
 		public int RecievedValue = Item.InvalidValue;

@@ -21,6 +21,7 @@ public class DynamicRegistry
 	private Dictionary<LevelId, PlayHeader> m_PlayHeaders = null!;
 	private readonly List<SolutionSlotInfo> m_SolutionSlots = [];
 
+
 	public bool IsLoaded() => m_PlayHeaders is not null;
 
 	public bool LoadFromDisk()
@@ -274,24 +275,24 @@ public class DynamicRegistry
 	/// <summary>
 	/// This one is much lighter than <see cref="EditHeader"/> because we just look up the stuff there immediately xd.
 	/// </summary>
-	public record PlayHeader
+	private record PlayHeader
 	{
-		[JsonInclude] public LevelId LevId;
-		[JsonInclude] public List<SolutionSlotInfo> Slots;
+		[JsonInclude] public LevelId LevId = LevelId.Invalid;
+		/// <summary>
+		/// This has nothing to do with the slots, as soon as the player passes the level once, this
+		/// flag is set and stays that way unless the player resets the game progress.
+		/// </summary>
+		[JsonInclude] public bool IsPassed = false;
+		[JsonInclude] public List<SolutionSlotInfo> Slots = [];
 
 		/// <summary>
 		/// Should be used by the JSON serializer only.
 		/// </summary>
-		public PlayHeader()
-		{
-			LevId = LevelId.Invalid;
-			Slots = [];
-		}
+		public PlayHeader() { }
 
-		public PlayHeader(LevelId lvid)
+		public PlayHeader(LevelId lvid) : this()
 		{
 			LevId = lvid;
-			Slots = [];
 			for (var i = 0; i < SlotCount; ++i)
 			{
 				Slots.Add(new() { Title = $"Slot #{i + 1}" });
@@ -302,7 +303,7 @@ public class DynamicRegistry
 	/// <summary>
 	/// Updated all the time in production unlike <see cref="StaticRegistrySerializationData"/>.
 	/// </summary>
-	private struct DynamicRegistrySerializationData
+	private record struct DynamicRegistrySerializationData
 	{
 		[JsonInclude] public required int Version;
 		[JsonInclude] public required PlayHeader[] PlayHeaders;

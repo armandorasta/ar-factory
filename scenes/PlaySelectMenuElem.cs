@@ -33,12 +33,18 @@ public sealed partial class PlaySelectMenuElem : Godot.Button
 		PassedLabel.Hide();
 	}
 
-	public void SetupAfterReady(LevelId lvid, bool bPassed)
+	public void SyncWithRegistry()
+	{
+		SetLevelName(SaveManager.StatReg.GetName(LevId));
+		// TODO: update this when you figure it out!
+		// SetPassed(SaveManager.DynReg.IsPassed(...));
+	}
+
+	public void SetupAfterReady(LevelId lvid)
 	{
 		Debug.Assert(GetParent() is not null);
 		SetLevelId(lvid);
-		SetLevelName(SaveManager.StatReg.GetName(lvid));
-		SetPassed(bPassed);
+		SyncWithRegistry();
 	}
 
 	private void SetLevelId(LevelId lvid)

@@ -7,27 +7,20 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 {
 	#region .Nodes
 
-	[NodePath("%TitleLabel")]
-	public Godot.Label TitleLabel = null!;
-	[NodePath("%IdLabel")]
-	public Godot.Label IdLabel = null!;
-
-	[NodePath("%DelButt")]
-	public Godot.Button DelButt = null!;
-
-	[NodePath("%VerifiedLabel")]
-	public Godot.Label VerifiedLabel = null!;
+	[NodePath("%TitleLabel")] public Godot.Label TitleLabel = null!;
+	[NodePath("%IdLabel")] public Godot.Label IdLabel = null!;
+	[NodePath("%VerifiedLabel")] public Godot.Label VerifiedLabel = null!;
+	[NodePath("%DelButt")] public Godot.Button DelButt = null!;
+	[NodePath("%InfoButt")] public Godot.Button InfoButt = null!;
 
 	#endregion .Nodes
-	#region .Events
-
-	public event Action<EditorSelectMenuElem>? LevelDeleted;
-
-	#endregion .Events
-
 
 	public static EditorSelectMenuElem Instantiate()
 		=> SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
+
+	public event Action<EditorSelectMenuElem> Selected = null!;
+	public event Action<EditorSelectMenuElem> Deleted = null!;
+
 
 	public string LevelName => TitleLabel.Text;
 	public LevelId LevId { get; private set; }
@@ -36,6 +29,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	{
 		this.BindNodesUsingReflection();
 		DelButt.Pressed += OnDelButt_Pressed;
+		InfoButt.Pressed += OnInfoButt_Pressed;
 		Pressed += OnPressed;
 
 		VerifiedLabel.Hide();
@@ -61,8 +55,10 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	// 		SceneManager.MoveToEditingExistingLevel(GetTree(), LevelName);
 	// 	}
 	// }
+
 	private void OnPressed()
 	{
+		Selected(this);
 		SceneManager.MoveToEditingExistingInternalLevel(LevId);
 	}
 
@@ -84,6 +80,11 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	private void OnDelButt_Pressed()
 	{
-		LevelDeleted?.Invoke(this);
+		Deleted(this);
+	}
+
+	private void OnInfoButt_Pressed()
+	{
+		Selected(this);
 	}
 }

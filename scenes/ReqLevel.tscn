@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://4n3m40v58v6y"]
+
+[ext_resource type="Script" uid="uid://dxb1jmhtae2ks" path="res://scenes/ReqLevel.cs" id="1_1obma"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gbvb8"]
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
+[node name="ReqLevel" type="Panel" unique_id=729008102]
+custom_minimum_size = Vector2(0, 44)
+offset_left = 181.0
+offset_top = 173.0
+offset_right = 640.0
+offset_bottom = 222.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
+script = ExtResource("1_1obma")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1552986601]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 2
+theme_override_constants/margin_bottom = 2
+
+[node name="HBox" type="HBoxContainer" parent="MarginContainer" unique_id=1467534781]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="MarginContainer/HBox" unique_id=1909621951]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Level 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DelButt" type="Button" parent="MarginContainer/HBox" unique_id=824336683]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+text = "🗑️"

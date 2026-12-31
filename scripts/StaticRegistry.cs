@@ -12,7 +12,7 @@ namespace ArFactory;
 /// <summary>
 /// Can only be mutated during dev, and is read-only in production. <br/>
 /// This thing only has info about internal levels that come with the game and nothing else, so 
-/// functions like <see cref="HasId"/> only check internal levels and <see cref="Register"/> only
+/// functions like <see cref="HasId"/> only check internal levels and <see cref="RegisterNew"/> only
 /// registers a new internal level.
 /// </summary>
 public class StaticRegistry
@@ -25,10 +25,17 @@ public class StaticRegistry
 
 	#region .General Interface
 
-	public bool HasId(LevelId lvid) => m_Headers.ContainsKey(lvid);
+	public bool HasId(LevelId lvid)
+	{
+		return m_Headers.ContainsKey(lvid);
+	}
+
 	public static bool IsValidLevelName(string lvName) => lvName.IsValidFileName();
 
-	public bool HasName(string lvName) => m_Headers.Values.Any(h => h.Name == lvName);
+	public bool HasName(string lvName)
+	{
+		return m_Headers.Values.Any(h => h.Name == lvName);
+	}
 
 	public bool IsVerified(LevelId lvid)
 	{
@@ -48,36 +55,76 @@ public class StaticRegistry
 		return m_Headers[lvid].Hash;
 	}
 
-	/// <summary>
-	/// Returns the id of the level.
-	/// </summary>
-	public LevelId Register(string lvName)
+	public bool IsReqLevel(LevelId currLvId, LevelId reqLvId)
 	{
-		Debug.Assert(!HasName(lvName));
+		Debug.Assert(HasId(currLvId));
+		Debug.Assert(HasId(reqLvId));
+		return GetReqLevels(currLvId).Contains(reqLvId);
+	}
 
-		var lvid = GenerateId();
-		Debug.PrintVerbose($"Registering new level '{lvName}' with new id {lvid}");
-		WriteHeader(lvid, lvName, SaveManager.DefaultHash, false);
+
+	public IEnumerable<LevelId> GetReqLevels(LevelId lvid)
+	{
+		Debug.Assert(HasId(lvid));
+		return m_Headers[lvid].ReqLevels;
+	}
+
+
+	/// <summary>
+	/// Returns the id of the level.<br/>
+	/// Use <see cref="RegisterWithSpecificId"/> if you want to manually specify the id.
+	/// </summary>
+	public LevelId RegisterNew(string lvName) => RegisterWithSpecificId(lvName, GenerateId());
+
+	/// <summary>
+	/// Use this when you want to specify the id yourself, otherwise just use <see cref="RegisterNew"/>.
+	/// </summary>
+	public LevelId RegisterWithSpecificId(string lvName, LevelId lvid)
+	{
+		Debug.Assert(!HasId(lvid));
+		Debug.Assert(!HasName(lvName));
+		Debug.PrintVerbose($"Registering new level {FmtLvName(lvid, lvName)}");
+		m_Headers.Add(lvid, new() { LevId = lvid, Name = lvName });
 		return lvid;
 	}
+
 
 	public void Unregister(LevelId lvid)
 	{
 		Debug.Assert(HasId(lvid));
-		Debug.PrintVerbose($"Unregistering level '{GetName(lvid)}' with id {lvid}");
-		DeleteHeader(lvid);
+		Debug.PrintVerbose($"Unregistering level {FmtLvName(lvid)}");
+		m_Headers.Remove(lvid);
 	}
 
 	public void SetVerified(LevelId lvid, bool bVerified)
 	{
 		Debug.Assert(HasId(lvid));
-		WriteHeader(lvid, GetName(lvid), GetHash(lvid), bVerified);
+		m_Headers[lvid].IsVerified = bVerified;
 	}
 
 	public void SetHash(LevelId lvid, string hash)
 	{
 		Debug.Assert(HasId(lvid));
-		WriteHeader(lvid, GetName(lvid), hash, IsVerified(lvid));
+		m_Headers[lvid].Hash = hash;
+	}
+
+	public void ClearReqLevels(LevelId lvid)
+	{
+		Debug.Assert(HasId(lvid));
+		m_Headers[lvid].ReqLevels.Clear();
+	}
+
+	public void AddReqLevel(LevelId currLvId, LevelId reqLvId)
+	{
+		Debug.Assert(!IsReqLevel(currLvId, reqLvId));
+		Debug.Assert(!IsReqLevel(reqLvId, currLvId)); // No cycles!!!
+		m_Headers[currLvId].ReqLevels.Add(reqLvId);
+	}
+
+	public void RemoveReqLevel(LevelId currLvId, LevelId reqLvId)
+	{
+		Debug.Assert(IsReqLevel(currLvId, reqLvId));
+		m_Headers[currLvId].ReqLevels.Remove(reqLvId);
 	}
 
 	public IEnumerable<LevelId> GetAllLevelIds() => m_Headers.Keys;
@@ -165,7 +212,7 @@ public class StaticRegistry
 				{
 					diskLvName = "INVALID_LV_NAME";
 				}
-				WriteHeader(disklvid, diskLvName, SaveManager.DefaultHash, false);
+				RegisterWithSpecificId(diskLvName, disklvid);
 				Debug.PrintWarning($"Level '{diskLvName}' with id {disklvid} was added manually it seems");
 				bRegistryModified = true;
 			}
@@ -175,8 +222,8 @@ public class StaticRegistry
 		{
 			if (!fileNames.Contains(PathManager.GenerateLevelFileName(header.LevId, header.Name)))
 			{
-				Debug.PrintWarning($"Level '{header.Name}' with id {header.LevId} was deleted manually it seems");
-				DeleteHeader(header.LevId);
+				Debug.PrintWarning($"Level {FmtLvName(header.LevId)} was deleted manually it seems");
+				Unregister(header.LevId);
 				bRegistryModified = true;
 			}
 		}
@@ -191,30 +238,6 @@ public class StaticRegistry
 #endif // CAN_MODIFY_INTERNALS
 
 	private LevelId GenerateId() => new(m_NextAvailableId++);
-
-	/// <summary>
-	/// Adds a new element, or overrides the old one.
-	/// </summary>
-	private void WriteHeader(LevelId lvid, string lvName, string hash, bool bVerified)
-	{
-		Debug.Assert(hash.Length is 16);
-		Debug.Assert(!string.IsNullOrEmpty(lvName));
-		m_Headers[lvid] = new EditHeader { LevId = lvid, Name = lvName, Hash = hash, IsVerified = bVerified };
-	}
-
-	/// <summary>
-	/// Adds a new element, or does nothing if the element was already there.
-	/// </summary>
-	private bool TryWriteHeader(LevelId lvid, string lvName, string hash, bool bVerified)
-	{
-		return m_Headers.TryAdd(lvid, new() { LevId = lvid, Name = lvName, Hash = hash, IsVerified = bVerified });
-	}
-
-	private void DeleteHeader(LevelId lvid)
-	{
-		Debug.Assert(HasId(lvid));
-		m_Headers.Remove(lvid);
-	}
 
 	private void Deserialize(string infoStr)
 	{
@@ -245,21 +268,28 @@ public class StaticRegistry
 		};
 	}
 
+	private static string FmtLvName(LevelId lvid, string? lvName = null, int slotIndex = -1) =>
+		SaveManager.FmtLvName(lvid, lvName, slotIndex);
+
 	#endregion .Loading and Saving
 	#region .Inner Classes
 
 	/// <summary>
 	/// The core info of this is the id, other stuff are kept there for quick access without having to load the ENTIRE 
 	/// level.
-	/// Name and IsVerified is for display in the editor menu.
-	/// Hash is for checking when we load the level from the user prespective.
+	/// Everything here shows up in the <see cref="EditorSelectMenu"/> in some way.
 	/// </summary>
-	public record struct EditHeader
+	private record EditHeader
 	{
 		[JsonInclude] public required LevelId LevId;
 		[JsonInclude] public required string Name;
-		[JsonInclude] public required string Hash;
-		[JsonInclude] public required bool IsVerified;
+		[JsonInclude] public string Hash = SaveManager.DefaultHash;
+		[JsonInclude] public bool IsVerified = false;
+		/// <summary>
+		/// Levels have to be passed for this level to show in the menu.<br/>
+		/// This has to be in the header since it is edited in the select menu.
+		/// </summary>
+		[JsonInclude] public List<LevelId> ReqLevels = [];
 	}
 
 	/// <summary>

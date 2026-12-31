@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://lksimin7ofrx"]
+
+[ext_resource type="Script" uid="uid://de3xq5gcw35ko" path="res://scenes/AddReqLevelDialogElem.cs" id="1_bpxko"]
+
+[node name="AddReqLevelDialogElem" type="Button" unique_id=68806764]
+custom_minimum_size = Vector2(0, 50)
+offset_right = 340.0
+offset_bottom = 50.0
+script = ExtResource("1_bpxko")
+
+[node name="MarCon" type="MarginContainer" parent="." unique_id=2047126268]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="TopHBox" type="HBoxContainer" parent="MarCon" unique_id=356953359]
+layout_mode = 2
+
+[node name="MarCon" type="MarginContainer" parent="MarCon/TopHBox" unique_id=1759633609]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="HBox" type="HBoxContainer" parent="MarCon/TopHBox/MarCon" unique_id=1598187481]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MarCon/TopHBox/MarCon/HBox" unique_id=1379056288]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TITLE HERE"
+horizontal_alignment = 1
+
+[node name="IdLabel" type="Label" parent="MarCon/TopHBox/MarCon/HBox" unique_id=1273258532]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8813782, 1, 0.6106771, 1)
+theme_override_font_sizes/font_size = 16
+text = "ID HERE"
+horizontal_alignment = 1
+vertical_alignment = 1

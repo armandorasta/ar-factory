@@ -267,8 +267,9 @@ public static class SaveManager
 		else return true;
 	}
 
-	public static string FmtLvName(LevelId lvid, string lvName, int slotIndex = -1)
+	public static string FmtLvName(LevelId lvid, string? lvName = null, int slotIndex = -1)
 	{
+		lvName ??= StatReg.GetName(lvid);
 		var slotStr = "";
 		if (slotIndex >= 0)
 		{

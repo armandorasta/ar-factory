@@ -27,6 +27,9 @@ public static class PathManager
 	public const string UNUpdaterScenePath = "uid://cuiklwu3pepi8";
 
 	public const string EditorSelectMenuElemScenePath = "uid://cqgaahd23eygu";
+	public const string ReqLevelScenePath = "uid://4n3m40v58v6y";
+	public const string AddReqLevelDialogElemScenePath = "uid://lksimin7ofrx";
+
 	public const string PlaySelectMenuElemScenePath = "uid://c4deptbm8lhb5";
 	public const string SoluSlotScenePath = "uid://b5lv4hv3hc2on";
 

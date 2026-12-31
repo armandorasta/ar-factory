@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://dw46ttdjvbt2"]
+
+[ext_resource type="Script" uid="uid://cmu7scitkhxvy" path="res://scenes/AddReqLevelDialog.cs" id="1_1ctwr"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gbvb8"]
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_okj1u"]
+bg_color = Color(0.13671875, 0.13671875, 0.13671875, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
+[node name="AddReqLevelDialog" type="Panel" unique_id=427357]
+custom_minimum_size = Vector2(450, 500)
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
+script = ExtResource("1_1ctwr")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1341118986]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="VBox" unique_id=1125666838]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = " Select a level..."
+
+[node name="MarCon" type="MarginContainer" parent="VBox" unique_id=1800572149]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="Panel" type="Panel" parent="VBox/MarCon" unique_id=1907428813]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_okj1u")
+
+[node name="MarCon" type="MarginContainer" parent="VBox/MarCon/Panel" unique_id=1203210206]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="ReqVBox" type="VBoxContainer" parent="VBox/MarCon/Panel/MarCon" unique_id=1959771231]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3

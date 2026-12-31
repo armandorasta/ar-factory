@@ -1,9 +1,36 @@
 [gd_scene format=3 uid="uid://k52jlmlygu0k"]
 
 [ext_resource type="Script" uid="uid://0oetou4kbx5w" path="res://scenes/EditorSelectMenu.cs" id="1_1s3mw"]
+[ext_resource type="PackedScene" uid="uid://b5lv4hv3hc2on" path="res://scenes/SoluSlot.tscn" id="2_owyon"]
 [ext_resource type="PackedScene" uid="uid://bq4phm6pbl5r7" path="res://scenes/NewLevelFileDialog.tscn" id="2_pofck"]
+[ext_resource type="PackedScene" uid="uid://dw46ttdjvbt2" path="res://scenes/AddReqLevelDialog.tscn" id="4_uhgsx"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gbvb8"]
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_owyon"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uhgsx"]
+bg_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rioia"]
+bg_color = Color(0.22352941, 0.20392157, 0.1882353, 1)
+border_width_top = 2
+border_width_right = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h4qsp"]
+bg_color = Color(0.13671875, 0.13671875, 0.13671875, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49019608, 0.39607844, 0.2627451, 1)
 
 [node name="EditorSelectMenu" type="Control" unique_id=2126389932]
 layout_mode = 3
@@ -25,6 +52,7 @@ grow_vertical = 2
 [node name="TopPanel" type="Panel" parent="VBox" unique_id=1391493387]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
 
 [node name="TopMarCon" type="MarginContainer" parent="VBox/TopPanel" unique_id=754633976]
 layout_mode = 1
@@ -69,6 +97,7 @@ size_flags_vertical = 3
 [node name="LvPanel" type="Panel" parent="VBox/HBox" unique_id=638708523]
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
 
 [node name="ScrollCon" type="ScrollContainer" parent="VBox/HBox/LvPanel" unique_id=1221894338]
 layout_mode = 1
@@ -78,7 +107,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="LvVBox" type="VBoxContainer" parent="VBox/HBox/LvPanel/ScrollCon" unique_id=1925736981]
+[node name="MarginContainer" type="MarginContainer" parent="VBox/HBox/LvPanel/ScrollCon" unique_id=1935396249]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="LvVBox" type="VBoxContainer" parent="VBox/HBox/LvPanel/ScrollCon/MarginContainer" unique_id=1925736981]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -88,10 +126,109 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_gbvb8")
+
+[node name="TabCon" type="TabContainer" parent="VBox/HBox/DetPanel" unique_id=1688619333]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_selected_color = Color(0, 0, 0, 1)
+theme_override_constants/side_margin = 0
+theme_override_styles/tab_selected = SubResource("StyleBoxFlat_uhgsx")
+current_tab = 0
+tab_0/title = "    Progress    "
+tab_1/title = "    Mail    "
+
+[node name="ProgPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=1124024256]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rioia")
+metadata/_tab_index = 0
+metadata/_tab_name = "    Progress    "
+
+[node name="MarCon" type="MarginContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan" unique_id=1267825981]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="SlotsGrid" type="GridContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan/MarCon" unique_id=1455889197]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="SoluSlot0" parent="VBox/HBox/DetPanel/TabCon/ProgPan/MarCon/SlotsGrid" unique_id=530106682 instance=ExtResource("2_owyon")]
+visible = false
+layout_mode = 2
+
+[node name="CenCon" type="CenterContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan" unique_id=101492956]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon" unique_id=558577959]
+custom_minimum_size = Vector2(450, 500)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_h4qsp")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel" unique_id=2124212863]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel/VBox" unique_id=2044743365]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Required Levels"
+horizontal_alignment = 1
+
+[node name="MarCon" type="MarginContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel/VBox" unique_id=1729090971]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="ReqVBox" type="VBoxContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel/VBox/MarCon" unique_id=2051299024]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ReqButtCenCon" type="CenterContainer" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel/VBox" unique_id=323263011]
+layout_mode = 2
+
+[node name="AddReqButt" type="Button" parent="VBox/HBox/DetPanel/TabCon/ProgPan/CenCon/Panel/VBox/ReqButtCenCon" unique_id=892896890]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 44)
+layout_mode = 2
+text = "Add Level"
+
+[node name="EmailsPan" type="Panel" parent="VBox/HBox/DetPanel/TabCon" unique_id=976468051]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rioia")
+metadata/_tab_index = 1
+metadata/_tab_name = "    Mail    "
 
 [node name="DialPanel" type="Panel" parent="." unique_id=1700721778]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -108,5 +245,10 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="NewLevelFileDialog" parent="DialPanel/CenCon" unique_id=224987575 instance=ExtResource("2_pofck")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="AddReqLevelDialog" parent="DialPanel/CenCon" unique_id=427357 instance=ExtResource("4_uhgsx")]
 unique_name_in_owner = true
 layout_mode = 2

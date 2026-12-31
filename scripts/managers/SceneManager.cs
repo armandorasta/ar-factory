@@ -10,11 +10,16 @@ public static class SceneManager
 
 	public static readonly Godot.PackedScene EditorScene = LoadScene(PathManager.EditorScenePath);
 	public static readonly Godot.PackedScene MainMenuScene = LoadScene(PathManager.MainMenuScenePath);
+
 	public static readonly Godot.PackedScene EditorSelectMenuScene = LoadScene(PathManager.EditorSelectMenuScenePath);
 	public static readonly Godot.PackedScene EditorSelectMenuElemScene = LoadScene(PathManager.EditorSelectMenuElemScenePath);
+	public static readonly Godot.PackedScene ReqLevelScene = LoadScene(PathManager.ReqLevelScenePath);
+	public static readonly Godot.PackedScene AddReqLevelDialogElemScene = LoadScene(PathManager.AddReqLevelDialogElemScenePath);
+
 	public static readonly Godot.PackedScene PlaySelectMenuScene = LoadScene(PathManager.PlaySelectMenuScenePath);
 	public static readonly Godot.PackedScene PlaySelectMenuElemScene = LoadScene(PathManager.PlaySelectMenuElemScenePath);
 	public static readonly Godot.PackedScene SoluSlotScene = LoadScene(PathManager.SoluSlotScenePath);
+
 	public static readonly Godot.PackedScene ItemScene = LoadScene(PathManager.ItemScenePath);
 	public static readonly Godot.PackedScene UnitPickerButtScene = LoadScene(PathManager.UnitPickerButtScenePath);
 	public static readonly Godot.PackedScene SelectionPanelScene = LoadScene(PathManager.SelectionPanelScenePath);
