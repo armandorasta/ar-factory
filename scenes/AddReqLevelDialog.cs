@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Reflection.Metadata.Ecma335;
 
 namespace ArFactory;
 
@@ -34,26 +35,16 @@ public partial class AddReqLevelDialog : Godot.Panel
 
 	private void CatchUpWithChanges()
 	{
-		foreach (var ch in ReqVBox.GetChildren())
-		{
-			ReqVBox.RemoveChild(ch);
-			ch.QueueFree();
-		}
-
+		ReqVBox.RemoveAllChildren();
 		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
 		{
-			if (lvid != SelectedLevId
-				&& !SaveManager.StatReg.IsReqLevel(SelectedLevId, lvid))
+			if (CanLevelHaveReqLevel(SelectedLevId, lvid)) // No cycles allowed
 			{
-				if (SaveManager.StatReg.IsReqLevel(lvid, SelectedLevId)) // No cycles allowed
-				{
-					// TODO: Make it show the level, but not allow adding it and indicate there's a cycle.
-					// TODO: ACTUALLY write an algo that prevents cycles with more than 2 levels...
-				}
-				else
-				{
-					AddElem(lvid);
-				}
+				AddElem(lvid);
+			}
+			else if (lvid != SelectedLevId) // Cyclical dependency
+			{
+				// TODO: Make it show the level, but not allow adding it and indicate there's a cycle.
 			}
 		}
 	}
@@ -64,5 +55,13 @@ public partial class AddReqLevelDialog : Godot.Panel
 		elem.Selected += Elem_Selected;
 		ReqVBox.AddChild(elem);
 		elem.SetupAfterReady(lvid);
+	}
+
+	private bool CanLevelHaveReqLevel(LevelId currLvId, LevelId reqLvId)
+	{
+		// TODO: ACTUALLY write an algo that prevents cycles with more than 2 levels...
+		return !(currLvId == reqLvId
+			|| SaveManager.StatReg.IsReqLevel(currLvId, reqLvId)
+			|| SaveManager.StatReg.IsReqLevel(reqLvId, currLvId));
 	}
 }

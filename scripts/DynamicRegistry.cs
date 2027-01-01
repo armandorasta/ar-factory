@@ -94,23 +94,23 @@ public class DynamicRegistry
 		Debug.Assert(IsLoaded());
 
 		Debug.PrintVerbose("Syncing dynamic registry with disk...");
-		if (!SaveManager.MakeSureFolderExists(PathManager.LevelProgressFolderPath))
+		if (!SaveManager.MakeSureFolderExists(PathManager.LevelSolutionFolderPath))
 		{
 			bRegistryModified = true;
 			return false;
 		}
 
 		bRegistryModified = false;
-		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
+		using var dir = Godot.DirAccess.Open(PathManager.LevelSolutionFolderPath);
 		var fileNames = dir.GetFiles();
 		foreach (var fileName in fileNames)
 		{
-			if (!System.IO.Path.HasExtension(PathManager.LevelProgressFileExtension))
+			if (!System.IO.Path.HasExtension(PathManager.SolutionFileExtension))
 			{
 				continue;
 			}
 
-			if (!PathManager.TryParseLevelProgressFileName(fileName,
+			if (!PathManager.TryParseSolutionFileName(fileName,
 				out var diskLvId, out var diskLvName, out var diskSlotIndex))
 			{
 				Debug.PrintVerbose($"Found invalid level progress file name: {fileName}");
@@ -145,7 +145,7 @@ public class DynamicRegistry
 				}
 
 				var regLvName = SaveManager.StatReg.GetName(header.LevId);
-				if (!fileNames.Contains(PathManager.GenerateLevelProgressFileName(header.LevId, regLvName, si)))
+				if (!fileNames.Contains(PathManager.GenerateSolutionFileName(header.LevId, regLvName, si)))
 				{
 					Debug.PrintWarning(
 						$"Progress for level {SaveManager.FmtLvName(header.LevId, regLvName, si)} was deleted manually it seems");
@@ -194,6 +194,15 @@ public class DynamicRegistry
 		return m_PlayHeaders.ContainsKey(lvid);
 	}
 
+	/// <summary>
+	/// This checks for a flag inside the header, if the header itself doesn't exist, this crashes immediately.
+	/// </summary>
+	public bool IsPassedOnceBefore(LevelId lvid)
+	{
+		Debug.Assert(HasSolutionId(lvid));
+		return m_PlayHeaders[lvid].IsPassed;
+	}
+
 	public bool IsSlotPopulated(LevelId lvid, int slotIndex)
 	{
 		Debug.Assert(HasSolutionId(lvid));
@@ -215,6 +224,7 @@ public class DynamicRegistry
 		return m_PlayHeaders[lvid].Slots[slotIndex].Title;
 	}
 
+
 	public void RegisterSolution(LevelId lvid)
 	{
 		Debug.PrintVerbose($"Registering progress for level with id {lvid}");
@@ -227,6 +237,12 @@ public class DynamicRegistry
 		Debug.PrintVerbose($"Unregistering progress for level with id {lvid}");
 		Debug.Assert(HasSolutionId(lvid));
 		m_PlayHeaders.Remove(lvid);
+	}
+
+	public void SetPassedOnceBefore(LevelId lvid, bool bPassedOnceBefore)
+	{
+		Debug.Assert(HasSolutionId(lvid));
+		m_PlayHeaders[lvid].IsPassed = bPassedOnceBefore;
 	}
 
 	public void SetSlotPopulated(LevelId lvid, int slotIndex, bool bPopulated)

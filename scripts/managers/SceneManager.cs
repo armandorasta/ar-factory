@@ -127,9 +127,9 @@ public static class SceneManager
 		if (!SaveManager.DynReg.IsSlotPopulated(lvid, slotIndex))
 		{
 			SaveManager.DynReg.SetSlotPopulated(lvid, slotIndex, true);
-			_ = editor.SaveProgress();
+			_ = editor.SaveSolution();
 		}
-		else if (!SaveManager.LoadLevelProgressFromDisk(editor))
+		else if (!SaveManager.LoadSolutionFromDisk(editor))
 		{
 			Debug.PrintError(
 				$"Failed to load progress for level {SaveManager.FmtLvName(lvid, editor.LevelName, slotIndex)};"
@@ -138,7 +138,7 @@ public static class SceneManager
 			// Bring the level back to a valid state (default state)
 			SaveManager.LoadInternalLevelFromDisk(editor);
 			editor.SetVerified(false); // Verified not passed.
-			_ = editor.SaveProgress();
+			_ = editor.SaveSolution();
 		}
 
 		return true;

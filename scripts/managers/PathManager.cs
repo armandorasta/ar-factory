@@ -85,23 +85,23 @@ public static class PathManager
 	/// <summary>
 	/// The dot is included!
 	/// </summary>
-	public const string LevelProgressFileExtension = ".prog.json";
+	public const string SolutionFileExtension = ".prog.json";
 
 	public const string StaticRegistryFilePath = $"{InternalSaveFolderPath}/static_registry.json";
 	public const string DynamicRegistryFilePath = $"{ExternalSaveFolderPath}/dynamic_registry.json";
-	public const string LevelProgressFolderPath = $"{ExternalSaveFolderPath}/progress";
+	public const string LevelSolutionFolderPath = $"{ExternalSaveFolderPath}/progress";
 
 	public static string GenerateLevelFileName(LevelId lvid, string lvName) =>
 		$"lv[{lvName}]{lvid}{LevelFileExtension}";
 
-	public static string GenerateLevelProgressFileName(LevelId lvid, string lvName, int slotIndex)
-		=> $"prog[{lvName}]S{slotIndex}@{lvid}{LevelProgressFileExtension}";
+	public static string GenerateSolutionFileName(LevelId lvid, string lvName, int slotIndex)
+		=> $"prog[{lvName}]S{slotIndex}@{lvid}{SolutionFileExtension}";
 
 	public static string GenerateLevelPath(LevelId lvid, string lvName)
 		=> $"{InternalLevelsFolderPath}/{GenerateLevelFileName(lvid, lvName)}";
 
-	public static string GenerateLevelProgressPath(LevelId lvid, string lvName, int slotIndex)
-		=> $"{LevelProgressFolderPath}/{GenerateLevelProgressFileName(lvid, lvName, slotIndex)}";
+	public static string GenerateSolutionPath(LevelId lvid, string lvName, int slotIndex)
+		=> $"{LevelSolutionFolderPath}/{GenerateSolutionFileName(lvid, lvName, slotIndex)}";
 
 	/// <summary>
 	/// This does not validate the level name.
@@ -136,11 +136,11 @@ public static class PathManager
 	/// <summary>
 	/// This does not validate the level name.
 	/// </summary>
-	public static bool TryParseLevelProgressFileName(
+	public static bool TryParseSolutionFileName(
 		string lvFileName, out LevelId lvid, out string lvName, out int slotIndex)
 	{
 		var match = Regex.Match(lvFileName,
-			$"""prog\[(?<Name>.+?)\]S(?<Slot>\d+?)@(?<Id>\d+?)\{LevelProgressFileExtension}""");
+			$"""prog\[(?<Name>.+?)\]S(?<Slot>\d+?)@(?<Id>\d+?)\{SolutionFileExtension}""");
 
 		if (!match.Success)
 		{

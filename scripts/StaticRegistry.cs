@@ -69,6 +69,18 @@ public class StaticRegistry
 		return m_Headers[lvid].ReqLevels;
 	}
 
+	public int GetEmailCount(LevelId lvid)
+	{
+		Debug.Assert(HasId(lvid));
+		return m_Headers[lvid].Emails.Count;
+	}
+
+	public EmailInfo GetEmail(LevelId lvid, int index)
+	{
+		Debug.Assert(HasId(lvid));
+		Debug.Assert(0 <= index && index < GetEmailCount(lvid));
+		return m_Headers[lvid].Emails[index];
+	}
 
 	/// <summary>
 	/// Returns the id of the level.<br/>
@@ -125,6 +137,26 @@ public class StaticRegistry
 	{
 		Debug.Assert(IsReqLevel(currLvId, reqLvId));
 		m_Headers[currLvId].ReqLevels.Remove(reqLvId);
+	}
+
+	public void ClearEmails(LevelId lvid)
+	{
+		Debug.Assert(HasId(lvid));
+		m_Headers[lvid].Emails.Clear();
+	}
+
+	public void PushBackEmail(LevelId lvid, EmailInfo email)
+	{
+		Debug.Assert(HasId(lvid));
+		m_Headers[lvid].Emails.Add(email);
+	}
+
+	public void PopBackEmail(LevelId lvid)
+	{
+		Debug.Assert(HasId(lvid));
+		Debug.Assert(GetEmailCount(lvid) > 0);
+		var emails = m_Headers[lvid].Emails;
+		emails.RemoveAt(emails.Count - 1);
 	}
 
 	public IEnumerable<LevelId> GetAllLevelIds() => m_Headers.Keys;
@@ -290,6 +322,7 @@ public class StaticRegistry
 		/// This has to be in the header since it is edited in the select menu.
 		/// </summary>
 		[JsonInclude] public List<LevelId> ReqLevels = [];
+		[JsonInclude] public List<EmailInfo> Emails = [];
 	}
 
 	/// <summary>

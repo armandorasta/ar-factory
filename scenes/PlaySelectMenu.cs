@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 
 namespace ArFactory;
@@ -9,22 +10,11 @@ public partial class PlaySelectMenu : Godot.Control
 		SceneManager.PlaySelectMenuScene.Instantiate<PlaySelectMenu>();
 
 	#region .Nodes
-
-	[NodePath("%BackButt")]
-	public Godot.Button BackButt = null!;
-
-	[NodePath("VBox/HBox/LvPanel/ScrollCon/LvVBox")]
-	public Godot.VBoxContainer LvVBox = null!;
-
-	[NodePath("%DialPanel")]
-	public Godot.Panel DialPanel = null!;
-
-	[NodePath("%TabCon")]
-	public Godot.TabContainer TabCon = null!;
-
-	[NodePath("%SlotsGrid")]
-	public Godot.GridContainer SlotsGrid = null!;
-
+	[NodePath("%BackButt")] public Godot.Button BackButt = null!;
+	[NodePath("%LvVBox")] public Godot.VBoxContainer LvVBox = null!;
+	[NodePath("%DialPanel")] public Godot.Panel DialPanel = null!;
+	[NodePath("%TabCon")] public Godot.TabContainer TabCon = null!;
+	[NodePath("%SlotsGrid")] public Godot.GridContainer SlotsGrid = null!;
 	#endregion .Nodes
 
 	private LevelId m_SelectedLevId = LevelId.Invalid;
@@ -33,16 +23,16 @@ public partial class PlaySelectMenu : Godot.Control
 	{
 		if (IsNodeReady())
 		{
-			CatchUpWithChanges();
+			CallDeferred(nameof(CatchUpWithChanges));
 		}
 	}
 
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
-		InitElems();
 		InitDialPanel();
 		InitSlots();
+		RebuildElems();
 
 		BackButt.Pressed += () => SceneManager.MoveToMainMenu();
 
@@ -68,30 +58,29 @@ public partial class PlaySelectMenu : Godot.Control
 	{
 		for (var i = 0; i < DynamicRegistry.SlotCount; ++i)
 		{
-			var slot = SoluSlot.Instantiate();
-			slot.Added += OnSoluSlot_Added;
-			slot.Selected += OnSoluSlot_Selected;
-			slot.Deleted += OnSoluSlot_Deleted;
-			SlotsGrid.AddChild(slot);
-			slot.SetupAfterReady(i);
+			AddSlot(SlotsGrid, i);
 		}
 	}
 
-	private void InitElems()
+	private void AddSlot(Node parent, int i)
 	{
-		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
+		var slot = SoluSlot.Instantiate();
+		slot.Added += OnSoluSlot_Added;
+		slot.Selected += OnSoluSlot_Selected;
+		slot.Deleted += OnSoluSlot_Deleted;
+		parent.AddChild(slot);
+		if (slot.IsNodeReady())
 		{
-			if (SaveManager.StatReg.IsVerified(lvid))
-			{
-				var lvElem = PlaySelectMenuElem.Instantiate();
-				lvElem.Selected += Elem_Selected;
-				LvVBox.AddChild(lvElem);
-				lvElem.SetupAfterReady(lvid);
-			}
+			slot.SetupAfterReady(i);
+		}
+		else
+		{
+			slot.Ready += () => slot.SetupAfterReady(i);
 		}
 	}
 
 	#region .Signal Handlers
+
 
 	private void OnNewLevelDial_Canceled()
 	{
@@ -117,7 +106,7 @@ public partial class PlaySelectMenu : Godot.Control
 
 	private void OnSoluSlot_Deleted(SoluSlot slot)
 	{
-		SaveManager.DeleteLevelProgressFile(m_SelectedLevId, slot.Index);
+		SaveManager.DeleteSolutionFile(m_SelectedLevId, slot.Index);
 		SaveManager.DynReg.SetSlotPassed(m_SelectedLevId, slot.Index, false);
 		SaveManager.DynReg.SetSlotPopulated(m_SelectedLevId, slot.Index, false);
 		SaveManager.DynReg.SaveToDisk();
@@ -129,7 +118,7 @@ public partial class PlaySelectMenu : Godot.Control
 
 	private void CatchUpWithChanges()
 	{
-		SyncElemsWithRegistry();
+		RebuildElems();
 		SelectLevel(m_SelectedLevId);
 	}
 
@@ -167,13 +156,40 @@ public partial class PlaySelectMenu : Godot.Control
 		}
 	}
 
-
-	private void SyncElemsWithRegistry()
+	private void RebuildElems()
 	{
-		Debug.Assert(LvVBox.GetChildCount() > 0);
-		foreach (var ch in LvVBox.GetChildren())
+		LvVBox.RemoveAllChildren();
+		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
 		{
-			if (ch is PlaySelectMenuElem elem) { elem.SyncWithRegistry(); }
+			if (ShouldShowLevelInMenu(lvid))
+			{
+				AddElem(LvVBox, lvid);
+			}
+		}
+	}
+
+	private static bool ShouldShowLevelInMenu(LevelId lvid)
+	{
+		return SaveManager.StatReg.IsVerified(lvid)
+			&& SaveManager.StatReg.GetReqLevels(lvid)
+				.All(lvid =>
+					SaveManager.DynReg.HasSolutionId(lvid) &&
+					SaveManager.DynReg.IsPassedOnceBefore(lvid)
+				);
+	}
+
+	private void AddElem(Node parent, LevelId lvid)
+	{
+		var lvElem = PlaySelectMenuElem.Instantiate();
+		lvElem.Selected += Elem_Selected;
+		parent.AddChild(lvElem);
+		if (lvElem.IsNodeReady())
+		{
+			lvElem.SetupAfterReady(lvid);
+		}
+		else
+		{
+			lvElem.Ready += () => lvElem.SetupAfterReady(lvid);
 		}
 	}
 

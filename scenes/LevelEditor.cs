@@ -107,7 +107,7 @@ public partial class LevelEditor : Godot.Node2D
 
 	// Publics
 	public string LevelFilePath => PathManager.GenerateLevelPath(LevId, LevelName);
-	public string ProgressFilePath => PathManager.GenerateLevelProgressPath(LevId, LevelName, SlotIndex);
+	public string SolutionFilePath => PathManager.GenerateSolutionPath(LevId, LevelName, SlotIndex);
 
 	public LevelId LevId { get; private set; } = LevelId.Invalid;
 	public int SlotIndex { get; private set; } = 0;
@@ -722,14 +722,17 @@ public partial class LevelEditor : Godot.Node2D
 		return SaveManager.StatReg.SaveToDisk();
 	}
 
-	public bool SaveProgress()
+	public bool SaveSolution()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		if (!SaveManager.SaveLevelProgressToDisk(this))
+		if (!SaveManager.SaveSolutionToDisk(this))
 		{
 			return false;
 		}
-		SaveManager.DynReg.SetSlotPassed(LevId, SlotIndex, IsVerified());
+
+		var bWin = IsVerified();
+		SaveManager.DynReg.SetSlotPassed(LevId, SlotIndex, bWin);
+		if (bWin) { SaveManager.DynReg.SetPassedOnceBefore(LevId, true); }
 		return SaveManager.DynReg.SaveToDisk();
 	}
 
@@ -767,10 +770,10 @@ public partial class LevelEditor : Godot.Node2D
 		SetLevelName(data.Name);
 	}
 
-	public string SerializeProgress() => Serializer.Serialize(GenerateProgressSerializationData());
-	public JsonElement SerializeProgressToElement() => Serializer.SerializeToElement(GenerateProgressSerializationData());
+	public string SerializeSolution() => Serializer.Serialize(GenerateSolutionSerializationData());
+	public JsonElement SerializeProgressToElement() => Serializer.SerializeToElement(GenerateSolutionSerializationData());
 
-	public LevelProgressSerializationData GenerateProgressSerializationData() => new()
+	public LevelProgressSerializationData GenerateSolutionSerializationData() => new()
 	{
 		Version = SaveManager.CurrentVersion,
 		LevId = LevId,
@@ -782,13 +785,13 @@ public partial class LevelEditor : Godot.Node2D
 		UnitRestrs = [.. m_UnitRestrs.Select((el, _) => new UnitRestrictionSerializationInfo(el.Key.GLocation, el.Value))],
 	};
 
-	public void DeserializeProgress(string progressInfoStr) =>
-		DeserializeProgressImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)));
+	public void DeserializeSolution(string progressInfoStr) =>
+		DeserializeSolutionImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(progressInfoStr)));
 
-	public void DeserializeProgress(JsonElement elem) =>
-		DeserializeProgressImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(elem)));
+	public void DeserializeSolution(JsonElement elem) =>
+		DeserializeSolutionImpl(Debug.AsNonNull(Serializer.Deserialize<LevelProgressSerializationData>(elem)));
 
-	private void DeserializeProgressImpl(LevelProgressSerializationData data)
+	private void DeserializeSolutionImpl(LevelProgressSerializationData data)
 	{
 		Debug.PrintVerbose("Deserializing level progress...");
 		if (data.Hash != SaveManager.StatReg.GetHash(data.LevId))
@@ -947,7 +950,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuSaveButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveProgress();
+		_ = SaveSolution();
 	}
 
 	private void OnMenuOptionsButt_Pressed()
@@ -959,7 +962,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuBackButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveProgress();
+		_ = SaveSolution();
 		Debug.PrintVerbose("Moving back to play select menu...");
 		SceneManager.MoveToPlaySelectMenu();
 	}
@@ -967,7 +970,7 @@ public partial class LevelEditor : Godot.Node2D
 	private void OnMenuQuitButt_Pressed()
 	{
 		Debug.Assert(GetMode() is EditorMode.Solving);
-		_ = SaveProgress();
+		_ = SaveSolution();
 		Debug.PrintVerbose("Quiting the game...");
 		SceneManager.QuitGame();
 	}
@@ -1060,7 +1063,7 @@ public partial class LevelEditor : Godot.Node2D
 			case EditorMode.Solving:
 				SetVerified(bWin);
 				// Save new info (the fact that the level is passed or not)
-				_ = SaveProgress();
+				_ = SaveSolution();
 				break;
 
 			default:
@@ -2145,7 +2148,7 @@ public partial class LevelEditor : Godot.Node2D
 			var mgloc = World.GetMouseGridLocation();
 
 			var bFits = Unit.CanFitIn(World, mgloc, m_Info.Dims, Dir);
-			CursorSprite.SelfModulate = bFits ? Godot.Colors.White * 0.7f : Godot.Colors.Red * 0.7f;
+			CursorSprite.SelfModulate = (bFits ? Godot.Colors.White : Godot.Colors.Red) * 0.7f;
 			m_Editor.World.MouseDefaultCursorShape = bFits
 				? Godot.Control.CursorShape.Move
 				: Godot.Control.CursorShape.Forbidden;

@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://k6gfkhrq0d2u"]
+
+[node name="EditorEmailPanel" type="Panel" unique_id=1856636753]
+custom_minimum_size = Vector2(500, 150)
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=754982287]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+
+[node name="TitleLiEd" type="LineEdit" parent="VBox" unique_id=178170185]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+placeholder_text = "Omnia 🩷"
+max_length = 30
+
+[node name="ContentTeEd" type="TextEdit" parent="VBox" unique_id=1327787928]
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "Fuck me daddy 🩷🩷🩷"
+
+[node name="DirButt" type="Button" parent="VBox" unique_id=1625719804]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+text = "Flip Direction"

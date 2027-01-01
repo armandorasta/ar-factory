@@ -14,7 +14,7 @@ public partial class EditorSelectMenu : Godot.Control
 	#region .Nodes
 
 	[NodePath("%BackButt")] public Godot.Button BackButt = null!;
-	[NodePath("%AddButt")] public Godot.Button AddButt = null!;
+	[NodePath("%AddLevelButt")] public Godot.Button AddLevelButt = null!;
 	[NodePath("%LvVBox")] public Godot.VBoxContainer LvVBox = null!;
 	[NodePath("%DialPanel")] public Godot.Panel DialPanel = null!;
 	[NodePath("%NewLevelFileDialog")] public NewLevelFileDialog NewLevelDial = null!;
@@ -22,6 +22,7 @@ public partial class EditorSelectMenu : Godot.Control
 	[NodePath("%TabCon")] public Godot.TabContainer TabCon = null!;
 	[NodePath("%ReqVBox")] public Godot.VBoxContainer ReqVBox = null!;
 	[NodePath("%AddReqButt")] public Godot.Button AddReqButt = null!;
+	[NodePath("%MailVBox")] public Godot.VBoxContainer MailVBox = null!;
 
 	#endregion .Nodes
 
@@ -32,18 +33,18 @@ public partial class EditorSelectMenu : Godot.Control
 	{
 		if (IsNodeReady())
 		{
-			CatchUpWithChanges();
+			CallDeferred(nameof(CatchUpWithChanges));
 		}
 	}
 
 	public override void _Ready()
 	{
 		this.BindNodesUsingReflection();
-		InitElems();
 		InitDialPanel();
+		RebuildElems();
 
 		BackButt.Pressed += OnBackButt_Pressed;
-		AddButt.Pressed += OnAddButt_Pressed;
+		AddLevelButt.Pressed += OnAddLevelButt_Pressed;
 		AddReqButt.Pressed += OnAddReqButt_Pressed;
 		TabCon.CurrentTab = 0;
 		TabCon.Hide();
@@ -66,23 +67,6 @@ public partial class EditorSelectMenu : Godot.Control
 		};
 	}
 
-	private void InitElems()
-	{
-		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
-		{
-			AddLevelElem(lvid);
-		}
-	}
-
-	private void AddLevelElem(LevelId lvid)
-	{
-		var lvElem = EditorSelectMenuElem.Instantiate();
-		lvElem.Selected += OnLevel_Selected;
-		lvElem.Deleted += OnLevel_Deleted;
-		LvVBox.AddChild(lvElem);
-		lvElem.SetupAfterReady(lvid);
-	}
-
 	#region .Signal Handlers
 
 	private void OnBackButt_Pressed()
@@ -90,7 +74,7 @@ public partial class EditorSelectMenu : Godot.Control
 		SceneManager.MoveToMainMenu();
 	}
 
-	private void OnAddButt_Pressed()
+	private void OnAddLevelButt_Pressed()
 	{
 		DialPanel.Show();
 		NewLevelDial.Show();
@@ -106,42 +90,41 @@ public partial class EditorSelectMenu : Godot.Control
 		AddReqLevelDial.OnShowing(m_SelectedLevId);
 	}
 
-	private void OnLevel_Selected(EditorSelectMenuElem elem)
+	private void OnLevel_Selected(LevelId lvid)
 	{
 		/// Because of this, we are actually syncing requested levels twice: Once here, once when this
 		/// scene enters the tree again. I could fix it by just setting <see cref="m_SelectedLevId"/> 
 		/// directly and that's it but meh...
 		/// The double sync only happens when we enter the level tho.
-		SelectLevel(elem.LevId);
+		SelectLevel(lvid);
 	}
 
-	private void OnLevel_Deleted(EditorSelectMenuElem elem)
+	private void OnLevel_Deleted(LevelId lvid)
 	{
-		LvVBox.RemoveChild(elem);
-
-		_ = SaveManager.DeleteLevelFile(elem.LevId);
-		SaveManager.StatReg.Unregister(elem.LevId);
+		_ = SaveManager.DeleteLevelFile(lvid);
+		SaveManager.StatReg.Unregister(lvid);
 		_ = SaveManager.StatReg.SaveToDisk();
 
-		if (SaveManager.DynReg.HasSolutionId(elem.LevId))
+		if (SaveManager.DynReg.HasSolutionId(lvid))
 		{
 			for (var si = 0; si < DynamicRegistry.SlotCount; ++si)
 			{
-				if (SaveManager.DynReg.IsSlotPopulated(elem.LevId, si))
+				if (SaveManager.DynReg.IsSlotPopulated(lvid, si))
 				{
-					_ = SaveManager.DeleteLevelProgressFile(elem.LevId, si);
+					_ = SaveManager.DeleteSolutionFile(lvid, si);
 				}
 			}
-			SaveManager.DynReg.UnregisterSolution(elem.LevId);
+			SaveManager.DynReg.UnregisterSolution(lvid);
 			_ = SaveManager.DynReg.SaveToDisk();
 		}
+
+		RebuildElems();
 	}
 
 	private void OnNewLevelDial_Accepted(string lvName)
 	{
 		var lvid = SaveManager.StatReg.RegisterNew(lvName);
-		DialPanel.Hide();
-		AddLevelElem(lvid);
+		RebuildElems();
 		DialPanel.Hide();
 		SceneManager.MoveToEditingNewInternalLevel(lvName, lvid);
 	}
@@ -156,7 +139,7 @@ public partial class EditorSelectMenu : Godot.Control
 		Debug.Assert(!SaveManager.StatReg.IsReqLevel(m_SelectedLevId, lvid));
 		SaveManager.StatReg.AddReqLevel(m_SelectedLevId, lvid);
 		SaveManager.StatReg.SaveToDisk();
-		SyncReqLevels();
+		RebuildReqLevels();
 		DialPanel.Hide();
 	}
 
@@ -165,7 +148,7 @@ public partial class EditorSelectMenu : Godot.Control
 		Debug.Assert(SaveManager.StatReg.IsReqLevel(m_SelectedLevId, lvid));
 		SaveManager.StatReg.RemoveReqLevel(m_SelectedLevId, lvid);
 		SaveManager.StatReg.SaveToDisk();
-		SyncReqLevels();
+		RebuildReqLevels();
 	}
 
 	#endregion .Signal Handlers
@@ -173,8 +156,8 @@ public partial class EditorSelectMenu : Godot.Control
 
 	private void CatchUpWithChanges()
 	{
-		SyncWithRegistry();
-		SyncReqLevels();
+		RebuildElems();
+		RebuildReqLevels();
 	}
 
 	private void SelectLevel(LevelId newLvId, bool bForce = false)
@@ -193,36 +176,64 @@ public partial class EditorSelectMenu : Godot.Control
 		TabCon.Show();
 
 		m_SelectedLevId = newLvId;
-		SyncReqLevels();
+		RebuildReqLevels();
 	}
 
-	private void SyncReqLevels()
+	private void RebuildReqLevels()
 	{
-		foreach (var ch in ReqVBox.GetChildren())
-		{
-			ReqVBox.RemoveChild(ch);
-			ch.QueueFree();
-		}
-
+		ReqVBox.RemoveAllChildren();
 		if (m_SelectedLevId != LevelId.Invalid)
 		{
 			foreach (var lvid in SaveManager.StatReg.GetReqLevels(m_SelectedLevId))
 			{
-				var rq = ReqLevel.Instantiate();
-				rq.Deleted += OnReqLevel_Deleted;
-				ReqVBox.AddChild(rq);
-				rq.SetupAfterReady(lvid);
+				AddReqLevel(ReqVBox, lvid);
 			}
 		}
 	}
 
-	private void SyncWithRegistry()
+	private void RebuildElems()
 	{
-		Debug.Assert(LvVBox.GetChildCount() > 0);
-		foreach (var ch in LvVBox.GetChildren())
+		LvVBox.RemoveAllChildren();
+		foreach (var lvid in SaveManager.StatReg.GetAllLevelIds())
 		{
-			if (ch is EditorSelectMenuElem elem) { elem.SyncWithRegistry(); }
+			AddLevelElem(LvVBox, lvid);
 		}
+	}
+
+	private void AddLevelElem(Node parent, LevelId lvid)
+	{
+		var lvElem = EditorSelectMenuElem.Instantiate();
+		lvElem.Selected += OnLevel_Selected;
+		lvElem.Deleted += OnLevel_Deleted;
+		parent.AddChild(lvElem);
+		if (lvElem.IsNodeReady())
+		{
+			lvElem.SetupAfterReady(lvid);
+		}
+		else
+		{
+			lvElem.Ready += () => lvElem.SetupAfterReady(lvid);
+		}
+	}
+
+	private void AddReqLevel(Node parent, LevelId lvid)
+	{
+		var rq = ReqLevel.Instantiate();
+		rq.Deleted += OnReqLevel_Deleted;
+		parent.AddChild(rq);
+		if (rq.IsNodeReady())
+		{
+			rq.SetupAfterReady(lvid);
+		}
+		else
+		{
+			rq.Ready += () => rq.SetupAfterReady(lvid);
+		}
+	}
+
+	private void AddEMail(Node parent)
+	{
+
 	}
 
 	#endregion .Misc

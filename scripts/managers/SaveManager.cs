@@ -76,15 +76,17 @@ public static class SaveManager
 
 	/// <summary>
 	/// Must be called after <see cref="LoadInternalLevelFromDisk"/>.
+	/// Returns <see langword="false"/> when saving fails.
+	/// Crashes if no such solution exists.
 	/// </summary>
-	public static bool SaveLevelProgressToDisk(LevelEditor editor, string? filePath = null)
+	public static bool SaveSolutionToDisk(LevelEditor editor, string? filePath = null)
 	{
 		Debug.Assert(DynReg.HasSolutionId(editor.LevId));
-		filePath ??= editor.ProgressFilePath;
+		filePath ??= editor.SolutionFilePath;
 		var gloPath = ProjectSettings.GlobalizePath(filePath);
-		Debug.PrintInfo($"Saving progress to: '{gloPath}'...");
+		Debug.PrintInfo($"Saving solution to: '{gloPath}'...");
 
-		if (!MakeSureFolderExists(PathManager.LevelProgressFolderPath))
+		if (!MakeSureFolderExists(PathManager.LevelSolutionFolderPath))
 		{
 			return false;
 		}
@@ -92,11 +94,11 @@ public static class SaveManager
 		using var file = Godot.FileAccess.Open(filePath, Godot.FileAccess.ModeFlags.Write);
 		if (file is null)
 		{
-			Debug.PrintError($"Saving progress failed, couldn't open save file for reading.");
+			Debug.PrintError($"Saving solution failed, couldn't open save file for reading.");
 			return false;
 		}
 
-		if (!file.StoreString(editor.SerializeProgress()))
+		if (!file.StoreString(editor.SerializeSolution()))
 		{
 			Debug.PrintError($"StoreString failed with error:\n{file.GetError()}");
 			return false;
@@ -105,14 +107,14 @@ public static class SaveManager
 		return true;
 	}
 
-	public static bool LoadLevelProgressFromDisk(LevelEditor editor, string? filePath = null)
+	public static bool LoadSolutionFromDisk(LevelEditor editor, string? filePath = null)
 	{
 		Debug.Assert(DynReg.HasSolutionId(editor.LevId));
-		filePath ??= editor.ProgressFilePath;
-		Debug.PrintInfo($"Loading progress from: '{filePath}'...");
+		filePath ??= editor.SolutionFilePath;
+		Debug.PrintInfo($"Loading solution from: '{filePath}'...");
 		if (!Godot.FileAccess.FileExists(filePath))
 		{
-			Debug.PrintWarning($"Couldn't find progress save file...");
+			Debug.PrintWarning($"Couldn't find solution save file...");
 			return false;
 		}
 
@@ -126,75 +128,65 @@ public static class SaveManager
 		editor.World.Clear();
 		Debug.PrintVerbose("Cleared the world");
 
-		try { editor.DeserializeProgress(fileContents); }
+		try { editor.DeserializeSolution(fileContents); }
 		catch (JsonException ex)
 		{
-			Debug.PrintError($"Could not deserialize level progress with error:\n{ex.Message}");
+			Debug.PrintError($"Could not deserialize solution with error:\n{ex.Message}");
 			return false;
 		}
 		return true;
 	}
 
 	/// <summary>
-	/// This is a brute-force search in the disk, it doesn't check the <see cref="StaticRegistry"/> at all.
-	/// Returns <see langword="false"/> if deleting the level file fails.
-	/// If the level does not exist in the first place, it returns <see langword="true"/> anyway and does nothing.
+	/// Only deletes the file and does not write to <see cref="StaticRegistry"/>.
+	/// Returns <see langword="true"/> when the file was deleted successfully.
+	/// Returns <see langword="false"/> when deleting the file fails.
+	/// Crashes when the file does not actually exist.
 	/// </summary>
 	public static bool DeleteLevelFile(LevelId lvid)
 	{
-		using var dir = Godot.DirAccess.Open(PathManager.InternalLevelsFolderPath);
-		foreach (var fileName in dir.GetFiles())
+		var lvName = StatReg.GetName(lvid);
+		var path = PathManager.GenerateLevelPath(lvid, lvName);
+		if (!Godot.FileAccess.FileExists(path))
 		{
-			if (PathManager.TryParseLevelFileName(fileName, out var currlvid, out var currLvName))
-			{
-				if (currlvid == lvid)
-				{
-					Debug.Assert(currLvName == StatReg.GetName(lvid));
-					Debug.PrintInfo($"Deleting level {currLvName} with id {currlvid}...");
-					var path = $"{PathManager.InternalLevelsFolderPath}/{fileName}";
-					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
-					{
-						Debug.PrintError("Failed to move level to trash");
-						return false;
-					}
-
-					return true; // Bombed successfully.
-				}
-			}
+			throw new InvalidOperationException(
+				$"Tried to delete non-existant file for level {FmtLvName(lvid, lvName)}");
 		}
 
-		return true; // Not found.
+		Debug.PrintVerbose($"Deleting level {FmtLvName(lvid, lvName)}...");
+		if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
+		{
+			Debug.PrintError("Failed to move level file to trash");
+			return false;
+		}
+
+		return true;
 	}
 
 	/// <summary> 
-	/// This is a brute-force search in the disk, it doesn't check the <see cref="DynamicRegistry"/> at all.
-	/// It does nothing when there's no progress and returns <see langword="true"/> in that case.
+	/// Only deletes the file and does not write to <see cref="DynamicRegistry"/>.
+	/// Returns <see langword="true"/> when the file was deleted successfully.
+	/// Returns <see langword="false"/> when deleting the file fails.
+	/// Crashes when the file does not actually exist.
 	/// </summary>
-	public static bool DeleteLevelProgressFile(LevelId lvid, int slotIndex)
+	public static bool DeleteSolutionFile(LevelId lvid, int slotIndex)
 	{
-		using var dir = Godot.DirAccess.Open(PathManager.LevelProgressFolderPath);
-		foreach (var fileName in dir.GetFiles())
+		var lvName = StatReg.GetName(lvid);
+		var path = PathManager.GenerateSolutionPath(lvid, lvName, slotIndex);
+		if (!Godot.FileAccess.FileExists(path))
 		{
-			if (PathManager.TryParseLevelProgressFileName(fileName,
-				out var diskLvId, out var diskLvName, out var diskSlotIndex))
-			{
-				if (diskLvId == lvid)
-				{
-					Debug.Assert(diskLvName == SaveManager.StatReg.GetName(diskLvId));
-					Debug.PrintVerbose($"Deleting progress for {FmtLvName(diskLvId, diskLvName, diskSlotIndex)}...");
-					var path = $"{PathManager.LevelProgressFolderPath}/{fileName}";
-					if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
-					{
-						Debug.PrintError("Failed to move level progress to trash");
-						return false;
-					}
-
-					return true; // Bombed successfully.
-				}
-			}
+			throw new InvalidOperationException(
+				$"Tried to delete non-existant solution for {FmtLvName(lvid, lvName, slotIndex)}");
 		}
 
-		return true; // Not found.
+		Debug.PrintVerbose($"Deleting solution for {FmtLvName(lvid, lvName, slotIndex)}...");
+		if (Godot.OS.MoveToTrash(ProjectSettings.GlobalizePath(path)) is not Error.Ok)
+		{
+			Debug.PrintError("Failed to move solution to trash");
+			return false;
+		}
+
+		return true;
 	}
 
 	public static void LoadEverything()
@@ -340,3 +332,5 @@ public record LevelProgressSerializationData
 	/// </summary>
 	[JsonInclude] public required List<UnitRestrictionSerializationInfo> UnitRestrs = [];
 }
+
+public record struct EmailInfo(string Sender, bool IsRecieved, string Content);

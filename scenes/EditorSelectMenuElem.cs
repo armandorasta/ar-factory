@@ -18,8 +18,8 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 	public static EditorSelectMenuElem Instantiate()
 		=> SceneManager.EditorSelectMenuElemScene.Instantiate<EditorSelectMenuElem>();
 
-	public event Action<EditorSelectMenuElem> Selected = null!;
-	public event Action<EditorSelectMenuElem> Deleted = null!;
+	public event Action<LevelId> Selected = null!;
+	public event Action<LevelId> Deleted = null!;
 
 
 	public string LevelName => TitleLabel.Text;
@@ -58,7 +58,7 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	private void OnPressed()
 	{
-		Selected(this);
+		Selected(LevId);
 		SceneManager.MoveToEditingExistingInternalLevel(LevId);
 	}
 
@@ -80,11 +80,11 @@ public sealed partial class EditorSelectMenuElem : Godot.Button
 
 	private void OnDelButt_Pressed()
 	{
-		Deleted(this);
+		Deleted(LevId);
 	}
 
 	private void OnInfoButt_Pressed()
 	{
-		Selected(this);
+		Selected(LevId);
 	}
 }
